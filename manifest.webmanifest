@@ -1,0 +1,17 @@
+{
+  "name": "Tasky Scan",
+  "short_name": "Tasky Scan",
+  "description": "Scan nLight device stickers onto the wiring diagram, offline. Companion to the Tasky lite Barcode scanner.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#141c30",
+  "theme_color": "#141c30",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
