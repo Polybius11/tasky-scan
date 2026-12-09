@@ -284,6 +284,8 @@ const Riser = (() => {
         if (f[1] < h.F[1] && f[1] > F[1] - 4 * h.fs && f[0] >= h.F[0] - 6 * h.fs && f[2] <= F[2]) lab.push({ o, q, f }); });
       if (lab.length) { const L0 = lab.sort((a, b) => b.f[1] - a.f[1])[0]; h.label = L0.o.t; F = union(F, L0.f); const on = LO[L0.q + 1]; if (on && on.box && /^On Backbone$/i.test(on.t)) F = union(F, toF(on.box, h.a)); }
       z.box = fromF([F[0] - h.fs * 0.3, F[1] - h.fs * 0.3, F[2] + h.fs * 0.3, F[3] + h.fs * 0.3], h.a);
+      // the title text (callout, "B5 Port 1 - ROOM", the floor line under it): the scan PDF keeps its ID boxes off it
+      { let tb = h.box; if (zi.f >= 0 && !zi.fBad && LO[zi.f].box) tb = union(tb, LO[zi.f].box); const p = h.fs * 0.2; z.tbox = [tb[0] - p, tb[1] - p, tb[2] + p, tb[3] + p]; }
       if (h.label && z.bridge) { const m = h.label.match(/^To\s+(.+?)\s+Port\s*(\d+)$/i); if (m && (norm(m[1]) !== norm(z.bridge) || m[2] !== String(z.port))) warn.push(`Page ${h.p}: one-line "${z.bridge} Port ${z.port}" starts with the cable label "${h.label}" - check which port it is.`); }
     }
     return hdr;

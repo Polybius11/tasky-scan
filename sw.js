@@ -1,7 +1,7 @@
 /* Tasky Scan service worker: keeps every file of the app on the phone so it works with no signal.
    Cache first, nothing is ever fetched from anywhere but this site. app/assemble.py rewrites VERSION when any file changes,
    so a phone picks up a new version the next time it opens the app with a connection. */
-const VERSION = "85fc996d77a9";
+const VERSION = "fcbb6c9a34b6";
 const CACHE = "tasky-scan-" + VERSION;
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "scanjob.js", "riser.js",
@@ -18,7 +18,7 @@ self.addEventListener("install", e => {
     if (!hasButton) await self.skipWaiting();
   })());
 });
-self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); });
+self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); else if (e.data === "version" && e.source) e.source.postMessage({ taskyScanVersion: VERSION }); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("tasky-scan-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });

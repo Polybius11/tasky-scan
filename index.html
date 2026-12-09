@@ -57,6 +57,8 @@ body[data-scr=jobs] #jobs,body[data-scr=ports] #ports,body[data-scr=draw] #draw{
 .jcard .jb span{display:block;font-size:13px;color:var(--mut);margin-top:2px}
 .mini{height:5px;background:var(--soft);border-radius:3px;overflow:hidden;margin-top:7px;max-width:260px}
 .mini i{display:block;height:100%;background:var(--green)}
+.ns{display:inline-block;margin-left:6px;padding:0 7px;border-radius:9px;background:#fff0cc;color:#8a5a00;font-size:12px;font-weight:700;vertical-align:1px}
+body.dark .ns{background:#3d2e0a;color:#ffd277}
 .jcard .gear{width:56px;align-self:stretch;border:0;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center}
 .jcard .gear svg{width:24px;height:24px}
 .empty{color:var(--mut);text-align:center;padding:28px 10px;font-size:15px}
@@ -200,7 +202,7 @@ body.dark .sheet .acts .btn svg{color:#7fa8ff}
     <div id="recent"></div>
     <div id="tip" class="tip" hidden><span data-t="homeTip"></span><button id="tipX" type="button" aria-label="Close">&times;</button></div>
   </div></div>
-  <div class="jfoot"><span id="whoTxt"></span> · <button id="nameBtn" type="button" data-t="changeName"></button> · <button id="chkUpd" type="button" data-t="checkUpd"></button></div>
+  <div class="jfoot"><span id="whoTxt"></span> · <button id="nameBtn" type="button" data-t="changeName"></button> · <button id="chkUpd" type="button" data-t="checkUpd"></button> · <button id="supBtn" type="button" data-t="support"></button></div>
 </div>
 
 <!-- ======== ports ======== -->
@@ -275,7 +277,7 @@ document.addEventListener("touchmove", e => { if (e.scale !== undefined && e.sca
 const STR = {
   en: {
     openFile: "Open drawing or scan file", noRecent: "No jobs yet.", changeName: "change name", noName: "Add your name",
-    homeTip: "Tip: Share > Add to Home Screen for full screen.",
+    homeTip: "Tip: Share > Add to Home Screen (full screen, scans kept safer).", homeTipA: "Tip: ⋮ > Add to Home screen (full screen, scans kept safer).", notShared: "Not shared", clashTitle: "Check this device", clashNla: "{0} is an nLight AIR number, but {1} is a wired device.", clashWired: "{0} is a wired device ID, but {1} is an nLight AIR device.", useAnyway: "Use it anyway", clashNo: "{0} not written.",
     yourName: "Your name / company", namePh: "e.g. Juan - ABC Electric", nameWhy: "Stamped on every scan.", nameTitle: "Who is scanning?",
     doneOf: "{0} of {1}", del: "Delete job", delQ: "Delete {0} from this phone? Scans you have not shared are lost.",
     gExport: "Export scan PDF", gShare: "Share sticker data", gMerge: "Import and merge",
@@ -289,7 +291,7 @@ const STR = {
     reScan: "Re-scan", clear: "Clear the scan", unskip: "Take back the skip", keepId: "Keep {0}", removeExtra: "Remove this extra device", portDevs: "Devices on this port",
     pickDevice: "Tap the device this sticker belongs to first.", already: "{0} is already on this device.", onDev: "{0} on {1}", replaced: " (replaced {0})",
     portDone: "Port done!", allDone: "Every device is done.",
-    dupTitle: "Already scanned", dupBody: "{0} is already on {1}.", dupQ: "Move it to {0}?", moveHere: "Move it here", cancel: "Cancel",
+    dupTitle: "Already scanned", dupBody: "{0} is already on {1}.", dupQ: "Move it to {0}?", moveHere: "Move it here", cancel: "Cancel", writeAnyway: "Write it anyway (both)", keptBoth: "{0} written here too (also on {1}).",
     notMoved: "Not moved: {0} stays on {1}.", moved: "Moved {0} here.", nothingUndo: "Nothing to undo.", undone: "Undone.",
     skipTitle: "Skip this device", skipBody: "Why? Only skips with a note count as done.", skipPh: "e.g. above a hard ceiling, no access",
     skippedNote: "Skipped.", skippedNo: "Skipped without a note: not counted.",
@@ -309,11 +311,11 @@ const STR = {
     camDenied: "The camera is blocked. Allow it in the phone's settings, or use More > Photo.",
     camNone: "No camera here. Use More > Photo from storage.", camPaused: "Camera paused.",
     readingPhoto: "Reading the photo…", noCode: "No device code in the photo. Get closer, or type the ID.", whichId: "Which sticker is it?",
-    nameFirst: "Add your name: it is stamped on every scan.", updated: "Tasky Scan was updated.", updReady: "Update Tasky Scan", checkUpd: "check for updates", upToDate: "You have the latest version.", updOffline: "No connection: can't check for updates.", of: "{0} of {1}", bigFile: "Large file: this can take a minute."
+    nameFirst: "Add your name: it is stamped on every scan.", updated: "Tasky Scan was updated.", updReady: "Update Tasky Scan", checkUpd: "check for updates", support: "support", supTitle: "Support", copy: "Copy", copied: "Copied.", email: "Email", upToDate: "You have the latest version.", updOffline: "No connection: can't check for updates.", of: "{0} of {1}", bigFile: "Large file: this can take a minute."
   },
   es: {
     openFile: "Abrir plano o archivo de escaneo", noRecent: "Todavía no hay trabajos.", changeName: "cambiar nombre", noName: "Agregue su nombre",
-    homeTip: "Consejo: Compartir > Agregar a inicio para pantalla completa.",
+    homeTip: "Consejo: Compartir > Agregar a inicio (pantalla completa, escaneos más seguros).", homeTipA: "Consejo: ⋮ > Agregar a la pantalla principal (pantalla completa, escaneos más seguros).", notShared: "Sin compartir", clashTitle: "Revise este dispositivo", clashNla: "{0} es un número de nLight AIR, pero {1} es un dispositivo cableado.", clashWired: "{0} es un ID de dispositivo cableado, pero {1} es un dispositivo nLight AIR.", useAnyway: "Usarlo igual", clashNo: "{0} no se escribió.",
     yourName: "Su nombre / empresa", namePh: "ej. Juan - ABC Electric", nameWhy: "Se marca en cada escaneo.", nameTitle: "¿Quién escanea?",
     doneOf: "{0} de {1}", del: "Borrar trabajo", delQ: "¿Borrar {0} de este teléfono? Se pierden los escaneos que no haya compartido.",
     gExport: "Exportar PDF de escaneo", gShare: "Compartir datos de etiquetas", gMerge: "Importar y combinar",
@@ -327,7 +329,7 @@ const STR = {
     reScan: "Escanear otra vez", clear: "Borrar el escaneo", unskip: "Quitar el salto", keepId: "Quedarse con {0}", removeExtra: "Quitar este equipo extra", portDevs: "Equipos en este puerto",
     pickDevice: "Primero toque el equipo de esta etiqueta.", already: "{0} ya está en este equipo.", onDev: "{0} en {1}", replaced: " (reemplazó {0})",
     portDone: "¡Puerto terminado!", allDone: "Todos los equipos están hechos.",
-    dupTitle: "Ya escaneado", dupBody: "{0} ya está en {1}.", dupQ: "¿Moverlo a {0}?", moveHere: "Moverlo aquí", cancel: "Cancelar",
+    dupTitle: "Ya escaneado", dupBody: "{0} ya está en {1}.", dupQ: "¿Moverlo a {0}?", moveHere: "Moverlo aquí", cancel: "Cancelar", writeAnyway: "Escribirlo igual (en los dos)", keptBoth: "{0} escrito aquí también (también en {1}).",
     notMoved: "No se movió: {0} se queda en {1}.", moved: "Se movió {0} aquí.", nothingUndo: "Nada que deshacer.", undone: "Deshecho.",
     skipTitle: "Saltar este equipo", skipBody: "¿Por qué? Solo los saltos con nota cuentan como hechos.", skipPh: "ej. sobre techo fijo, sin acceso",
     skippedNote: "Saltado.", skippedNo: "Saltado sin nota: no cuenta.",
@@ -347,7 +349,7 @@ const STR = {
     camDenied: "La cámara está bloqueada. Permítala en los ajustes del teléfono, o use Más > Foto.",
     camNone: "Aquí no hay cámara. Use Más > Foto de la galería.", camPaused: "Cámara en pausa.",
     readingPhoto: "Leyendo la foto…", noCode: "No hay código de equipo en la foto. Acérquese o escriba el ID.", whichId: "¿Cuál etiqueta es?",
-    nameFirst: "Agregue su nombre: se marca en cada escaneo.", updated: "Tasky Scan se actualizó.", updReady: "Actualizar Tasky Scan", checkUpd: "buscar actualizaciones", upToDate: "Ya tiene la versión más reciente.", updOffline: "Sin conexión: no se pueden buscar actualizaciones.", of: "{0} de {1}", bigFile: "Archivo grande: puede tardar un minuto."
+    nameFirst: "Agregue su nombre: se marca en cada escaneo.", updated: "Tasky Scan se actualizó.", updReady: "Actualizar Tasky Scan", checkUpd: "buscar actualizaciones", support: "soporte", supTitle: "Soporte", copy: "Copiar", copied: "Copiado.", email: "Correo", upToDate: "Ya tiene la versión más reciente.", updOffline: "Sin conexión: no se pueden buscar actualizaciones.", of: "{0} de {1}", bigFile: "Archivo grande: puede tardar un minuto."
   }
 };
 let LANG = localStorage.getItem("tasky-scan-lang") || (/^es/i.test(navigator.language || "") ? "es" : "en");
@@ -457,6 +459,30 @@ function askText(title, html, ph, o) {
 /* ---------- jobs screen ---------- */
 function drawFoot() { $("#whoTxt").textContent = by() || T("noName"); }
 $("#nameBtn").addEventListener("click", () => askName());
+// support: shows the address (the same one as Tasky lite's Options page); Email opens the phone's mail app
+const SUPPORT = "TaskyLite@proton.me";
+// what the support email starts with: the version running (asked of the service worker) and the phone
+function swVersion() {
+  const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (!c) return Promise.resolve("");
+  return new Promise(res => { const h = e => { if (e.data && e.data.taskyScanVersion) { navigator.serviceWorker.removeEventListener("message", h); res(e.data.taskyScanVersion); } };
+    navigator.serviceWorker.addEventListener("message", h); c.postMessage("version"); setTimeout(() => { navigator.serviceWorker.removeEventListener("message", h); res(""); }, 800); });
+}
+async function phoneInfo() {
+  const ua = navigator.userAgent; let m, dev = "", br = "";
+  if ((m = /\((iPhone|iPad|iPod)[^)]*OS (\d+)[_.](\d+)/.exec(ua))) dev = m[1] + ", iOS " + m[2] + "." + m[3];
+  else if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) dev = "iPad";
+  else if ((m = /Android ([\d.]+)(?:; ([^;)]+))?/.exec(ua))) dev = "Android " + m[1] + (m[2] && m[2] !== "K" ? ", " + m[2].trim() : "");
+  else dev = (navigator.userAgentData && navigator.userAgentData.platform) || (/Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : "other");
+  try { if (/^Android/.test(dev) && !/,/.test(dev) && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) { const h = await navigator.userAgentData.getHighEntropyValues(["model"]); if (h.model) dev += ", " + h.model; } } catch (e) {}
+  br = /CriOS|Chrome\//.test(ua) && !/Edg/.test(ua) ? "Chrome" : /FxiOS|Firefox/.test(ua) ? "Firefox" : /Edg/.test(ua) ? "Edge" : /Safari/.test(ua) ? "Safari" : "browser";
+  return dev + " · " + br + " · " + (standalone() ? "home screen app" : "browser tab");
+}
+$("#supBtn").addEventListener("click", async () => {
+  const info = await Promise.all([swVersion(), phoneInfo()]); // ready before the sheet, so Email opens straight from the tap
+  const v = await sheet(T("supTitle"), `<p style="text-align:center;font:600 17px/1.4 ui-monospace, Menlo, Consolas, monospace;word-break:break-all;user-select:all;-webkit-user-select:all">${esc(SUPPORT)}</p>`, [["copy", esc(T("copy"))], ["mail", esc(T("email")), "pri"], ["cancel", esc(T("close"))]]);
+  if (v === "copy") { try { await navigator.clipboard.writeText(SUPPORT); toast(T("copied"), "good"); } catch (e) { toast(SUPPORT, ""); } }
+  else if (v === "mail") location.href = "mailto:" + SUPPORT + "?subject=" + encodeURIComponent("Tasky Scan") + "&body=" + encodeURIComponent("Tasky Scan version: " + (info[0] || "unknown") + "\nPhone: " + info[1] + "\n\n");
+});
 $("#openBtn").addEventListener("click", () => { if (!by()) { askName().then(() => $("#fOpen").click()); return; } $("#fOpen").click(); });
 $("#fOpen").addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) openFiles(f, "start"); });
 $("#fMerge").addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) Promise.resolve(mergeReady).then(() => openFiles(f, "merge")).then(() => { flushSave(); if (document.body.dataset.scr === "jobs") setTimeout(drawRecent, 150); }); });
@@ -468,12 +494,22 @@ async function askName() {
 }
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 $("#tip").hidden = standalone() || !PHONE || localStorage.getItem("tasky-scan-tip") === "x";
+{ const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), s = $("#tip span"); s.dataset.t = ios ? "homeTip" : "homeTipA"; s.textContent = T(s.dataset.t); }
+// Ask the browser to keep the saved jobs for good (it may otherwise clear a site's storage when the phone is short of space, and
+// Safari clears a website's storage after 7 days without a visit; the home-screen app is not cleared that way). No prompt on most phones.
+let persistAsked = false;
+function keepStorage() { if (persistAsked || !(navigator.storage && navigator.storage.persist)) return; persistAsked = true; navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); }
+keepStorage();
+// which jobs have scans nobody has shared yet: the job's last change is newer than its last Share / Save
+const sharedMap = () => { try { return JSON.parse(localStorage.getItem("tasky-scan-shared") || "{}"); } catch (e) { return {}; } };
+function markShared(id, at) { if (!id) return; const m = sharedMap(); m[id] = at || new Date().toISOString(); localStorage.setItem("tasky-scan-shared", JSON.stringify(m)); }
+const unshared = j => !!j.updatedAt && j.done > 0 && !(sharedMap()[j.id] >= j.updatedAt);
 $("#tipX").addEventListener("click", () => { localStorage.setItem("tasky-scan-tip", "x"); $("#tip").hidden = true; });
 async function drawRecent() {
   let list = []; try { list = await SJ.Saved.list(); } catch (e) {}
   const el = $("#recent");
   if (!list.length) { el.innerHTML = `<div class="empty">${esc(T("noRecent"))}</div>`; return; }
-  el.innerHTML = list.map(j => `<div class="jcard"><button type="button" class="jb" data-id="${esc(j.id)}"><b>${esc(j.job)}</b><span>${esc(T("doneOf", j.done, j.total))} · ${j.pct}%</span><div class="mini"><i style="width:${Math.min(100, j.pct)}%"></i></div></button><button type="button" class="gear" data-g="${esc(j.id)}" data-name="${esc(j.job)}" data-pct="${j.pct}" data-done="${j.done}" data-total="${j.total}" aria-label="Job menu">${ICO.gear}</button></div>`).join("");
+  el.innerHTML = list.map(j => `<div class="jcard"><button type="button" class="jb" data-id="${esc(j.id)}"><b>${esc(j.job)}</b><span>${esc(T("doneOf", j.done, j.total))} · ${j.pct}%${unshared(j) ? `<i class="ns">${esc(T("notShared"))}</i>` : ""}</span><div class="mini"><i style="width:${Math.min(100, j.pct)}%"></i></div></button><button type="button" class="gear" data-g="${esc(j.id)}" data-name="${esc(j.job)}" data-pct="${j.pct}" data-done="${j.done}" data-total="${j.total}" aria-label="Job menu">${ICO.gear}</button></div>`).join("");
 }
 $("#recent").addEventListener("click", async e => {
   const g = e.target.closest("[data-g]");
@@ -601,7 +637,7 @@ function setJob(j, imgs, quiet) {
 
 /* ---------- saving on this device ---------- */
 function save() { clearTimeout(saveT); saveT = setTimeout(flushSave, 400); }
-function flushSave() { clearTimeout(saveT); saveT = null; if (job) SJ.Saved.putJob(job).catch(() => {}); }
+function flushSave() { clearTimeout(saveT); saveT = null; if (job) { keepStorage(); SJ.Saved.putJob(job).catch(() => {}); } }
 function saveImages(keys) { if (!job) return; const o = {}; (keys || Object.keys(images)).forEach(k => { if (images[k]) o[k] = images[k]; }); if (Object.keys(o).length) SJ.Saved.putImages(job.id, o).catch(() => {}); }
 addEventListener("pagehide", flushSave);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { flushSave(); if (camOn()) { closeCam(); toast(T("camPaused")); } } else if (job && pdfDoc) startQueue(); });
@@ -740,13 +776,21 @@ function onScanText(text, how) {
   if (!job) return false;
   if (sheetOpen && sheetOpen.onScan) { sheetOpen.onScan(text); return false; }
   if (sheetOpen) return false;
-  const p = SJ.parseCode(text);
+  const p = SJ.parseCode(text, { typed: how === "typed" });
   if (p.error) { sound.bad(); say(p.message, "bad"); return false; }
   if (!curDev) { sound.bad(); say(T("pickDevice"), "bad"); return false; }
   return doScan(curDev, p.id, how);
 }
 async function doScan(key, id, how) {
   const ix = SJ.index(job), o = ix.dev.get(key); if (!o) return false;
+  // an nLA on a wired device, or a wired ID on an nLight AIR device: almost surely the wrong spot
+  const clash = SJ.idClash(job, key, id);
+  if (clash) {
+    sound.bad();
+    const dn = o.d.tag || o.d.model || SJ.where(job, key, ix);
+    const c = await sheet(T("clashTitle"), `<div class="err"><span class="id">${esc(SJ.showId(id))}</span><br>${esc(T(clash === "nla" ? "clashNla" : "clashWired", SJ.showId(id), dn))}</div>`, [["use", esc(T("useAnyway"))], ["cancel", esc(T("cancel")), "pri"]]);
+    if (c !== "use") { say(T("clashNo", SJ.showId(id)), ""); return false; }
+  }
   const before = SJ.snapshot(job, [key]);
   const r = SJ.scanDevice(job, key, id, { by: by(), how });
   if (r.error) { sound.bad(); return false; }
@@ -754,14 +798,21 @@ async function doScan(key, id, how) {
   if (r.dup) {
     sound.bad();
     const w = SJ.where(job, r.dup[0], ix);
-    const c = await sheet(T("dupTitle"), `<div class="err"><span class="id">${esc(id)}</span><br>${esc(T("dupBody", id, w))}</div><p>${esc(T("dupQ", SJ.where(job, key, ix)))}</p>`, [["move", esc(T("moveHere")), "pri"], ["cancel", esc(T("cancel"))]]);
-    if (c !== "move") { say(T("notMoved", id, w), ""); return false; }
-    undoStack.push({ snap: SJ.snapshot(job, [key, r.dup[0]]), zone: curZone, dev: curDev });
+    // an nLight AIR nLA can really be on two devices (it is only 4 characters): then it can also be kept on both
+    const both = SJ.isNla(id);
+    const c = await sheet(T("dupTitle"), `<div class="err"><span class="id">${esc(SJ.showId(id))}</span><br>${esc(T("dupBody", SJ.showId(id), w))}</div><p>${esc(T("dupQ", SJ.where(job, key, ix)))}</p>`, [["move", esc(T("moveHere")), "pri"]].concat(both ? [["both", esc(T("writeAnyway"))]] : [], [["cancel", esc(T("cancel"))]]));
+    if (c === "both" && both) {
+      undoStack.push({ snap: before, zone: curZone, dev: curDev });
+      SJ.scanDevice(job, key, id, { by: by(), how, both: true });
+      sound.good(); say(T("keptBoth", SJ.showId(id), w), "good"); afterScan(key); return true;
+    }
+    if (c !== "move") { say(T("notMoved", SJ.showId(id), w), ""); return false; }
+    undoStack.push({ snap: SJ.snapshot(job, [key].concat(r.dup)), zone: curZone, dev: curDev });
     SJ.moveId(job, r.dup[0], key, id, { by: by(), how });
     sound.good(); say(T("moved", id), "good"); afterScan(key); return true;
   }
   undoStack.push({ snap: before, zone: curZone, dev: curDev });
-  sound.good(); say(T("onDev", id, o.d.tag || o.d.model) + (r.replaced ? T("replaced", r.replaced) : ""), "good");
+  sound.good(); say(T("onDev", SJ.showId(id), o.d.tag || o.d.model) + (r.replaced ? T("replaced", r.replaced) : ""), "good");
   afterScan(key); return true;
 }
 function afterScan(key) {
@@ -899,7 +950,7 @@ $("#fPhoto").addEventListener("change", async e => {
     busy(null);
     if (!r.ids.length) { sound.bad(); say(r.other.length ? r.other[0].why : T("noCode"), "bad"); return; }
     if (r.ids.length === 1) { await doScan(curDev, r.ids[0].id, "photo"); return; }
-    const c = await sheet(T("whichId"), "", r.ids.map(h => [h.id, `<span class="id" style="font-size:19px">${esc(h.id)}</span>`]).concat([["cancel", esc(T("cancel"))]]), { cls: "list" });
+    const c = await sheet(T("whichId"), "", r.ids.map(h => [h.id, `<span class="id" style="font-size:19px">${esc(SJ.showId(h.id))}</span>`]).concat([["cancel", esc(T("cancel"))]]), { cls: "list" });
     if (c && c !== "cancel") await doScan(curDev, c, "photo");
   } catch (err) { busy(null); console.error(err); say(T("noCode"), "bad"); }
 });
@@ -936,13 +987,14 @@ function ready(blob, name, type) {
   const bg = document.createElement("div"); bg.id = "sheetBg";
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h3>${esc(T("fileReady"))}</h3><p class="sub" style="word-break:break-word">${esc(name)} · ${(blob.size / 1e6).toFixed(1)} MB</p><div class="row"><button type="button" class="btn pri" data-v="share">${ICO.share}${esc(T("share"))}</button><button type="button" class="btn" data-v="save">${esc(T("saveFile"))}</button><button type="button" class="btn" data-v="close">${esc(T("close"))}</button></div></div>`;
   document.body.appendChild(bg); sheetOpen = { el: bg, done: () => {} };
+  const jid = job && job.id, jat = job && job.updatedAt, done = () => { markShared(jid, jat); drawRecent(); }; // shared or saved: the job card loses its "Not shared" mark
   const file = new File([blob], name, { type }), canShare = !!(navigator.canShare && navigator.share && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
   if (!canShare) bg.querySelector('[data-v="share"]').hidden = true;
   bg.addEventListener("click", e => {
     const b = e.target.closest("button[data-v]");
     if (!b) { if (e.target === bg) closeSheet(); return; }
-    if (b.dataset.v === "share") navigator.share({ files: [file], title: name }).then(() => closeSheet()).catch(err => { if (err && err.name === "AbortError") return; download(blob, name); });
-    else if (b.dataset.v === "save") { download(blob, name); }
+    if (b.dataset.v === "share") navigator.share({ files: [file], title: name }).then(() => { done(); closeSheet(); }).catch(err => { if (err && err.name === "AbortError") return; download(blob, name); done(); });
+    else if (b.dataset.v === "save") { download(blob, name); done(); }
     else closeSheet();
   });
   window.lastExport = { blob, name, type }; // (for testing)
@@ -962,10 +1014,19 @@ history.replaceState({ scr: "jobs" }, "");
 // shows when it is ready and switches to it (the job is saved first). "check for updates" asks the site now.
 let swReg = null, updAsked = false;
 function showUpd() { $("#updBar").hidden = !(swReg && swReg.waiting && navigator.serviceWorker.controller); }
+function trackWorker(w) { if (w) w.addEventListener("statechange", () => { if (w.state === "installed") showUpd(); }); }
 function watchReg(reg) {
   swReg = reg; showUpd();
-  reg.addEventListener("updatefound", () => { const w = reg.installing; if (w) w.addEventListener("statechange", () => { if (w.state === "installed") showUpd(); }); });
+  trackWorker(reg.installing); // already downloading when the page started (its "updatefound" came before we listened)
+  reg.addEventListener("updatefound", () => trackWorker(reg.installing));
 }
+// A phone keeps a browser tab (or the home-screen app) alive in the background and never reloads it, so it would not look for a
+// new version on its own: look again whenever the app comes back to the screen (at most every 5 minutes).
+let lastUpdCheck = Date.now();
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !swReg || Date.now() - lastUpdCheck < 5 * 60e3) return;
+  lastUpdCheck = Date.now(); swReg.update().then(showUpd, () => {});
+});
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   const had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("sw.js").then(watchReg).catch(() => {});
@@ -982,9 +1043,11 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     if (!swReg) { toast(T("updOffline"), "bad"); return; }
     if (swReg.waiting) { showUpd(); return; }
     try { await swReg.update(); } catch (e) { toast(T("updOffline"), "bad"); return; }
-    // the new version (if any) is now downloading: the button appears when it's ready
-    const w = swReg.installing; if (!w) { toast(T("upToDate"), "good"); return; }
-    w.addEventListener("statechange", () => { if (w.state === "installed") showUpd(); });
+    lastUpdCheck = Date.now();
+    // the new version (if any) is downloading or already downloaded: the button appears when it's ready
+    if (swReg.waiting) { showUpd(); return; }
+    if (!swReg.installing) { toast(T("upToDate"), "good"); return; }
+    trackWorker(swReg.installing);
   });
 } else { $("#chkUpd").hidden = true; }
 // test hook
