@@ -842,15 +842,24 @@
     return out;
   }
 
-  /* ---------- saved on this device (IndexedDB): the job and its drawing crops ---------- */
-  var DBN = "tasky-scan", dbp = null;
-  function db() { if (dbp) return dbp; dbp = new Promise(function (res, rej) { var r = indexedDB.open(DBN, 1); r.onupgradeneeded = function () { var d = r.result; if (!d.objectStoreNames.contains("jobs")) d.createObjectStore("jobs"); if (!d.objectStoreNames.contains("imgs")) d.createObjectStore("imgs"); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); return dbp; }
+  /* ---------- saved on this device (IndexedDB): the job, its drawing crops and its wiring diagram PDF ----------
+     v2 adds "pdfs" (the wiring diagram itself, so drawings not prepared yet can still be made after the app is closed or reloaded).
+     Upgrading keeps the jobs and crops already saved. */
+  var DBN = "tasky-scan", DBV = 2, dbp = null;
+  function db() { if (dbp) return dbp; dbp = new Promise(function (res, rej) { var r = indexedDB.open(DBN, DBV);
+    r.onupgradeneeded = function () { var d = r.result; ["jobs", "imgs", "pdfs"].forEach(function (n) { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); }); };
+    r.onsuccess = function () { var d = r.result; d.onversionchange = function () { try { d.close(); } catch (e) {} dbp = null; }; res(d); };
+    r.onerror = function () { dbp = null; rej(r.error); }; r.onblocked = function () { /* another tab still has v1 open: it closes on versionchange */ }; }); return dbp; }
   function tx(store, mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t2 = d.transaction(store, mode), s = t2.objectStore(store), out = fn(s); t2.oncomplete = function () { res(out && out.result !== undefined ? out.result : out); }; t2.onerror = function () { rej(t2.error); }; t2.onabort = function () { rej(t2.error); }; }); }); }
   var Saved = {
     putJob: function (job) { return tx("jobs", "readwrite", function (s) { s.put({ job: job, savedAt: now() }, job.id); }); },
     getJob: function (id) { return tx("jobs", "readonly", function (s) { return s.get(id); }).then(function (r) { return r && r.job; }); },
-    list: function () { return tx("jobs", "readonly", function (s) { return s.getAll(); }).then(function (a) { return (a || []).map(function (r) { var st = stats(r.job); return { id: r.job.id, job: r.job.job, savedAt: r.savedAt, pct: st.pct, total: st.total, done: st.done }; }).sort(function (a2, b) { return a2.savedAt < b.savedAt ? 1 : -1; }); }); },
-    remove: function (id) { return tx("jobs", "readwrite", function (s) { s.delete(id); }).then(function () { return tx("imgs", "readwrite", function (s) { s.delete(IDBKeyRange.bound(id + "|", id + "|￿")); }); }); },
+    list: function () { return tx("jobs", "readonly", function (s) { return s.getAll(); }).then(function (a) { return (a || []).filter(function (r) { return r && r.job && r.job.zones; }).map(function (r) { var st = stats(r.job); return { id: r.job.id, job: r.job.job, savedAt: r.savedAt, pct: st.pct, total: st.total, done: st.done }; }).sort(function (a2, b) { return a2.savedAt < b.savedAt ? 1 : -1; }); }); },
+    remove: function (id) { return tx("jobs", "readwrite", function (s) { s.delete(id); }).then(function () { return tx("imgs", "readwrite", function (s) { s.delete(IDBKeyRange.bound(id + "|", id + "|￿")); }); }).then(function () { return tx("pdfs", "readwrite", function (s) { s.delete(id); }); }); },
+    // the wiring diagram PDF of a job (stored as a Blob: it is not held in memory while saved)
+    putPdf: function (id, bytes) { return tx("pdfs", "readwrite", function (s) { s.put(new Blob([bytes], { type: "application/pdf" }), id); }); },
+    getPdf: function (id) { return tx("pdfs", "readonly", function (s) { return s.get(id); }).then(function (b) { return b ? (b instanceof Blob ? b.arrayBuffer().then(function (a) { return new Uint8Array(a); }) : new Uint8Array(b)) : null; }); },
+    hasPdf: function (id) { return tx("pdfs", "readonly", function (s) { return s.count(id); }).then(function (n) { return n > 0; }); },
     putImages: function (id, images) { return tx("imgs", "readwrite", function (s) { Object.keys(images).forEach(function (k) { if (images[k]) s.put(images[k], id + "|" + k); }); }); },
     getImages: function (id) { return tx("imgs", "readonly", function (s) { var out = {}, r = s.openCursor(IDBKeyRange.bound(id + "|", id + "|￿")); r.onsuccess = function () { var c = r.result; if (c) { out[String(c.key).slice(id.length + 1)] = c.value; c.continue(); } }; return { get result() { return out; } }; }); },
     persist: function () { try { if (navigator.storage && navigator.storage.persist) return navigator.storage.persist(); } catch (e) {} return Promise.resolve(false); }
@@ -916,7 +925,8 @@
       var d = cur && z.devices.find(function (x) { return x.key === cur; }), L = d && !d.box && z.page ? layoutPage(job, z.page).get(d.key) : null;
       var b = d && (d.box || (L && L.anchor));
       var kFit = Math.min(W() / (r[2] - r[0]), H() / (r[3] - r[1])), F = 2.2 * fsOf(job, z.page);
-      if (b && opt.follow !== false && kFit * F < (opt.minPx || 13)) focusBox(b, opt.minPx); else fit();
+      // the whole one-line when its stamps are still readable at that size (fitPx), else zoomed to the device (stamps minPx tall)
+      if (b && opt.follow !== false && kFit * F < (opt.fitPx || opt.minPx || 13)) focusBox(b, opt.minPx); else fit();
     }
     // gestures: drag to pan, wheel / pinch to zoom, tap a device to pick it
     var pts = new Map(), g0 = null, moved = false;
@@ -950,7 +960,9 @@
       host.addEventListener("drop", function (e) { e.preventDefault(); var k = devAt(e.clientX, e.clientY); st.hover = null; draw(); if (k) opt.onDrop(k, e.dataTransfer); });
     }
     if (root.ResizeObserver) new ResizeObserver(function () { if (st.z && !st.manual) show(st.job, st.z.key, st.images, st.cur); }).observe(host);
-    return { show: show, refresh: function () { draw(); }, fit: function () { st.manual = true; fit(); }, setCurrent: function (k) { st.cur = k; draw(); }, get zone() { return st.z && st.z.key; } };
+    return { show: show, refresh: function () { draw(); }, fit: function () { st.manual = true; fit(); }, setCurrent: function (k) { st.cur = k; draw(); },
+      focus: function (k) { if (!st.job || !st.z) return; st.manual = false; show(st.job, st.z.key, st.images, k, false); }, // follow the device to scan (even after the user panned)
+      get zone() { return st.z && st.z.key; } };
   }
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   // the viewer's look (both apps)

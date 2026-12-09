@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#141c30">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#16263f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,242 +15,249 @@
 <title>Tasky Scan</title>
 <!-- Tasky Scan: the phone / iPad companion of the Tasky lite "Barcode scanner" tool. Same core (scanjob.js), same files.
      No logins, no network calls, no CDN: every file is in this folder and the service worker keeps them on the phone.
-     scanjob.js, riser.js and lib/ are copied here by app/assemble.py (edit tools/scanjob.js and tools/riser.js, not these copies). -->
+     scanjob.js, riser.js and lib/ are copied here by app/assemble.py (edit tools/scanjob.js and tools/riser.js, not these copies).
+     Screens: Jobs -> Ports (tree + progress) -> Drawing (full screen, left rail: Scan / light / More). Camera = top half, drawing below. -->
 <style>
-:root{--navy:#141c30;--navy2:#22304f;--ink:#18212b;--mut:#5d6b7a;--line:#d5dbe2;--bg:#eef1f5;--card:#fff;--acc:#1f7ab8;--good:#1d7a3e;--bad:#c62828;--warn:#b26a00;--org:#c25e00;
+:root{--bar:#16263f;--blue:#2563c9;--green:#1f8a4c;--bg:#f2f4f8;--card:#fff;--ink:#18212b;--mut:#5d6b7a;--line:#dde3ea;--soft:#eef2f7;--hi:#fff4cc;--hiB:#e0a800;
+  --bad:#c62828;--badBg:#fdeaea;--warn:#a86400;--org:#c25e00;--shade:rgba(10,15,28,.5);
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+body.dark{--bar:#0c1424;--bg:#0f1521;--card:#18202e;--ink:#e6ebf2;--mut:#98a5b6;--line:#2a3445;--soft:#212b3b;--hi:#3a3218;--hiB:#d6a21a;--badBg:#3a1d1f;--warn:#e0a040;--org:#f08a3c;--shade:rgba(0,0,0,.6)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
-body{overflow:hidden}
-button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overscroll-behavior:none}
+body{overflow:hidden;-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+svg{flex:none}
 [hidden]{display:none!important}
-.screen{position:fixed;inset:0;display:flex;flex-direction:column}
-/* start screen */
-#start{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(var(--sat) + 18px) calc(var(--sar) + 16px) calc(var(--sab) + 24px) calc(var(--sal) + 16px);background:linear-gradient(180deg,var(--navy) 0,var(--navy) 210px,var(--bg) 210px)}
-.st-in{max-width:620px;margin:0 auto;width:100%}
-.brand{display:flex;align-items:center;gap:14px;color:#fff}
-.brand img{width:64px;height:64px}
-.brand h1{margin:0;font-size:28px;letter-spacing:.2px}
-.brand p{margin:2px 0 0;color:#b9c6dc;font-size:14px}
-.lang{display:flex;margin-left:auto;align-self:flex-start;border:1px solid #4a5a7c;border-radius:10px;overflow:hidden}
-.lang button{background:transparent;border:0;color:#c9d4e6;padding:8px 12px;font-weight:600;min-height:40px}
-.lang button.on{background:#e8eef8;color:var(--navy)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-.card h2{margin:0 0 8px;font-size:17px}
-.small{font-size:13px;color:var(--mut)}
-label.fld{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
-input.txt,textarea.txt{width:100%;font:inherit;font-size:17px;padding:11px 12px;border:1px solid #b9c2cc;border-radius:10px;background:#fff;color:var(--ink)}
-input.txt:focus,textarea.txt:focus{outline:2px solid var(--acc);outline-offset:0;border-color:var(--acc)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:11px;border:1px solid #b9c2cc;background:#fff;font-weight:600;font-size:16px}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.btn.big{width:100%;min-height:56px;font-size:18px}
-.btn.bad{color:var(--bad);border-color:#e3b4b4}
-.btn:disabled{opacity:.45}
-.btn svg{width:22px;height:22px;flex:none}
-.jobs{list-style:none;margin:0;padding:0}
-.jobs li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #edf0f3}
-.jobs li:first-child{border-top:0}
-.jobs .jb{flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0}
-.jobs .jb b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jobs .mini{height:6px;background:#e3e8ee;border-radius:3px;overflow:hidden;margin-top:6px}
-.jobs .mini i{display:block;height:100%;background:var(--good)}
-.jobs .del{min-height:40px;padding:6px 12px;font-size:14px}
-/* job screen */
-.bar{display:flex;align-items:center;gap:6px;background:var(--navy);color:#fff;padding:calc(var(--sat) + 6px) calc(var(--sar) + 8px) 6px calc(var(--sal) + 8px);flex:none}
-.bar .ib{background:transparent;border:0;color:#fff;min-width:44px;min-height:44px;border-radius:10px;font-weight:600;padding:0 8px;display:inline-flex;align-items:center;gap:4px}
-.bar .ib:active{background:rgba(255,255,255,.12)}
-.bar .tt{flex:1;min-width:0;text-align:center}
-.bar .tt b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar .tt small{display:block;font-size:12px;color:#b9c6dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.prog{background:#fff;border-bottom:1px solid var(--line);padding:7px calc(var(--sar) + 12px) 7px calc(var(--sal) + 12px);flex:none}
-.pbar{height:8px;background:#e3e8ee;border-radius:4px;overflow:hidden}
-.pbar b{display:block;height:100%;width:0;background:var(--good);transition:width .25s}
-.ptxt{font-size:13px;margin-top:4px;color:var(--ink)}
-.ptxt .pct{font-size:17px;font-weight:800;margin-right:4px}
-.confbar{background:var(--bad);color:#fff;border:0;width:100%;text-align:left;padding:9px calc(var(--sar) + 12px) 9px calc(var(--sal) + 12px);font-weight:700;font-size:14px;flex:none}
-.bgline{font-size:12px;color:var(--mut);padding:2px 12px;background:#f7f9fb;border-bottom:1px solid var(--line);flex:none}
-main.split{flex:1;min-height:0;display:flex}
-#treePane{flex:1;min-width:0;display:flex;flex-direction:column;background:#fff}
-#treePane .flt{padding:8px 10px;border-bottom:1px solid var(--line)}
-#tree{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0 calc(var(--sab) + 12px)}
-#tree details>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 12px;font-weight:700;cursor:pointer;min-height:44px}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg)}
+body[data-scr=jobs] #jobs,body[data-scr=ports] #ports,body[data-scr=draw] #draw{display:flex}
+/* top bars */
+.bar{display:flex;align-items:center;gap:6px;background:var(--bar);color:#fff;padding:calc(var(--sat) + 6px) calc(var(--sar) + 10px) 6px calc(var(--sal) + 6px);flex:none;min-height:56px}
+.bar h1{margin:0 0 0 6px;font-size:19px;font-weight:700;flex:1;display:flex;align-items:center;gap:8px}
+.bar h1 img{width:28px;height:28px}
+.ib{background:transparent;border:0;color:#fff;min-width:44px;min-height:44px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.ib:active{background:rgba(255,255,255,.14)}
+.ib svg{width:24px;height:24px}
+.langb{border:1.5px solid rgba(255,255,255,.85);border-radius:7px;font-weight:700;font-size:14px;padding:3px 7px;letter-spacing:.5px}
+.bar .tt{flex:1;min-width:0}
+.bar .tt b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .tt small{display:block;font-size:12px;color:#aebbd0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* jobs */
+.jbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px calc(var(--sar) + 14px) 10px calc(var(--sal) + 14px)}
+.jin{max-width:640px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:16px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.big{width:100%;min-height:56px;font-size:17px}
+.btn.bad{color:var(--bad)}
+.btn svg{width:22px;height:22px}
+.jcard{display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:10px;overflow:hidden}
+.jcard .jb{flex:1;min-width:0;text-align:left;background:none;border:0;padding:12px 4px 12px 14px;min-height:64px}
+.jcard .jb b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jcard .jb span{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.mini{height:5px;background:var(--soft);border-radius:3px;overflow:hidden;margin-top:7px;max-width:260px}
+.mini i{display:block;height:100%;background:var(--green)}
+.jcard .gear{width:56px;align-self:stretch;border:0;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center}
+.jcard .gear svg{width:24px;height:24px}
+.empty{color:var(--mut);text-align:center;padding:28px 10px;font-size:15px}
+.jfoot{flex:none;text-align:center;padding:8px calc(var(--sar) + 14px) calc(var(--sab) + 12px) calc(var(--sal) + 14px);font-size:13px;color:var(--mut)}
+.jfoot button{background:none;border:0;color:var(--blue);font-weight:600;padding:8px 4px;min-height:40px}
+body.dark .jfoot button{color:#7fa8ff}
+.btn.upd{background:#1f8a4c;border-color:#1f8a4c;color:#fff;margin-bottom:10px}
+.tip{display:flex;align-items:center;gap:6px;justify-content:center;font-size:13px;color:var(--mut);margin-top:16px}
+.tip button{background:none;border:0;color:var(--mut);min-width:36px;min-height:36px;font-size:18px}
+/* ports */
+.prog{background:var(--card);border-bottom:1px solid var(--line);padding:10px calc(var(--sar) + 14px) 10px calc(var(--sal) + 14px);flex:none}
+.prow{display:flex;align-items:baseline;justify-content:space-between}
+.prow .pct{font-size:24px;font-weight:800}
+.prow .of{font-size:14px;color:var(--mut)}
+.pbar{height:7px;background:var(--soft);border-radius:4px;overflow:hidden;margin:6px 0}
+.pbar b{display:block;height:100%;width:0;background:var(--green);transition:width .25s}
+.left{font-size:13px;color:var(--mut)}
+.left b{color:var(--ink)}
+.bgl{font-size:12px;color:var(--mut);margin-top:4px}
+.confbar{background:var(--bad);color:#fff;border:0;width:100%;text-align:left;padding:10px calc(var(--sar) + 14px) 10px calc(var(--sal) + 14px);font-weight:700;font-size:14px;flex:none;min-height:44px}
+#tree{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 0 calc(var(--sab) + 16px)}
+#tree details>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px calc(var(--sar) + 14px) 10px calc(var(--sal) + 14px);font-weight:700;cursor:pointer;min-height:46px}
 #tree details>summary::-webkit-details-marker{display:none}
 #tree details>summary::before{content:"";width:0;height:0;border-left:6px solid var(--mut);border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .15s}
 #tree details[open]>summary::before{transform:rotate(90deg)}
-#tree .te>summary{background:#e9eef5;font-size:15px}
-#tree .tb>summary{font-size:14px;padding-left:22px;border-top:1px solid #eef1f4}
-#tree summary .n{margin-left:auto;font-weight:600;color:var(--mut);font-size:13px}
-.tz{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 5px;gap:3px 8px;width:100%;text-align:left;background:#fff;border:0;border-top:1px solid #f0f2f5;padding:9px 12px 9px 38px;min-height:48px;align-items:center}
-.tz .nm{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tz .c{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
-.tz .pb{grid-column:1 / 3;height:5px;background:#e8ecf0;border-radius:3px;overflow:hidden}
-.tz .pb b{display:block;height:100%;background:var(--good)}
-.tz.on{background:#fff6d6}
-.tz.done .nm{color:var(--good);font-weight:600}
+#tree .te>summary{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;font-weight:700}
+#tree .tb>summary{font-size:15px;background:var(--card);border-top:1px solid var(--line)}
+#tree summary .n{margin-left:auto;font-weight:600;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+#tree summary .n.ok{color:var(--green)}
+.tz{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--card);border:0;border-top:1px solid var(--line);padding:10px calc(var(--sar) + 14px) 10px calc(var(--sal) + 40px);min-height:50px}
+.tz .nm{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tz .c{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:4px}
+.tz.done .c{color:var(--green);font-weight:700}
+.tz.done .c svg{width:16px;height:16px}
+.tz.on{background:var(--hi);box-shadow:inset 4px 0 0 var(--hiB)}
 .tz .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;vertical-align:middle;background:var(--bad)}
-#portPane{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
-.zhead{display:flex;align-items:center;gap:4px;padding:6px calc(var(--sar) + 6px) 6px calc(var(--sal) + 6px);background:#fff;border-bottom:1px solid var(--line);flex:none}
-.zhead .ib{min-width:44px;min-height:44px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:20px;font-weight:700}
-.zhead .zt{flex:1;min-width:0;text-align:center}
-.zhead .zt b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.zhead .zt small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pview{flex:1;min-height:150px;border-bottom:1px solid var(--line)}
-.dstat{font-size:12px;color:var(--warn);padding:3px 12px;background:#fff8e8;flex:none}
-.cur{background:#fff;padding:8px calc(var(--sar) + 12px) 6px calc(var(--sal) + 12px);flex:none;font-size:15px}
-.cur .nm{font-weight:700}
-.cur .st{font-size:14px;margin-top:2px}
-.msg{font-size:13px;min-height:18px;margin-top:3px;color:var(--mut)}
-.msg.good{color:var(--good);font-weight:600}.msg.bad{color:var(--bad);font-weight:600}
-.devs{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px calc(var(--sar) + 10px) 6px calc(var(--sal) + 10px);background:#fff;flex:none;scrollbar-width:none}
-.devs::-webkit-scrollbar{display:none}
-.dv{flex:none;border:1px solid var(--line);background:#fff;border-radius:9px;padding:5px 9px;font-size:13px;min-height:40px;text-align:left;line-height:1.15}
-.dv i{display:block;font-style:normal;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--mut)}
-.dv.s-scanned{border-color:#9fd0b0;background:#eef8f1}.dv.s-scanned i{color:var(--good);font-weight:700}
-.dv.s-conflict{border-color:var(--bad);background:#fdeaea}.dv.s-conflict i{color:var(--bad);font-weight:700}
-.dv.s-skipped{background:#f0f2f4;color:#5f6b78}.dv.s-skipnote{border-style:dashed}
-.dv.cur{outline:3px solid #f5b800;outline-offset:-1px}
-.acts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px calc(var(--sar) + 10px) calc(var(--sab) + 8px) calc(var(--sal) + 10px);background:#fff;border-top:1px solid var(--line);flex:none}
-.acts .btn{min-height:50px;padding:4px 2px;font-size:13px;flex-direction:column;gap:2px;border-radius:10px}
-.acts .btn svg{width:22px;height:22px}
-.acts .scan{grid-column:span 2;font-size:17px;flex-direction:row;gap:8px;background:var(--good);border-color:var(--good);color:#fff}
-.tabs{display:flex;background:#fff;border-top:1px solid var(--line);padding:0 calc(var(--sar)) var(--sab) calc(var(--sal));flex:none}
-.tabs button{flex:1;background:none;border:0;min-height:52px;font-weight:700;color:var(--mut);font-size:15px;border-top:3px solid transparent}
-.tabs button.on{color:var(--acc);border-top-color:var(--acc)}
-body[data-tab=tree] #portPane{display:none}
-body[data-tab=port] #treePane{display:none}
-body[data-tab=tree] .acts{display:none}
-@media (min-width:760px){
-  body[data-tab] #portPane,body[data-tab] #treePane{display:flex}
-  #treePane{flex:0 0 310px;border-right:1px solid var(--line)}
-  .tabs{display:none}
-  body[data-tab=tree] .acts{display:grid}
-  .acts{padding-bottom:calc(var(--sab) + 10px)}
-}
-/* camera */
-#cam{position:fixed;inset:0;background:#000;z-index:40;display:flex;flex-direction:column;color:#fff}
-.camTop{padding:calc(var(--sat) + 8px) calc(var(--sar) + 12px) 8px calc(var(--sal) + 12px);background:rgba(10,15,28,.92);flex:none}
-.camTop b{display:block;font-size:17px}
-.camTop small{display:block;font-size:13px;color:#c9d4e6}
-.camStage{position:relative;flex:1;min-height:0;overflow:hidden}
+/* drawing */
+#draw{background:#fff}
+body.dark #draw{background:#0b0f17}
+#view{position:absolute;left:0;right:0;top:0;bottom:calc(var(--sab) + 58px)}
+#camBox{position:absolute;left:0;right:0;top:0;height:50%;background:#000;overflow:hidden}
+body.cam #view{top:50%}
 #camVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
-#aim{position:absolute;border:3px solid rgba(255,255,255,.9);border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);pointer-events:none}
+#aim{position:absolute;border:3px solid rgba(255,255,255,.92);border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.3);pointer-events:none}
 #aim.hit{border-color:#3ddc84}
-#camMsg{position:absolute;left:10px;right:10px;bottom:10px;text-align:center;font-weight:700;font-size:16px;padding:9px 10px;border-radius:10px;background:rgba(10,15,28,.8);pointer-events:none}
-#camMsg.good{background:rgba(29,122,62,.92)}#camMsg.bad{background:rgba(198,40,40,.92)}
-#camMini{height:30vh;max-height:300px;min-height:120px;flex:none;border-top:2px solid #333}
-.camBar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:8px calc(var(--sar) + 10px) calc(var(--sab) + 10px) calc(var(--sal) + 10px);background:rgba(10,15,28,.96);flex:none}
-.camBar .btn{background:#26324d;color:#fff;border-color:#3b4a6b;min-height:52px}
-.camBar .btn.pri{background:var(--acc);border-color:var(--acc)}
-.camBar .btn.on{background:#f5b800;color:#111;border-color:#f5b800}
+#camMsg{position:absolute;left:12px;right:12px;bottom:10px;text-align:center;font-weight:700;font-size:15px;padding:8px 10px;border-radius:10px;background:rgba(10,15,28,.75);color:#fff;pointer-events:none}
+#camMsg.good{background:rgba(31,138,76,.94)}#camMsg.bad{background:rgba(198,40,40,.94)}
+.fab{position:absolute;width:46px;height:46px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(22,38,63,.9);z-index:5}
+.fab svg{width:24px;height:24px}
+#toPorts{top:calc(var(--sat) + 10px);left:calc(var(--sal) + 10px)}
+#camX{top:calc(var(--sat) + 10px);left:calc(var(--sal) + 10px);background:rgba(0,0,0,.55)}
+#camTorch{top:calc(var(--sat) + 10px);right:calc(var(--sar) + 10px);background:rgba(0,0,0,.55)}
+#camTorch.on{background:#f5b800;color:#111}
+#pill{position:absolute;top:calc(var(--sat) + 10px);left:calc(var(--sal) + 64px);right:calc(var(--sar) + 10px);height:46px;border-radius:23px;background:rgba(22,38,63,.92);color:#fff;display:flex;align-items:center;z-index:5}
+#pill button{background:none;border:0;color:#fff;width:46px;height:46px;display:flex;align-items:center;justify-content:center;flex:none}
+#pill button svg{width:22px;height:22px}
+#pill .pt{flex:1;min-width:0;text-align:center;line-height:1.15}
+#pill .pt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pill .pt small{display:block;font-size:12px;color:#c4d0e3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#confPill{position:absolute;top:calc(var(--sat) + 62px);left:50%;transform:translateX(-50%);background:var(--bad);color:#fff;border:0;border-radius:16px;padding:6px 14px;font-weight:700;font-size:13px;z-index:5;min-height:32px;white-space:nowrap}
+#rail{position:absolute;left:calc(var(--sal) + 10px);top:calc(var(--sat) + 100px);display:flex;flex-direction:column;align-items:flex-start;gap:12px;z-index:6}
+body.cam #rail{top:calc(50% + 12px)}
+.rb{width:52px;height:52px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--blue);box-shadow:0 2px 8px rgba(0,0,0,.18);margin-left:6px}
+.rb svg{width:26px;height:26px}
+.rb.scan{width:66px;height:66px;margin-left:0;background:var(--green)}
+.rb.scan svg{width:32px;height:32px}
+.rb.on{background:#f5b800;color:#111}
+.rb.x{background:var(--bar)}body.dark .rb.x{background:#34435f}
+body.cam #scanBtn,body.cam #torchBtn,body.cam #toPorts,body.cam #pill,body.cam #confPill{display:none}
+.mrow{display:flex;align-items:flex-start;gap:10px}
+#moreMenu{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:4px 0;min-width:200px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#moreMenu button{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:0 16px;min-height:48px;font-size:16px;text-align:left}
+#moreMenu button+button{border-top:1px solid var(--line)}
+#moreMenu svg{width:22px;height:22px;color:var(--blue)}
+body.dark #moreMenu svg{color:#7fa8ff}
+#prep{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(22,38,63,.85);color:#fff;border-radius:12px;padding:10px 16px;font-size:14px;pointer-events:none;z-index:4;text-align:center;max-width:80%}
+body.cam #prep{top:75%}
+#devLine{position:absolute;left:0;right:0;bottom:0;min-height:calc(var(--sab) + 58px);padding:6px calc(var(--sar) + 14px) calc(var(--sab) + 6px) calc(var(--sal) + 14px);background:var(--card);border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;z-index:5;text-align:left;border-left:0;border-right:0;border-bottom:0;width:100%;color:var(--ink)}
+#devLine .sd{width:12px;height:12px;border-radius:50%;flex:none;background:#c9d2dc}
+.sd.s-todo{background:var(--hiB)!important}.sd.s-scanned{background:var(--green)!important}.sd.s-conflict{background:var(--bad)!important}.sd.s-skipped,.sd.s-skipnote{background:#8a96a3!important}
+#devLine .dl{flex:1;min-width:0;line-height:1.25}
+#devLine .dl b{font-size:16px}
+#devLine .l1,#devLine .l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#devLine .l2{font-size:13px;color:var(--mut)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.3px}
+.okc{color:var(--green)}.badc{color:var(--bad)}.warnc{color:var(--warn)}
+#note{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 126px);max-width:min(88vw,520px);padding:9px 14px;border-radius:12px;background:rgba(22,38,63,.94);color:#fff;font-weight:600;font-size:14px;text-align:center;z-index:7;pointer-events:none}
+#note.good{background:rgba(31,138,76,.96)}#note.bad{background:rgba(198,40,40,.96)}
+.tsv-zoom{bottom:12px!important;right:calc(var(--sar) + 10px)!important}
+.tsv-zoom button{width:44px!important;height:44px!important;border-radius:10px!important}
+body.dark .tsv-zoom button{background:rgba(24,32,46,.92)!important;color:#e6ebf2!important;border-color:#3a4659!important}
+body.dark .tsv{background:#0b0f17}
 /* sheets, busy, toast */
-#sheetBg{position:fixed;inset:0;background:rgba(10,15,28,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:#fff;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px calc(var(--sar) + 16px) calc(var(--sab) + 16px) calc(var(--sal) + 16px);max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
-@media (min-width:760px){#sheetBg{align-items:center}.sheet{border-radius:16px}}
-.sheet h3{margin:0 0 8px;font-size:19px}
+#sheetBg{position:fixed;inset:0;background:var(--shade);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);color:var(--ink);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:10px calc(var(--sar) + 16px) calc(var(--sab) + 16px) calc(var(--sal) + 16px);max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 10px}
+@media (min-width:760px){#sheetBg{align-items:center}.sheet{border-radius:18px}.sheet::before{display:none}}
+.sheet h3{margin:4px 0 2px;font-size:18px}
+.sheet .sub{font-size:14px;color:var(--mut);margin:0 0 6px}
 .sheet p{margin:6px 0}
 .sheet .row{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .sheet .row.two{flex-direction:row}.sheet .row.two .btn{flex:1}
 .sheet .kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.sheet .err{background:#fdeaea;border:1px solid #f0b8b8;border-radius:10px;padding:10px;color:var(--bad)}
+.sheet .list{display:flex;flex-direction:column;margin-top:8px}
+.sheet .list .btn,.sheet .acts .btn{justify-content:flex-start;text-align:left;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;font-weight:500;min-height:52px;padding:8px 4px}
+.sheet .acts{display:flex;flex-direction:column;margin-top:6px}
+.sheet .acts .btn svg{color:var(--blue)}
+body.dark .sheet .acts .btn svg{color:#7fa8ff}
+.sheet .acts .btn.bad,.sheet .acts .btn.bad svg{color:var(--bad)}
+.sheet .err{background:var(--badBg);border:1px solid var(--bad);border-radius:10px;padding:10px;color:var(--bad)}
 .sheet .id{font:700 22px ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px}
-.sheet .menu .btn{justify-content:flex-start;text-align:left;width:100%;flex-direction:column;align-items:flex-start;gap:1px}
-.sheet .menu .btn small{font-weight:400;font-size:13px;color:var(--mut)}
-.sheet .list .btn{justify-content:flex-start;text-align:left;width:100%;font-weight:500;font-size:14px}
-#busy{position:fixed;inset:0;background:rgba(10,15,28,.55);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
-#busy .box{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:420px;text-align:center}
-#busy .pbar{margin-top:12px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 130px);z-index:90;background:#18212b;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;font-size:15px;max-width:min(92vw,520px);text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25);transition:opacity .2s;pointer-events:none}
-#toast.good{background:var(--good)}#toast.bad{background:var(--bad)}
-.kbd{font-size:11px;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.7}
+.sheet input.txt,.sheet textarea.txt{width:100%;font:inherit;font-size:17px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:6px}
+.sheet .txt:focus{outline:2px solid var(--blue);outline-offset:0}
+.lsd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;flex:none}
+#busy{position:fixed;inset:0;background:var(--shade);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
+#busy .box{background:var(--card);color:var(--ink);border-radius:14px;padding:18px;width:100%;max-width:420px;text-align:center}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 80px);z-index:90;background:#18212b;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;font-size:15px;max-width:min(92vw,520px);text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25);pointer-events:none}
+#toast.good{background:var(--green)}#toast.bad{background:var(--bad)}body[data-scr=draw] #toast{bottom:calc(var(--sab) + 126px)}#toast.top{bottom:auto!important;top:calc(var(--sat) + 14px)}
+/* iPad / wide: ports list on the left, drawing on the right */
+@media (min-width:760px){
+  body[data-scr=ports] #draw,body[data-scr=draw] #ports{display:flex}
+  body[data-scr=ports] #ports,body[data-scr=draw] #ports{right:auto;width:340px;border-right:1px solid var(--line)}
+  body[data-scr=ports] #draw,body[data-scr=draw] #draw{left:340px}
+  #toPorts{display:none}
+  #pill{left:calc(var(--sal) + 10px)}
+}
 </style>
 </head>
-<body data-tab="port">
+<body data-scr="jobs">
 
-<!-- ======== start screen ======== -->
-<div id="start" class="screen">
-  <div class="st-in">
-    <div class="brand">
-      <img src="icons/icon-192.png" alt="">
-      <div><h1>Tasky Scan</h1><p data-t="appSub"></p></div>
-      <div class="lang" role="group" aria-label="Language / Idioma"><button type="button" data-lang="en">EN</button><button type="button" data-lang="es">ES</button></div>
-    </div>
-    <div class="card">
-      <label class="fld" for="who" data-t="yourName"></label>
-      <input id="who" class="txt" type="text" maxlength="60" autocomplete="name" data-tp="namePh">
-      <div class="small" data-t="nameWhy" style="margin-top:6px"></div>
-    </div>
-    <div class="card">
-      <button id="openBtn" type="button" class="btn pri big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M12 4v12M7 9l5-5 5 5"/></svg><span data-t="openFile"></span></button>
-      <p class="small" data-t="openWhat" style="margin:8px 0 0"></p>
-    </div>
-    <div class="card">
-      <h2 data-t="recent"></h2>
-      <ul id="recent" class="jobs"></ul>
-    </div>
-    <p class="small" data-t="install" style="margin-top:14px"></p>
-    <p class="small" id="swState"></p>
-  </div>
-</div>
-
-<!-- ======== job screen ======== -->
-<div id="jobScr" class="screen" hidden>
+<!-- ======== jobs ======== -->
+<div id="jobs" class="screen">
   <div class="bar">
-    <button id="backBtn" type="button" class="ib"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg><span data-t="jobs"></span></button>
-    <div class="tt"><b id="jobName"></b><small id="jobWho"></small></div>
-    <button id="menuBtn" type="button" class="ib" data-t="menu"></button>
+    <h1><img src="icons/icon-192.png" alt="">Tasky Scan</h1>
+    <button id="themeBtn" type="button" class="ib" aria-label="Dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.1 1.4 1.1 2.4h5.4c0-1 .4-1.8 1.1-2.4A6 6 0 0 0 12 3z"/></svg></button>
+    <button id="langBtn" type="button" class="ib" aria-label="Language / Idioma"><span class="langb" id="langTxt">EN</span></button>
   </div>
-  <div class="prog"><div class="pbar"><b id="pbar"></b></div><div class="ptxt" id="ptxt"></div></div>
-  <button id="confBar" type="button" class="confbar" hidden></button>
-  <div id="bgLine" class="bgline" hidden></div>
-  <main class="split">
-    <section id="treePane">
-      <div class="flt"><input id="flt" class="txt" type="search" data-tp="search" style="font-size:16px;padding:8px 10px"></div>
-      <div id="tree"></div>
-    </section>
-    <section id="portPane">
-      <div class="zhead">
-        <button id="prevPort" type="button" class="ib" aria-label="Previous port">&#8249;</button>
-        <div class="zt"><b id="zTitle"></b><small id="zSub"></small></div>
-        <button id="nextPort" type="button" class="ib" aria-label="Next port">&#8250;</button>
-      </div>
-      <div id="view" class="pview"></div>
-      <div id="dStat" class="dstat" hidden></div>
-      <div class="cur"><div id="curName" class="nm"></div><div id="curSt" class="st"></div><div id="msg" class="msg"></div></div>
-      <div id="devs" class="devs"></div>
-    </section>
-  </main>
-  <div class="acts">
-    <button id="scanBtn" type="button" class="btn scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg><span data-t="scan"></span></button>
-    <button id="photoBtn" type="button" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-t="photo"></span></button>
-    <button id="typeBtn" type="button" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M7 14h10"/></svg><span data-t="type"></span></button>
-    <button id="skipBtn" type="button" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 7-9 7zM18 5v14"/></svg><span data-t="skip"></span></button>
-    <button id="extraBtn" type="button" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-t="extra"></span></button>
-    <button id="undoBtn" type="button" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span data-t="undo"></span></button>
-    <button id="moreBtn" type="button" class="btn"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span data-t="more"></span></button>
-    <button id="prevBtn" type="button" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg><span data-t="prev"></span></button>
-    <button id="nextBtn" type="button" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg><span data-t="next"></span></button>
-  </div>
-  <nav class="tabs"><button type="button" data-tab="tree" data-t="tree"></button><button type="button" data-tab="port" data-t="portTab"></button></nav>
+  <div class="jbody"><div class="jin">
+    <button id="updBar" type="button" class="btn upd big" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span data-t="updReady"></span></button>
+    <button id="openBtn" type="button" class="btn pri big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg><span data-t="openFile"></span></button>
+    <div id="recent"></div>
+    <div id="tip" class="tip" hidden><span data-t="homeTip"></span><button id="tipX" type="button" aria-label="Close">&times;</button></div>
+  </div></div>
+  <div class="jfoot"><span id="whoTxt"></span> · <button id="nameBtn" type="button" data-t="changeName"></button> · <button id="chkUpd" type="button" data-t="checkUpd"></button></div>
 </div>
 
-<!-- ======== live camera ======== -->
-<div id="cam" hidden>
-  <div class="camTop"><b id="camDev"></b><small id="camWhere"></small></div>
-  <div class="camStage" id="camStage"><video id="camVideo" playsinline muted autoplay></video><div id="aim"></div><div id="camMsg" data-t="aim"></div></div>
-  <div id="camMini"></div>
-  <div class="camBar">
-    <button id="camSkip" type="button" class="btn" data-t="skip"></button>
-    <button id="camType" type="button" class="btn" data-t="type"></button>
-    <button id="camTorch" type="button" class="btn" data-t="torch" hidden></button>
-    <button id="camDone" type="button" class="btn pri" data-t="doneBtn"></button>
+<!-- ======== ports ======== -->
+<div id="ports" class="screen">
+  <div class="bar">
+    <button id="toJobs" type="button" class="ib" aria-label="Jobs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="tt"><b id="jobName"></b><small id="jobWho"></small></div>
   </div>
+  <div class="prog">
+    <div class="prow"><span class="pct" id="pct">0%</span><span class="of" id="pof"></span></div>
+    <div class="pbar"><b id="pbar"></b></div>
+    <div class="left" id="pleft"></div>
+    <div class="bgl" id="bgLine" hidden></div>
+  </div>
+  <button id="confBar" type="button" class="confbar" hidden></button>
+  <div id="tree"></div>
+</div>
+
+<!-- ======== drawing (full screen) ======== -->
+<div id="draw" class="screen">
+  <div id="view"></div>
+  <div id="camBox" hidden>
+    <video id="camVideo" playsinline muted autoplay></video><div id="aim"></div><div id="camMsg"></div>
+    <button id="camX" type="button" class="fab" aria-label="Close camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button id="camTorch" type="button" class="fab" aria-label="Light" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v4l-2 3v11h-4V10L8 7zM8 7h8M12 13v2"/></svg></button>
+  </div>
+  <div id="prep" hidden></div>
+  <button id="toPorts" type="button" class="fab" aria-label="Ports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div id="pill">
+    <button id="prevPort" type="button" aria-label="Previous port"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div class="pt"><b id="zTitle"></b><small id="zSub"></small></div>
+    <button id="nextPort" type="button" aria-label="Next port"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <button id="confPill" type="button" hidden></button>
+  <div id="rail">
+    <button id="scanBtn" type="button" class="rb scan" aria-label="Scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button>
+    <button id="torchBtn" type="button" class="rb" aria-label="Light" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v4l-2 3v11h-4V10L8 7zM8 7h8M12 13v2"/></svg></button>
+    <div class="mrow">
+      <button id="moreBtn" type="button" class="rb" aria-label="More" aria-expanded="false"><svg id="moreIco" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
+      <div id="moreMenu" hidden>
+        <button type="button" data-m="type"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M7 14h10"/></svg><span data-t="typeId"></span></button>
+        <button type="button" data-m="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg><span data-t="photoFile"></span></button>
+        <button type="button" data-m="skip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 7-9 7zM18 5v14"/></svg><span data-t="skipNote"></span></button>
+        <button type="button" data-m="extra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-t="extraDev"></span></button>
+        <button type="button" data-m="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span data-t="undoLast"></span></button>
+      </div>
+    </div>
+  </div>
+  <div id="note" hidden></div>
+  <button id="devLine" type="button"><span class="sd" id="devDot"></span><span class="dl"><span class="l1" id="devL1"></span><span class="l2" id="devL2"></span></span></button>
 </div>
 
 <div id="busy" hidden><div class="box"><div id="busyTxt"></div><div class="pbar" id="busyBarBox"><b id="busyBar"></b></div></div></div>
 <div id="toast" hidden></div>
 <input id="fOpen" type="file" accept=".pdf,.json,application/pdf,application/json" hidden>
 <input id="fMerge" type="file" accept=".pdf,.json,application/pdf,application/json" multiple hidden>
-<input id="fPhoto" type="file" accept="image/*" capture="environment" hidden>
+<input id="fPhoto" type="file" accept="image/*" hidden>
 
 <script src="scanjob.js"></script>
 <script src="riser.js"></script>
@@ -258,120 +265,106 @@ body[data-tab=tree] .acts{display:none}
 "use strict";
 const SJ = window.TaskyScanJob, $ = s => document.querySelector(s), esc = SJ.esc, sound = SJ.Sound;
 
+/* ---------- page zoom off (pinch and pan work only inside the drawing) ---------- */
+["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener("dblclick", e => e.preventDefault(), { passive: false });
+document.addEventListener("touchmove", e => { if (e.scale !== undefined && e.scale !== 1 && !e.target.closest(".tsv")) e.preventDefault(); }, { passive: false });
+// (double-tap zoom is off through touch-action: manipulation on the page)
+
 /* ---------- words (English / Spanish). Device names, models, tags and rooms stay exactly as drawn. ---------- */
 const STR = {
   en: {
-    appSub: "Scan nLight stickers onto the wiring diagram. Works with no signal.",
-    yourName: "Your name / company", namePh: "e.g. Juan - ABC Electric", nameWhy: "Stamped on every scan, with the date and time.",
-    openFile: "Open a file", openWhat: "The nLight wiring diagram (PDF), or a Tasky scan PDF or .json someone sent you.",
-    recent: "Jobs on this device", noRecent: "No jobs yet. Open a wiring diagram or a scan file to start.",
-    del: "Delete", delQ: "Delete {0} from this device? Scans you have not shared are lost.",
-    install: "Tip: add Tasky Scan to your home screen so it opens like an app and works with no signal. iPhone / iPad: Share button, then Add to Home Screen. Android: the menu, then Install app.",
-    offlineReady: "Saved on this device: works offline.", savedAt: "saved {0}", doneOf: "{0} of {1} done",
-    jobs: "Jobs", menu: "Menu", tree: "Ports", portTab: "Drawing", search: "Find a bridge, port or room", nothing: "Nothing matches.",
-    left: "left:", skippedNoNote: "{0} skipped without a note", extras: "{0} extra",
-    confOne: "1 CONFLICT", confMany: "{0} CONFLICTS", dupOne: "1 ID on two devices", dupMany: "{0} IDs on two devices", tapSee: "Tap to see. You can keep working.",
+    openFile: "Open drawing or scan file", noRecent: "No jobs yet.", changeName: "change name", noName: "Add your name",
+    homeTip: "Tip: Share > Add to Home Screen for full screen.",
+    yourName: "Your name / company", namePh: "e.g. Juan - ABC Electric", nameWhy: "Stamped on every scan.", nameTitle: "Who is scanning?",
+    doneOf: "{0} of {1}", del: "Delete job", delQ: "Delete {0} from this phone? Scans you have not shared are lost.",
+    gExport: "Export scan PDF", gShare: "Share sticker data", gMerge: "Import and merge",
+    left: "Left:", skippedNoNote: "{0} skipped without a note (not counted)", extras: "{0} extra",
+    confOne: "1 conflict", confMany: "{0} conflicts", dupOne: "1 ID on two devices", dupMany: "{0} IDs on two devices",
     bridgeSticker: "Bridge sticker", ecySticker: "Eclypse sticker",
-    scan: "Scan", photo: "Photo", type: "Type ID", skip: "Skip", extra: "Extra", undo: "Undo", more: "More", prev: "Previous", next: "Next",
-    stTodo: "Not scanned. Scan its sticker.", stScanned: "{0} by {1}, {2}", stConflict: "CONFLICT: {0}. Check the sticker, then use More to keep the right one.",
-    stSkipped: "Skipped: {0}", stSkipNote: "Skipped without a note: it does not count as done. Scan it, or skip again with a note.", rescan: "Scan again to replace it.",
-    sameAlso: "Same ID also on {0}", portIsDone: "This port is done. Pick another port.", tapDevice: "Tap a device on the drawing.",
-    drawingPreparing: "Preparing the drawing...", drawingMissing: "No drawing on this device for this port yet: Menu > Open the wiring diagram again.",
-    preparing: "Preparing drawings: {0} of {1}", netEmpty: "Scan the sticker on {0} itself. It is not drawn on the one-lines.",
-    pickDevice: "Tap the device this sticker belongs to first.", already: "{0} is already on this device.", onDev: "{0} on {1}.", replaced: " (replaced {0})",
-    portDone: "Port done!", allDone: "Every device is done. Share the scan PDF from the Menu.",
-    dupTitle: "Already scanned", dupBody: "{0} is already scanned on {1}.", dupQ: "Move it to {0}?", moveHere: "Move it here", cancel: "Cancel",
-    notMoved: "Not moved: {0} stays on {1}.", moved: "Moved {0} from {1} to here.", nothingUndo: "Nothing to undo.", undone: "Undone.",
-    skipTitle: "Skip this device", skipBody: "Why is {0} skipped? Only skips with a note count as done.", skipPh: "e.g. above a hard ceiling, no access",
-    skippedNote: "Skipped with a note.", skippedNo: "Skipped without a note (it does not count as done).",
-    extraTitle: "Add an extra device", extraBody: "A device on {0} that is not on the drawing. What is it? Then scan its sticker.",
-    kSensor: "Sensor", kSwitch: "Switch", kRelay: "Relay / power pack", kOther: "Other", extraAdded: "Extra device added. Scan its sticker now.",
-    typeTitle: "Type the device ID", typeBody: "The 8-character ID printed on the sticker (0-9, A-F).", ok: "OK",
-    keep: "Keep {0} ({1}), drop the other", clear: "Clear the scan", unskip: "Take back the skip", removeExtra: "Remove this extra device", nothingChange: "Nothing to change on this device yet.",
-    confTitle: "Conflicts and doubles", confHow: "Red = one device was scanned with two different IDs (both kept). Check the sticker on site, then use More to keep the right one.", dupItem: "{0} is on {1}",
-    mPdf: "Share the scan PDF", mPdfSub: "The drawings with every scan stamped on, plus a table. Send it to the office or another installer.",
-    mJson: "Share the sticker data (.json)", mJsonSub: "For the Tasky lite Checklist, SensorView Plus and Diagnostic Reader.",
-    mMerge: "Merge a file from someone else", mMergeSub: "Their scans are added to yours. Two different IDs on one device show as a CONFLICT.",
-    mDraw: "Open the wiring diagram again", mDrawSub: "Brings back drawings that are missing on this device. Your scans are kept.",
-    mName: "Your name: {0}", mNameNone: "(not set)", mLang: "Español", mClose: "Close this job",
-    opening: "Opening {0}...", readingWd: "Reading the wiring diagram: page {0} of {1}", noRiser: "No one-line (riser) pages were found in {0}. Use the nLight wiring diagram from Visual Controls.",
-    readWd: "Read {0}: {1} devices on {2} one-lines. Scan the highlighted device.", opened: "Opened {0}: {1} of {2} devices done.", wdErr: "Couldn't read that PDF: {0}",
-    merged: "Merged {0}: {1} new scans.", mergedConf: " {0} CONFLICT(S): see the red bar.", diffJob: "{0} lines up with only {1}% of this job ({2}). Merge it anyway?",
-    mergeAnyway: "Merge anyway", usedWd: "Using {0} for the drawings. Your scans are kept.", otherWd: "{0} is a different drawing from this job. Start a new job with it?",
-    newJob: "Start a new job", notScan: "{0} is a wiring diagram, not a scan file.", savedJobMerged: "This job was already on this device: merged {0} into it.",
-    exporting: "Making the PDF...", fileReady: "File ready", share: "Share", saveFile: "Save / download", close: "Close",
-    shareHow: "Share sends it by text, email, AirDrop, Drive and so on. Save keeps it in Files or Downloads.",
-    missingDraw: "{0} one-line(s) have no drawing on this device. They will print as an outline with the stamps.", exportAnyway: "Export anyway",
-    aim: "Hold the sticker's barcode or QR code inside the box.", torch: "Light", doneBtn: "Done",
-    camDenied: "The camera is blocked. Allow the camera for this app in the phone's settings, or use Photo.",
-    camNone: "No camera can be used here (the app has to be opened from its https address or the home screen). Use Photo instead.",
-    camPaused: "Camera paused. Tap Scan to start it again.",
-    readingPhoto: "Reading the photo...", noCode: "No device code found in the photo. Get closer, keep it sharp, or type the ID.", whichId: "Which sticker is this device's?",
-    nameFirst: "Put your name or company first: it is stamped on every scan.", nameTitle: "Who is scanning?",
-    updated: "Tasky Scan was updated.", nextUp: "Next: {0}", of: "{0} of {1}", noDev: "Pick a device first.", bigFile: "Large file: this can take a minute. Keep the app open."
+    typeId: "Type ID", photoFile: "Photo from storage", skipNote: "Skip (with note)", extraDev: "Extra device", undoLast: "Undo last",
+    notScanned: "not scanned", skippedS: "skipped: {0}", skipNoNoteS: "skipped, no note", scanning: "Scanning {0}", by: "by {0}",
+    prepThis: "Preparing this drawing…", noDrawing: "No drawing for this port yet. Open the wiring diagram once from the Jobs screen and choose Continue: your scans are kept.", drawFail: "Couldn't prepare this drawing.",
+    netEmpty: "Scan the sticker on {0} itself.", tapDevice: "Tap a device on the drawing.", portIsDone: "Port done",
+    reScan: "Re-scan", clear: "Clear the scan", unskip: "Take back the skip", keepId: "Keep {0}", removeExtra: "Remove this extra device", portDevs: "Devices on this port",
+    pickDevice: "Tap the device this sticker belongs to first.", already: "{0} is already on this device.", onDev: "{0} on {1}", replaced: " (replaced {0})",
+    portDone: "Port done!", allDone: "Every device is done.",
+    dupTitle: "Already scanned", dupBody: "{0} is already on {1}.", dupQ: "Move it to {0}?", moveHere: "Move it here", cancel: "Cancel",
+    notMoved: "Not moved: {0} stays on {1}.", moved: "Moved {0} here.", nothingUndo: "Nothing to undo.", undone: "Undone.",
+    skipTitle: "Skip this device", skipBody: "Why? Only skips with a note count as done.", skipPh: "e.g. above a hard ceiling, no access",
+    skippedNote: "Skipped.", skippedNo: "Skipped without a note: not counted.",
+    extraTitle: "Extra device", extraBody: "On {0}, not on the drawing. What is it?",
+    kSensor: "Sensor", kSwitch: "Switch", kRelay: "Relay / power pack", kOther: "Other", extraAdded: "Extra device added. Scan its sticker.",
+    typeTitle: "Type the device ID", typeBody: "8 characters, 0-9 and A-F.", ok: "OK", noDev: "Pick a device first.",
+    confTitle: "Conflicts", dupItem: "{0} is on {1}",
+    opening: "Opening {0}…", readingWd: "Reading the wiring diagram: page {0} of {1}", noRiser: "No riser one-lines in {0}. Use the nLight wiring diagram.",
+    readWd: "{0} devices on {1} one-lines.", opened: "{0} of {1} done.", wdErr: "Couldn't read that PDF: {0}",
+    merged: "Merged {0}: {1} new scans.", mergedConf: " {0} conflict(s).", diffJob: "{0} matches only {1}% of {2}. Merge anyway?",
+    mergeAnyway: "Merge anyway", usedWd: "Drawings added. Your scans are kept.", otherWd: "{0} is a different drawing. Start a new job?",
+    newJob: "Start a new job", notScan: "{0} is a wiring diagram, not a scan file.", savedJobMerged: "Merged {0} into this job.",
+    sameJobT: "Already on this phone", sameJobB: "{0} is already a job here ({1}).", continueJob: "Continue that job",
+    exporting: "Making the PDF…", preparing: "Preparing drawings: {0} of {1}", fileReady: "File ready", share: "Share", saveFile: "Save / download", close: "Close",
+    missingDraw: "{0} one-line(s) have no drawing. They print as an outline with the stamps.", exportAnyway: "Export anyway",
+    aim: "Hold the barcode or QR code in the box.",
+    camDenied: "The camera is blocked. Allow it in the phone's settings, or use More > Photo.",
+    camNone: "No camera here. Use More > Photo from storage.", camPaused: "Camera paused.",
+    readingPhoto: "Reading the photo…", noCode: "No device code in the photo. Get closer, or type the ID.", whichId: "Which sticker is it?",
+    nameFirst: "Add your name: it is stamped on every scan.", updated: "Tasky Scan was updated.", updReady: "Update Tasky Scan", checkUpd: "check for updates", upToDate: "You have the latest version.", updOffline: "No connection: can't check for updates.", of: "{0} of {1}", bigFile: "Large file: this can take a minute."
   },
   es: {
-    appSub: "Escanee las etiquetas nLight sobre el diagrama de cableado. Funciona sin señal.",
-    yourName: "Su nombre / empresa", namePh: "ej. Juan - ABC Electric", nameWhy: "Se marca en cada escaneo, con la fecha y la hora.",
-    openFile: "Abrir un archivo", openWhat: "El diagrama de cableado nLight (PDF), o un PDF o .json de escaneo de Tasky que le enviaron.",
-    recent: "Trabajos en este dispositivo", noRecent: "Todavía no hay trabajos. Abra un diagrama de cableado o un archivo de escaneo para empezar.",
-    del: "Borrar", delQ: "¿Borrar {0} de este dispositivo? Se pierden los escaneos que no haya compartido.",
-    install: "Consejo: agregue Tasky Scan a la pantalla de inicio para que abra como una app y funcione sin señal. iPhone / iPad: botón Compartir y luego Agregar a inicio. Android: el menú y luego Instalar app.",
-    offlineReady: "Guardado en este dispositivo: funciona sin conexión.", savedAt: "guardado {0}", doneOf: "{0} de {1} hechos",
-    jobs: "Trabajos", menu: "Menú", tree: "Puertos", portTab: "Plano", search: "Buscar puente, puerto o sala", nothing: "Nada coincide.",
-    left: "faltan:", skippedNoNote: "{0} saltados sin nota", extras: "{0} extra",
-    confOne: "1 CONFLICTO", confMany: "{0} CONFLICTOS", dupOne: "1 ID en dos equipos", dupMany: "{0} IDs en dos equipos", tapSee: "Toque para ver. Puede seguir trabajando.",
+    openFile: "Abrir plano o archivo de escaneo", noRecent: "Todavía no hay trabajos.", changeName: "cambiar nombre", noName: "Agregue su nombre",
+    homeTip: "Consejo: Compartir > Agregar a inicio para pantalla completa.",
+    yourName: "Su nombre / empresa", namePh: "ej. Juan - ABC Electric", nameWhy: "Se marca en cada escaneo.", nameTitle: "¿Quién escanea?",
+    doneOf: "{0} de {1}", del: "Borrar trabajo", delQ: "¿Borrar {0} de este teléfono? Se pierden los escaneos que no haya compartido.",
+    gExport: "Exportar PDF de escaneo", gShare: "Compartir datos de etiquetas", gMerge: "Importar y combinar",
+    left: "Faltan:", skippedNoNote: "{0} saltados sin nota (no cuentan)", extras: "{0} extra",
+    confOne: "1 conflicto", confMany: "{0} conflictos", dupOne: "1 ID en dos equipos", dupMany: "{0} IDs en dos equipos",
     bridgeSticker: "Etiqueta del puente", ecySticker: "Etiqueta del Eclypse",
-    scan: "Escanear", photo: "Foto", type: "Escribir ID", skip: "Saltar", extra: "Extra", undo: "Deshacer", more: "Más", prev: "Anterior", next: "Siguiente",
-    stTodo: "Sin escanear. Escanee su etiqueta.", stScanned: "{0} por {1}, {2}", stConflict: "CONFLICTO: {0}. Revise la etiqueta y use Más para quedarse con el correcto.",
-    stSkipped: "Saltado: {0}", stSkipNote: "Saltado sin nota: no cuenta como hecho. Escanéelo, o sáltelo otra vez con una nota.", rescan: "Escanee otra vez para reemplazarlo.",
-    sameAlso: "El mismo ID también está en {0}", portIsDone: "Este puerto está hecho. Elija otro puerto.", tapDevice: "Toque un equipo en el plano.",
-    drawingPreparing: "Preparando el plano...", drawingMissing: "Este puerto aún no tiene plano en este dispositivo: Menú > Abrir otra vez el diagrama de cableado.",
-    preparing: "Preparando planos: {0} de {1}", netEmpty: "Escanee la etiqueta del propio {0}. No está dibujado en los unifilares.",
-    pickDevice: "Primero toque el equipo al que pertenece esta etiqueta.", already: "{0} ya está en este equipo.", onDev: "{0} en {1}.", replaced: " (reemplazó {0})",
-    portDone: "¡Puerto terminado!", allDone: "Todos los equipos están hechos. Comparta el PDF de escaneo desde el Menú.",
-    dupTitle: "Ya escaneado", dupBody: "{0} ya está escaneado en {1}.", dupQ: "¿Moverlo a {0}?", moveHere: "Moverlo aquí", cancel: "Cancelar",
-    notMoved: "No se movió: {0} se queda en {1}.", moved: "Se movió {0} de {1} a aquí.", nothingUndo: "Nada que deshacer.", undone: "Deshecho.",
-    skipTitle: "Saltar este equipo", skipBody: "¿Por qué se salta {0}? Solo los saltos con nota cuentan como hechos.", skipPh: "ej. sobre techo fijo, sin acceso",
-    skippedNote: "Saltado con nota.", skippedNo: "Saltado sin nota (no cuenta como hecho).",
-    extraTitle: "Agregar un equipo extra", extraBody: "Un equipo en {0} que no está en el plano. ¿Qué es? Luego escanee su etiqueta.",
-    kSensor: "Sensor", kSwitch: "Interruptor", kRelay: "Relé / power pack", kOther: "Otro", extraAdded: "Equipo extra agregado. Escanee su etiqueta ahora.",
-    typeTitle: "Escribir el ID del equipo", typeBody: "El ID de 8 caracteres impreso en la etiqueta (0-9, A-F).", ok: "OK",
-    keep: "Quedarse con {0} ({1}), quitar el otro", clear: "Borrar el escaneo", unskip: "Quitar el salto", removeExtra: "Quitar este equipo extra", nothingChange: "Todavía no hay nada que cambiar en este equipo.",
-    confTitle: "Conflictos y duplicados", confHow: "Rojo = un equipo se escaneó con dos IDs diferentes (se guardan los dos). Revise la etiqueta en sitio y use Más para quedarse con el correcto.", dupItem: "{0} está en {1}",
-    mPdf: "Compartir el PDF de escaneo", mPdfSub: "Los planos con cada escaneo marcado, más una tabla. Envíelo a la oficina o a otro instalador.",
-    mJson: "Compartir los datos de etiquetas (.json)", mJsonSub: "Para el Checklist, SensorView Plus y el Diagnostic Reader de Tasky lite.",
-    mMerge: "Combinar un archivo de otra persona", mMergeSub: "Sus escaneos se suman a los suyos. Dos IDs diferentes en un equipo aparecen como CONFLICTO.",
-    mDraw: "Abrir otra vez el diagrama de cableado", mDrawSub: "Recupera los planos que faltan en este dispositivo. Sus escaneos se conservan.",
-    mName: "Su nombre: {0}", mNameNone: "(sin poner)", mLang: "English", mClose: "Cerrar este trabajo",
-    opening: "Abriendo {0}...", readingWd: "Leyendo el diagrama de cableado: página {0} de {1}", noRiser: "No se encontraron páginas unifilares (riser) en {0}. Use el diagrama de cableado nLight de Visual Controls.",
-    readWd: "Leído {0}: {1} equipos en {2} unifilares. Escanee el equipo marcado.", opened: "Abierto {0}: {1} de {2} equipos hechos.", wdErr: "No se pudo leer ese PDF: {0}",
-    merged: "Combinado {0}: {1} escaneos nuevos.", mergedConf: " {0} CONFLICTO(S): vea la barra roja.", diffJob: "{0} coincide solo en un {1}% con este trabajo ({2}). ¿Combinarlo de todos modos?",
-    mergeAnyway: "Combinar de todos modos", usedWd: "Usando {0} para los planos. Sus escaneos se conservan.", otherWd: "{0} es un plano diferente de este trabajo. ¿Empezar un trabajo nuevo con él?",
-    newJob: "Empezar un trabajo nuevo", notScan: "{0} es un diagrama de cableado, no un archivo de escaneo.", savedJobMerged: "Este trabajo ya estaba en este dispositivo: se combinó {0} con él.",
-    exporting: "Haciendo el PDF...", fileReady: "Archivo listo", share: "Compartir", saveFile: "Guardar / descargar", close: "Cerrar",
-    shareHow: "Compartir lo envía por mensaje, correo, AirDrop, Drive, etc. Guardar lo deja en Archivos o Descargas.",
-    missingDraw: "{0} unifilar(es) no tienen plano en este dispositivo. Saldrán como un contorno con las marcas.", exportAnyway: "Exportar de todos modos",
-    aim: "Ponga el código de barras o QR de la etiqueta dentro del recuadro.", torch: "Luz", doneBtn: "Listo",
-    camDenied: "La cámara está bloqueada. Permita la cámara para esta app en los ajustes del teléfono, o use Foto.",
-    camNone: "Aquí no se puede usar la cámara (la app tiene que abrirse desde su dirección https o la pantalla de inicio). Use Foto.",
-    camPaused: "Cámara en pausa. Toque Escanear para encenderla otra vez.",
-    readingPhoto: "Leyendo la foto...", noCode: "No se encontró un código de equipo en la foto. Acérquese, que salga nítida, o escriba el ID.", whichId: "¿Cuál es la etiqueta de este equipo?",
-    nameFirst: "Primero ponga su nombre o empresa: se marca en cada escaneo.", nameTitle: "¿Quién escanea?",
-    updated: "Tasky Scan se actualizó.", nextUp: "Siguiente: {0}", of: "{0} de {1}", noDev: "Primero elija un equipo.", bigFile: "Archivo grande: puede tardar un minuto. Mantenga la app abierta."
+    typeId: "Escribir ID", photoFile: "Foto de la galería", skipNote: "Saltar (con nota)", extraDev: "Equipo extra", undoLast: "Deshacer último",
+    notScanned: "sin escanear", skippedS: "saltado: {0}", skipNoNoteS: "saltado, sin nota", scanning: "Escaneando {0}", by: "por {0}",
+    prepThis: "Preparando este plano…", noDrawing: "Este puerto aún no tiene plano. Abra el diagrama de cableado una vez desde Trabajos y elija Continuar: sus escaneos se conservan.", drawFail: "No se pudo preparar este plano.",
+    netEmpty: "Escanee la etiqueta del propio {0}.", tapDevice: "Toque un equipo en el plano.", portIsDone: "Puerto terminado",
+    reScan: "Escanear otra vez", clear: "Borrar el escaneo", unskip: "Quitar el salto", keepId: "Quedarse con {0}", removeExtra: "Quitar este equipo extra", portDevs: "Equipos en este puerto",
+    pickDevice: "Primero toque el equipo de esta etiqueta.", already: "{0} ya está en este equipo.", onDev: "{0} en {1}", replaced: " (reemplazó {0})",
+    portDone: "¡Puerto terminado!", allDone: "Todos los equipos están hechos.",
+    dupTitle: "Ya escaneado", dupBody: "{0} ya está en {1}.", dupQ: "¿Moverlo a {0}?", moveHere: "Moverlo aquí", cancel: "Cancelar",
+    notMoved: "No se movió: {0} se queda en {1}.", moved: "Se movió {0} aquí.", nothingUndo: "Nada que deshacer.", undone: "Deshecho.",
+    skipTitle: "Saltar este equipo", skipBody: "¿Por qué? Solo los saltos con nota cuentan como hechos.", skipPh: "ej. sobre techo fijo, sin acceso",
+    skippedNote: "Saltado.", skippedNo: "Saltado sin nota: no cuenta.",
+    extraTitle: "Equipo extra", extraBody: "En {0}, no está en el plano. ¿Qué es?",
+    kSensor: "Sensor", kSwitch: "Interruptor", kRelay: "Relé / power pack", kOther: "Otro", extraAdded: "Equipo extra agregado. Escanee su etiqueta.",
+    typeTitle: "Escribir el ID del equipo", typeBody: "8 caracteres, 0-9 y A-F.", ok: "OK", noDev: "Primero elija un equipo.",
+    confTitle: "Conflictos", dupItem: "{0} está en {1}",
+    opening: "Abriendo {0}…", readingWd: "Leyendo el diagrama de cableado: página {0} de {1}", noRiser: "No hay unifilares en {0}. Use el diagrama de cableado nLight.",
+    readWd: "{0} equipos en {1} unifilares.", opened: "{0} de {1} hechos.", wdErr: "No se pudo leer ese PDF: {0}",
+    merged: "Combinado {0}: {1} escaneos nuevos.", mergedConf: " {0} conflicto(s).", diffJob: "{0} coincide solo un {1}% con {2}. ¿Combinar de todos modos?",
+    mergeAnyway: "Combinar de todos modos", usedWd: "Planos agregados. Sus escaneos se conservan.", otherWd: "{0} es un plano diferente. ¿Empezar un trabajo nuevo?",
+    newJob: "Empezar un trabajo nuevo", notScan: "{0} es un diagrama de cableado, no un archivo de escaneo.", savedJobMerged: "Se combinó {0} con este trabajo.",
+    sameJobT: "Ya está en este teléfono", sameJobB: "{0} ya es un trabajo aquí ({1}).", continueJob: "Continuar ese trabajo",
+    exporting: "Haciendo el PDF…", preparing: "Preparando planos: {0} de {1}", fileReady: "Archivo listo", share: "Compartir", saveFile: "Guardar / descargar", close: "Cerrar",
+    missingDraw: "{0} unifilar(es) no tienen plano. Saldrán como un contorno con las marcas.", exportAnyway: "Exportar de todos modos",
+    aim: "Ponga el código de barras o QR en el recuadro.",
+    camDenied: "La cámara está bloqueada. Permítala en los ajustes del teléfono, o use Más > Foto.",
+    camNone: "Aquí no hay cámara. Use Más > Foto de la galería.", camPaused: "Cámara en pausa.",
+    readingPhoto: "Leyendo la foto…", noCode: "No hay código de equipo en la foto. Acérquese o escriba el ID.", whichId: "¿Cuál etiqueta es?",
+    nameFirst: "Agregue su nombre: se marca en cada escaneo.", updated: "Tasky Scan se actualizó.", updReady: "Actualizar Tasky Scan", checkUpd: "buscar actualizaciones", upToDate: "Ya tiene la versión más reciente.", updOffline: "Sin conexión: no se pueden buscar actualizaciones.", of: "{0} de {1}", bigFile: "Archivo grande: puede tardar un minuto."
   }
 };
 let LANG = localStorage.getItem("tasky-scan-lang") || (/^es/i.test(navigator.language || "") ? "es" : "en");
 function T(k, ...a) { const s = (STR[LANG] && STR[LANG][k] != null) ? STR[LANG][k] : (STR.en[k] != null ? STR.en[k] : k); return s.replace(/\{(\d)\}/g, (_, i) => a[i] != null ? a[i] : ""); }
 function applyLang() {
   SJ.setLang(LANG); document.documentElement.lang = LANG;
-  document.querySelectorAll("[data-t]").forEach(el => { const sp = el.querySelector("span[data-t]"); if (!sp || sp === el) el.textContent = T(el.dataset.t); });
-  document.querySelectorAll("[data-tp]").forEach(el => el.placeholder = T(el.dataset.tp));
-  document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
-  if (job) refresh(true); else drawRecent();
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = T(el.dataset.t));
+  $("#langTxt").textContent = LANG.toUpperCase();
+  drawFoot(); if (job) refresh(true); drawRecent();
 }
 function setLang(l) { LANG = l === "es" ? "es" : "en"; localStorage.setItem("tasky-scan-lang", LANG); applyLang(); }
-document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+$("#langBtn").addEventListener("click", () => setLang(LANG === "es" ? "en" : "es"));
+
+/* ---------- light / dark (the light bulb, like Tasky lite) ---------- */
+function applyTheme() { const dark = localStorage.getItem("tasky-scan-theme") === "dark"; document.body.classList.toggle("dark", dark); document.querySelector('meta[name="theme-color"]').content = dark ? "#0c1424" : "#16263f"; }
+$("#themeBtn").addEventListener("click", () => { localStorage.setItem("tasky-scan-theme", document.body.classList.contains("dark") ? "light" : "dark"); applyTheme(); });
+applyTheme();
 
 /* ---------- libraries (all local, loaded when first needed) ---------- */
 const loaded = {};
@@ -380,27 +373,64 @@ async function pdfjs() { await lib("lib/pdf.min.js"); window.pdfjsLib.GlobalWork
 
 /* ---------- state ---------- */
 let job = null, images = {}, pdfDoc = null, curZone = null, curDev = null, undoStack = [], queueRun = null, saveT = null, sheetOpen = null;
+const fails = new Map(); // zone key -> failed renders (tried again later; 3 strikes = given up until the job is opened again)
 const PHONE = matchMedia("(pointer: coarse)").matches;
+const WIDE = () => innerWidth >= 760;
 const by = () => (localStorage.getItem("tasky-scan-by") || "").trim();
-const view = SJ.View($("#view"), { onDevice: k => select(zoneOf(k), k), minPx: 14, emptyText: z => emptyText(z) });
-let camView = null;
-function emptyText(z) { if (!z) return ""; if (z.net) return T("netEmpty", z.net === "ecy" ? (z.devices[0] && z.devices[0].tag || z.ecy) : z.bridge); return T("drawingMissing"); }
+const view = SJ.View($("#view"), { onDevice: k => tapDevice(k), minPx: 11, fitPx: 9, emptyText: z => emptyText(z) });
+function emptyText(z) { if (!z) return ""; if (z.net) return T("netEmpty", z.net === "ecy" ? (z.devices[0] && z.devices[0].tag || z.ecy) : z.bridge); return ""; }
 const zoneOf = k => { const o = job && SJ.index(job).dev.get(k); return o ? o.z.key : curZone; };
 sound.setMuted(localStorage.getItem("tasky-scan-mute") === "1");
 document.addEventListener("pointerdown", () => sound.unlock(), { once: true });
 
+/* ---------- screens: Jobs -> Ports -> Drawing (the phone's back gesture goes back one step) ---------- */
+function go(scr, push) {
+  const was = document.body.dataset.scr; if (was === scr) return;
+  document.body.dataset.scr = scr; closeMore();
+  if (scr !== "draw" && camOn()) closeCam();
+  if (scr === "jobs") { drawRecent(); drawFoot(); }
+  if (scr === "ports") { drawProgress(); drawTree(); const on = $("#tree .tz.on"); if (on) on.scrollIntoView({ block: "center" }); }
+  if (scr === "draw" || (scr === "ports" && WIDE())) drawZone(false);
+  if (push !== false) { const rank = { jobs: 0, ports: 1, draw: 2 }; if (rank[scr] > rank[was]) history.pushState({ scr }, ""); }
+}
+addEventListener("popstate", () => { const s = document.body.dataset.scr; if (sheetOpen) { closeSheet("cancel"); history.pushState({ scr: s }, ""); return; } if (s === "draw") go("ports", false); else if (s === "ports") showJobs(); });
+$("#toPorts").addEventListener("click", () => history.length > 1 && history.state && history.state.scr === "draw" ? history.back() : go("ports", false));
+$("#toJobs").addEventListener("click", () => showJobs());
+
 /* ---------- small UI helpers ---------- */
-let toastT = null;
-function toast(t, cls) { const el = $("#toast"); el.textContent = t; el.className = cls || ""; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, cls === "bad" ? 4200 : 2800); }
-function say(t, cls) { const m = $("#msg"); m.textContent = t || ""; m.className = "msg " + (cls || ""); if (!$("#cam").hidden) camSay(t, cls); else if (document.body.dataset.tab === "tree" && innerWidth < 760 && t) toast(t, cls); }
+let toastT = null, noteT = null;
+function toast(t, cls) { const el = $("#toast"); el.textContent = t; el.className = (cls || "") + (sheetOpen ? " top" : ""); el.hidden = false; $("#note").hidden = true; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, cls === "bad" ? 4000 : 2600); }
+function say(t, cls) {
+  if (!t) return;
+  if (camOn()) { camSay(t, cls); return; }
+  if (document.body.dataset.scr === "draw" || WIDE()) { const n = $("#note"); n.textContent = t; n.className = cls || ""; n.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => n.hidden = true, cls === "bad" ? 3800 : 2400); }
+  else toast(t, cls);
+}
 function busy(t, fr) { const b = $("#busy"); if (t == null) { b.hidden = true; return; } b.hidden = false; $("#busyTxt").textContent = t; $("#busyBarBox").hidden = fr == null; if (fr != null) $("#busyBar").style.width = Math.round(Math.max(0, Math.min(1, fr)) * 100) + "%"; }
 const tick = () => new Promise(r => setTimeout(r, 0));
 const safeName = s => String(s || "scan job").replace(/[\\/:*?"<>|]+/g, "-").trim().slice(0, 70);
 const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())}`; };
+const ICO = {
+  pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+  merge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M6 7c0 4 4 5 10 5"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>',
+  scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.9-3.3 2.4-2.4 1 .6 2.3.1 2.6-1z"/><circle cx="12" cy="12" r="3"/></svg>'
+};
 
+// a tap on the drawing opens a device's sheet on pointer-up; the click the phone sends right after it then lands on the sheet
+// (its backdrop or a button). That click is dropped.
+let viewTapAt = 0;
+$("#view").addEventListener("pointerup", () => { viewTapAt = performance.now(); }, true);
+document.addEventListener("click", e => { if (!viewTapAt) return; const ghost = performance.now() - viewTapAt < 700 && e.isTrusted && !e.target.closest("#view"); viewTapAt = 0; if (ghost) { e.stopPropagation(); e.preventDefault(); } }, true);
 // a bottom sheet with buttons. buttons: [value, label, cls]. Resolves with the value (or "cancel")
 function sheet(title, html, buttons, o) {
   o = o || {}; closeSheet("cancel");
+  if (!$("#toast").hidden) $("#toast").classList.add("top"); // a message already showing moves up, off the sheet's buttons
   return new Promise(done => {
     const bg = document.createElement("div"); bg.id = "sheetBg";
     bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${title ? `<h3>${esc(title)}</h3>` : ""}${html || ""}<div class="${o.cls || "row"}">${buttons.map(b => `<button type="button" class="btn ${b[2] || ""}" data-v="${esc(b[0])}">${b[1]}</button>`).join("")}</div></div>`;
@@ -424,44 +454,73 @@ function askText(title, html, ph, o) {
   });
 }
 
-/* ---------- start screen ---------- */
-$("#who").value = by();
-$("#who").addEventListener("input", () => localStorage.setItem("tasky-scan-by", $("#who").value.trim()));
+/* ---------- jobs screen ---------- */
+function drawFoot() { $("#whoTxt").textContent = by() || T("noName"); }
+$("#nameBtn").addEventListener("click", () => askName());
 $("#openBtn").addEventListener("click", () => { if (!by()) { askName().then(() => $("#fOpen").click()); return; } $("#fOpen").click(); });
 $("#fOpen").addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) openFiles(f, "start"); });
-$("#fMerge").addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) openFiles(f, mergeMode); });
-let mergeMode = "merge";
+$("#fMerge").addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) Promise.resolve(mergeReady).then(() => openFiles(f, "merge")).then(() => { flushSave(); if (document.body.dataset.scr === "jobs") setTimeout(drawRecent, 150); }); });
+let mergeReady = null;
 async function askName() {
-  const v = await askText(T("nameTitle"), `<p class="small">${esc(T("nameWhy"))}</p>`, T("namePh"), { single: true, value: by(), max: 60 });
-  if (v != null) { localStorage.setItem("tasky-scan-by", v); $("#who").value = v; if (job) drawHeader(); }
+  const v = await askText(T("nameTitle"), `<p class="sub">${esc(T("nameWhy"))}</p>`, T("namePh"), { single: true, value: by(), max: 60 });
+  if (v != null) { localStorage.setItem("tasky-scan-by", v); drawFoot(); if (job) drawHeader(); }
   return v;
 }
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+$("#tip").hidden = standalone() || !PHONE || localStorage.getItem("tasky-scan-tip") === "x";
+$("#tipX").addEventListener("click", () => { localStorage.setItem("tasky-scan-tip", "x"); $("#tip").hidden = true; });
 async function drawRecent() {
   let list = []; try { list = await SJ.Saved.list(); } catch (e) {}
-  const ul = $("#recent");
-  if (!list.length) { ul.innerHTML = `<li class="small">${esc(T("noRecent"))}</li>`; return; }
-  ul.innerHTML = list.map(j => `<li><button type="button" class="jb" data-id="${esc(j.id)}"><b>${esc(j.job)}</b><span class="small">${esc(T("doneOf", j.done, j.total))} · ${j.pct}% · ${esc(T("savedAt", SJ.fmtAt(j.savedAt)))}</span><div class="mini"><i style="width:${Math.min(100, j.pct)}%"></i></div></button><button type="button" class="btn bad del" data-del="${esc(j.id)}" data-name="${esc(j.job)}">${esc(T("del"))}</button></li>`).join("");
+  const el = $("#recent");
+  if (!list.length) { el.innerHTML = `<div class="empty">${esc(T("noRecent"))}</div>`; return; }
+  el.innerHTML = list.map(j => `<div class="jcard"><button type="button" class="jb" data-id="${esc(j.id)}"><b>${esc(j.job)}</b><span>${esc(T("doneOf", j.done, j.total))} · ${j.pct}%</span><div class="mini"><i style="width:${Math.min(100, j.pct)}%"></i></div></button><button type="button" class="gear" data-g="${esc(j.id)}" data-name="${esc(j.job)}" data-pct="${j.pct}" data-done="${j.done}" data-total="${j.total}" aria-label="Job menu">${ICO.gear}</button></div>`).join("");
 }
 $("#recent").addEventListener("click", async e => {
-  const d = e.target.closest("[data-del]");
-  if (d) { if (await sheet(T("del"), `<p>${esc(T("delQ", d.dataset.name))}</p>`, [["del", esc(T("del")), "bad"], ["cancel", esc(T("cancel"))]]) === "del") { await SJ.Saved.remove(d.dataset.del); if (localStorage.getItem("tasky-scan-last") === d.dataset.del) localStorage.removeItem("tasky-scan-last"); drawRecent(); } return; }
-  const b = e.target.closest(".jb"); if (b) loadSaved(b.dataset.id);
+  const g = e.target.closest("[data-g]");
+  if (g) { jobMenu(g.dataset.g, g.dataset.name, `${T("doneOf", g.dataset.done, g.dataset.total)} · ${g.dataset.pct}%`); return; }
+  const b = e.target.closest(".jb"); if (b) { await loadSaved(b.dataset.id); if (job) go("ports"); }
 });
-async function loadSaved(id) {
+// the gear: export / share / merge / delete one job (no explanations, just the actions)
+async function jobMenu(id, name, sub) {
+  const c = await sheet(name, `<p class="sub">${esc(sub)}</p>`, [["pdf", ICO.pdf + esc(T("gExport"))], ["json", ICO.share + esc(T("gShare"))], ["merge", ICO.merge + esc(T("gMerge"))], ["del", ICO.trash + esc(T("del")), "bad"]], { cls: "acts" });
+  if (c === "merge") { mergeReady = (job && job.id === id) ? null : loadSaved(id, true); $("#fMerge").click(); return; } // the picker opens straight from the tap
+  if (c === "del") {
+    if (await sheet(T("del"), `<p>${esc(T("delQ", name))}</p>`, [["del", esc(T("del")), "pri"], ["cancel", esc(T("cancel"))]]) !== "del") return;
+    if (job && job.id === id) { flushSave(); closeJob(); }
+    await SJ.Saved.remove(id); if (localStorage.getItem("tasky-scan-last") === id) localStorage.removeItem("tasky-scan-last"); drawRecent(); return;
+  }
+  if (c !== "pdf" && c !== "json") return;
+  if (!job || job.id !== id) await loadSaved(id, true);
+  if (!job) return;
+  if (c === "pdf") exportPdf(); else shareJson();
+}
+function showJobs() { flushSave(); go("jobs", false); localStorage.removeItem("tasky-scan-last"); }
+function closeJob() { if (camOn()) closeCam(); job = null; images = {}; try { if (pdfDoc) pdfDoc.destroy(); } catch (e) {} pdfDoc = null; queueRun = null; }
+async function loadSaved(id, quiet) {
   busy(T("opening", ""));
-  try { const j = await SJ.Saved.getJob(id); if (!j) { busy(null); drawRecent(); return; } const im = await SJ.Saved.getImages(id); busy(null); setJob(j, im); const st = SJ.stats(job); say(T("opened", job.job, st.done, st.total), "good"); }
-  catch (e) { busy(null); toast(String(e.message || e), "bad"); }
+  try {
+    const j = await SJ.Saved.getJob(id); if (!j) { busy(null); drawRecent(); return; }
+    const im = await SJ.Saved.getImages(id); busy(null);
+    setJob(j, im, quiet);
+    attachPdf(); // the wiring diagram saved with the job: drawings not made yet are made now, in the background (no longer stop at a reload)
+  } catch (e) { busy(null); toast(String(e.message || e), "bad"); }
 }
-function showStart() {
-  if (camOn()) closeCam();
-  flushSave(); job = null; images = {}; try { if (pdfDoc) pdfDoc.destroy(); } catch (e) {} pdfDoc = null; queueRun = null;
-  localStorage.removeItem("tasky-scan-last");
-  $("#jobScr").hidden = true; $("#start").hidden = false; drawRecent();
+// open the job's own wiring diagram (saved on the phone) when some of its drawings are still to be made
+let attaching = null;
+function attachPdf() {
+  if (!job || pdfDoc) return Promise.resolve();
+  if (!job.zones.some(z => z.page && !z.net && !images[z.key])) return Promise.resolve();
+  if (attaching && attaching.job === job) return attaching.p;
+  const j0 = job, p = (async () => {
+    let bytes = null; try { bytes = await SJ.Saved.getPdf(j0.id); } catch (e) {}
+    if (bytes && job === j0 && !pdfDoc) { try { await useDoc(bytes); } catch (e) { console.error(e); } }
+    if (job === j0) drawZone(true);
+  })().finally(() => { if (attaching && attaching.p === p) attaching = null; });
+  attaching = { job: j0, p }; return p;
 }
-$("#backBtn").addEventListener("click", showStart);
 
 /* ---------- opening files ---------- */
-async function openFiles(files, mode) { // mode: "start" (new / continue), "merge", "draw" (the wiring diagram again)
+async function openFiles(files, mode) { // mode: "start" (new / continue) or "merge"
   for (const f of files) {
     busy(T("opening", f.name), f.size > 25e6 ? 0 : null); await tick();
     let r; try { r = await SJ.readFile(f); } catch (e) { r = { kind: "error", message: e.message || String(e) }; }
@@ -470,58 +529,73 @@ async function openFiles(files, mode) { // mode: "start" (new / continue), "merg
     if (r.kind === "job") {
       if (mode === "start" || !job) {
         let saved = null; try { saved = await SJ.Saved.getJob(r.job.id); } catch (e) {}
-        if (saved) { const im = await SJ.Saved.getImages(r.job.id).catch(() => ({})); setJob(saved, im); await mergeIn(r.job, r.images, f.name, true); toast(T("savedJobMerged", f.name), "good"); }
-        else { setJob(r.job, r.images); const st = SJ.stats(job); say(T("opened", f.name, st.done, st.total), "good"); }
+        if (saved) { const im = await SJ.Saved.getImages(r.job.id).catch(() => ({})); setJob(saved, im); await mergeIn(r.job, r.images, f.name, true); toast(T("savedJobMerged", f.name), "good"); await attachPdf(); }
+        else { setJob(r.job, r.images); const st = SJ.stats(job); toast(T("opened", st.done, st.total), "good"); }
+        go("ports");
       } else await mergeIn(r.job, r.images, f.name, false);
       continue;
     }
     // a wiring diagram
-    if (mode === "merge") { toast(T("notScan", f.name), "bad"); continue; }
-    if (job && mode === "draw") await wdForJob(r.bytes, f.name, f.size);
-    else await newFromWd(r.bytes, f.name, f.size);
+    if (mode === "merge" && job) { await wdForJob(r.bytes, f.name, f.size); continue; }
+    await newFromWd(r.bytes, f.name, f.size);
   }
 }
-async function readWd(bytes, name) {
+async function readWd(bytes) {
   const lib0 = await pdfjs();
   if (bytes.length > 25e6) toast(T("bigFile"));
   try { return await Riser.fromPdf(lib0, bytes, (p, n) => busy(T("readingWd", p, n), p / n)); }
   finally { busy(null); }
 }
 async function newFromWd(bytes, name, size) {
-  let zones; try { zones = await readWd(bytes, name); } catch (e) { toast(T("wdErr", e.message || e), "bad"); sound.bad(); return; }
+  let zones; try { zones = await readWd(bytes); } catch (e) { toast(T("wdErr", e.message || e), "bad"); sound.bad(); return; }
   const nj = SJ.fromRiser(zones, { name, size: size || bytes.length });
   if (!nj.zones.some(z => !z.net)) { toast(T("noRiser", name), "bad"); sound.bad(); return; }
-  setJob(nj, {}); await useDoc(bytes);
-  const st = SJ.stats(job); say(T("readWd", name, st.total, job.zones.filter(z => !z.net).length), "good");
-  SJ.Saved.persist();
+  // the same drawing is already a job on this phone: continue it (its scans are kept) rather than making a second copy
+  let same = null; try { for (const s of (await SJ.Saved.list()).slice(0, 40)) { const sj = await SJ.Saved.getJob(s.id); if (sj && SJ.merge(sj, nj).report.overlap >= 0.9) { same = { j: sj, s }; break; } } } catch (e) {}
+  if (same) {
+    const c = await sheet(T("sameJobT"), `<p>${esc(T("sameJobB", name, T("doneOf", same.s.done, same.s.total)))}</p>`, [["cont", esc(T("continueJob")), "pri"], ["new", esc(T("newJob"))], ["cancel", esc(T("cancel"))]]);
+    if (c === "cancel") return;
+    if (c === "cont") { const im = await SJ.Saved.getImages(same.j.id).catch(() => ({})); setJob(SJ.merge(same.j, nj).job, im); await keepPdf(bytes); await useDoc(bytes); save(); go("ports"); return; }
+  }
+  setJob(nj, {}); await keepPdf(bytes); await useDoc(bytes);
+  const st = SJ.stats(job); toast(T("readWd", st.total, job.zones.filter(z => !z.net).length), "good");
+  SJ.Saved.persist(); go("ports");
 }
 async function wdForJob(bytes, name, size) {
-  let zones; try { zones = await readWd(bytes, name); } catch (e) { toast(T("wdErr", e.message || e), "bad"); return; }
+  let zones; try { zones = await readWd(bytes); } catch (e) { toast(T("wdErr", e.message || e), "bad"); return; }
   const nj = SJ.fromRiser(zones, { name, size: size || bytes.length }), m = SJ.merge(job, nj);
-  if (m.report.overlap >= 0.6) { job = m.job; await useDoc(bytes); toast(T("usedWd", name), "good"); save(); refresh(true); return; }
+  if (m.report.overlap >= 0.6) { job = m.job; await keepPdf(bytes); await useDoc(bytes); toast(T("usedWd"), "good"); save(); refresh(true); return; }
   if (await sheet(T("newJob"), `<p>${esc(T("otherWd", name))}</p>`, [["new", esc(T("newJob")), "pri"], ["cancel", esc(T("cancel"))]]) !== "new") return;
-  flushSave(); setJob(nj, {}); await useDoc(bytes);
+  flushSave(); setJob(nj, {}); await keepPdf(bytes); await useDoc(bytes); go("ports");
 }
+async function keepPdf(bytes) { if (!job) return; try { await SJ.Saved.putPdf(job.id, bytes); } catch (e) { console.error("could not keep the PDF", e); } }
 async function mergeIn(j, imgs, name, quiet) {
   const m = SJ.merge(job, j), r = m.report;
-  if (!quiet && r.overlap < 0.5 && await sheet(T("mMerge"), `<p>${esc(T("diffJob", name, Math.round(r.overlap * 100), job.job))}</p>`, [["merge", esc(T("mergeAnyway")), "pri"], ["cancel", esc(T("cancel"))]]) !== "merge") return;
+  if (!quiet && r.overlap < 0.5 && await sheet(T("gMerge"), `<p>${esc(T("diffJob", name, Math.round(r.overlap * 100), job.job))}</p>`, [["merge", esc(T("mergeAnyway")), "pri"], ["cancel", esc(T("cancel"))]]) !== "merge") return;
   undoStack.push({ whole: JSON.parse(JSON.stringify(job)), zone: curZone, dev: curDev });
   job = m.job; const got = []; Object.keys(imgs || {}).forEach(k => { if (!images[k]) { images[k] = imgs[k]; got.push(k); } }); saveImages(got);
   const txt = T("merged", name, r.newScans) + (r.conflicts ? T("mergedConf", r.conflicts) : "");
-  say(txt, r.newConflicts > 0 ? "bad" : "good"); if (!quiet) toast(txt, r.newConflicts > 0 ? "bad" : "good");
+  if (!quiet) toast(txt, r.newConflicts > 0 ? "bad" : "good");
   if (r.newConflicts > 0) sound.bad(); else sound.good();
-  save(); refresh(true); startQueue();
+  save(); refresh(true); await attachPdf(); startQueue();
 }
-async function useDoc(bytes) { const lib0 = await pdfjs(); try { if (pdfDoc) pdfDoc.destroy(); } catch (e) {} pdfDoc = await lib0.getDocument({ data: bytes.slice() }).promise; startQueue(); }
-function setJob(j, imgs) {
-  job = SJ.upgrade(j); images = Object.assign({}, imgs || {}); undoStack = [];
+async function useDoc(bytes) {
+  const j0 = job, lib0 = await pdfjs(), d = await lib0.getDocument({ data: bytes.slice() }).promise;
+  if (job !== j0) { try { d.destroy(); } catch (e) {} return; } // the job changed while it opened
+  try { if (pdfDoc) pdfDoc.destroy(); } catch (e) {} pdfDoc = d; queueRun = null; startQueue();
+}
+function setJob(j, imgs, quiet) {
+  if (camOn()) closeCam();
+  job = SJ.upgrade(j); images = {}; undoStack = []; fails.clear();
+  // a drawing saved without its place on the job (the app was closed right after it was made) is made again
+  const zk = new Map(job.zones.map(z => [z.key, z]));
+  Object.keys(imgs || {}).forEach(k => { const z = zk.get(k); if (imgs[k] && z && z.img) images[k] = imgs[k]; });
   try { if (pdfDoc) pdfDoc.destroy(); } catch (e) {} pdfDoc = null; queueRun = null;
   if (Object.keys(images).length) saveImages();
   // start on the first drawn one-line still to do (the Eclypse / bridge stickers are at the panel, usually scanned last)
   const z0 = job.zones.find(z => z.page && !z.net && SJ.liveDevs(z).some(d => !SJ.isDone(d))) || job.zones[0], nx = SJ.nextDevice(job, z0.key, null) || { zone: z0.key, dev: (z0.devices[0] || {}).key };
   curZone = nx.zone; curDev = nx.dev;
-  localStorage.setItem("tasky-scan-last", job.id);
-  $("#start").hidden = true; $("#jobScr").hidden = false; document.body.dataset.tab = "port"; drawTabs();
+  if (!quiet) localStorage.setItem("tasky-scan-last", job.id);
   save(); refresh(true);
 }
 
@@ -530,9 +604,14 @@ function save() { clearTimeout(saveT); saveT = setTimeout(flushSave, 400); }
 function flushSave() { clearTimeout(saveT); saveT = null; if (job) SJ.Saved.putJob(job).catch(() => {}); }
 function saveImages(keys) { if (!job) return; const o = {}; (keys || Object.keys(images)).forEach(k => { if (images[k]) o[k] = images[k]; }); if (Object.keys(o).length) SJ.Saved.putImages(job.id, o).catch(() => {}); }
 addEventListener("pagehide", flushSave);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { flushSave(); if (camOn()) { closeCam(); say(T("camPaused")); } } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { flushSave(); if (camOn()) { closeCam(); toast(T("camPaused")); } } else if (job && pdfDoc) startQueue(); });
 
-/* ---------- drawings: only the riser one-lines, one at a time, the one on screen first ---------- */
+/* ---------- drawings: only the riser one-lines, one at a time, the one on screen first ----------
+   They are kept on the phone as they are made, and the wiring diagram is kept with the job, so closing or reloading the app
+   (iPhone does that to background tabs) only pauses this: it carries on when the job is opened again.
+   A drawing that fails is tried again later in the queue (3 tries), never marked done. */
+const MAX_TRIES = 3;
+function zonesToDraw() { return job ? job.zones.filter(z => z.page && !z.net && !images[z.key] && (fails.get(z.key) || 0) < MAX_TRIES) : []; }
 function startQueue() {
   if (queueRun || !pdfDoc || !job) return;
   const myJob = job, myDoc = pdfDoc;
@@ -540,89 +619,121 @@ function startQueue() {
     let pg = null, n = 0;
     const all = () => myJob.zones.filter(z => z.page && !z.net);
     while (job === myJob && pdfDoc === myDoc) {
-      const todo = all().filter(z => !(z.key in images)); if (!todo.length) break;
-      const z = todo.find(x => x.key === curZone) || (pg && todo.find(x => x.page === pg.n)) || todo[0];
-      const tot = all().length; $("#bgLine").hidden = false; $("#bgLine").textContent = T("preparing", tot - todo.length, tot);
+      const todo = zonesToDraw(); if (!todo.length) break;
+      const fresh = todo.filter(x => !fails.get(x.key)), pool = fresh.length ? fresh : todo; // failed ones go to the back
+      const z = todo.find(x => x.key === curZone) || (pg && pool.find(x => x.page === pg.n)) || pool[0];
+      drawBg(all().length - all().filter(x => !images[x.key]).length, all().length);
       try {
-        if (!pg || pg.n !== z.page) { if (pg) try { pg.p.cleanup(); } catch (e) {} pg = { n: z.page, p: await myDoc.getPage(z.page) }; }
-        images[z.key] = await SJ.renderZone(myJob, z, myDoc, { page: pg.p, maxPx: PHONE ? 2.2e6 : 3e6 });
-      } catch (e) { console.error(e); images[z.key] = null; if (job !== myJob) break; }
-      if (job !== myJob) break;
-      saveImages([z.key]); n++;
+        if (!pg || pg.n !== z.page) { if (pg) try { pg.p.cleanup(); } catch (e) {} pg = null; pg = { n: z.page, p: await myDoc.getPage(z.page) }; }
+        const blob = await SJ.renderZone(myJob, z, myDoc, { page: pg.p, maxPx: PHONE ? 2.0e6 : 3e6 });
+        if (job !== myJob) break;
+        if (blob) { images[z.key] = blob; fails.delete(z.key); saveImages([z.key]); } else fails.set(z.key, MAX_TRIES);
+      } catch (e) {
+        console.error("drawing failed", z.key, e); if (job !== myJob) break;
+        fails.set(z.key, (fails.get(z.key) || 0) + 1);
+        if (pg) try { pg.p.cleanup(); } catch (e2) {} pg = null;
+        try { await myDoc.cleanup(); } catch (e3) {} // free pdf.js caches (phones run short of memory)
+        await new Promise(r => setTimeout(r, 500));
+      }
+      n++;
       if (z.key === curZone) drawZone(true);
-      if (n % 6 === 0) save();
-      await new Promise(r => setTimeout(r, PHONE ? 30 : 5));
+      save(); // the job keeps where each drawing sits (z.img): saved soon after every drawing
+      if (n % 10 === 0) { try { if (pg) pg.p.cleanup(); pg = null; await myDoc.cleanup(); } catch (e) {} }
+      await new Promise(r => setTimeout(r, PHONE ? 60 : 5));
     }
     if (pg) try { pg.p.cleanup(); } catch (e) {}
-    if (job === myJob) { $("#bgLine").hidden = true; save(); drawZone(true); }
-    if (queueRun && job === myJob) queueRun = null;
+    if (job === myJob) { drawBg(); save(); drawZone(true); }
   })();
-  queueRun.finally(() => { if (job !== myJob) return; queueRun = null; });
+  queueRun.finally(() => { if (job !== myJob || pdfDoc !== myDoc) return; queueRun = null; });
 }
+function drawBg(done, tot) { const b = $("#bgLine"); if (done == null || done >= tot) { b.hidden = true; b.textContent = ""; return; } b.hidden = false; b.textContent = T("preparing", done, tot); }
 
 /* ---------- screen ---------- */
 function refresh(full) { if (!job) return; drawHeader(); drawProgress(); drawTree(); drawZone(!full); if (camOn()) drawCam(); }
-function drawHeader() { $("#jobName").textContent = job.job; $("#jobWho").textContent = by() ? by() : T("nameFirst"); }
+function drawHeader() { $("#jobName").textContent = job.job; $("#jobWho").textContent = by() || T("nameFirst"); }
 function drawProgress() {
   const st = SJ.stats(job);
+  $("#pct").textContent = st.pct + "%"; $("#pof").textContent = T("of", st.done, st.total);
   $("#pbar").style.width = Math.min(100, st.pct) + "%";
-  $("#ptxt").innerHTML = `<span class="pct">${st.pct}%</span> ${esc(T("of", st.done, st.total))} · ${esc(T("left"))} <b>${st.left.sensor}</b> ${esc(SJ.t("sensor"))}, <b>${st.left.switch}</b> ${esc(SJ.t("switch"))}, <b>${st.left.relay}</b> ${esc(SJ.t("relay"))}, <b>${st.left.other}</b> ${esc(SJ.t("other"))}` + (st.skipNoNote ? ` · <span style="color:var(--warn)">${esc(T("skippedNoNote", st.skipNoNote))}</span>` : "") + (st.extras ? ` · ${esc(T("extras", st.extras))}` : "");
-  const cb = $("#confBar"), errs = st.conflicts + st.dupes;
-  cb.hidden = !errs;
-  if (errs) cb.textContent = [st.conflicts ? (st.conflicts === 1 ? T("confOne") : T("confMany", st.conflicts)) : "", st.dupes ? (st.dupes === 1 ? T("dupOne") : T("dupMany", st.dupes)) : ""].filter(Boolean).join(" · ") + ". " + T("tapSee");
+  const L = st.left, parts = [`<b>${L.sensor}</b> ${esc(SJ.t("sensor"))}`, `<b>${L.switch}</b> ${esc(SJ.t("switch"))}`, `<b>${L.relay}</b> ${esc(SJ.t("relay"))}`].concat(L.other ? [`<b>${L.other}</b> ${esc(SJ.t("other"))}`] : []);
+  $("#pleft").innerHTML = `${esc(T("left"))} ${parts.join(" · ")}` + (st.skipNoNote ? `<br><span class="warnc">${esc(T("skippedNoNote", st.skipNoNote))}</span>` : "");
+  const errs = st.conflicts + st.dupes, txt = errs ? [st.conflicts ? (st.conflicts === 1 ? T("confOne") : T("confMany", st.conflicts)) : "", st.dupes ? (st.dupes === 1 ? T("dupOne") : T("dupMany", st.dupes)) : ""].filter(Boolean).join(" · ") : "";
+  $("#confBar").hidden = !errs; $("#confPill").hidden = !errs;
+  if (errs) { $("#confBar").textContent = txt; $("#confPill").textContent = txt; }
 }
 function drawTree() {
-  const q = ($("#flt").value || "").trim().toUpperCase(), ix = SJ.index(job), html = [];
+  const ix = SJ.index(job), html = [];
   for (const e of SJ.tree(job)) {
     const es = SJ.stats(job, e.bridges.flatMap(b => b.zones)), bh = [];
     for (const b of e.bridges) {
-      const zs = b.zones.filter(z => !q || (SJ.zoneTitle(z) + " " + z.floor + " " + z.bridge + " " + z.room).toUpperCase().includes(q)); if (!zs.length) continue;
       const bs = SJ.stats(job, b.zones);
-      const rows = zs.map(z => { const s = SJ.stats(job, [z]), bad = SJ.liveDevs(z).some(d => SJ.status(d) === "conflict" || (d.scan && ix.byId.get(d.scan.id).length > 1));
+      const rows = b.zones.map(z => { const s = SJ.stats(job, [z]), done = s.total && s.done === s.total, bad = SJ.liveDevs(z).some(d => SJ.status(d) === "conflict" || (d.scan && ix.byId.get(d.scan.id).length > 1));
         const nm = z.net ? (z.net === "ecy" ? T("ecySticker") : T("bridgeSticker")) : z.bridge ? `${SJ.t("port")} ${z.port}${z.room ? " · " + z.room : ""}` : (z.room || z.floor || "Room");
-        return `<button type="button" class="tz${z.key === curZone ? " on" : ""}${s.total && s.done === s.total ? " done" : ""}" data-z="${esc(z.key)}"><span class="nm">${esc(nm)}${bad ? '<i class="dot"></i>' : ""}</span><span class="c">${s.done}/${s.total}</span><span class="pb"><b style="width:${s.total ? 100 * s.done / s.total : 0}%"></b></span></button>`; }).join("");
+        return `<button type="button" class="tz${z.key === curZone ? " on" : ""}${done ? " done" : ""}" data-z="${esc(z.key)}"><span class="nm">${esc(nm)}${bad ? '<i class="dot"></i>' : ""}</span><span class="c">${s.done}/${s.total}${done ? ICO.check : ""}</span></button>`; }).join("");
       if (!b.name) { bh.push(rows); continue; }
-      bh.push(`<details class="tb" open><summary>${esc(b.name)}<span class="n">${bs.done}/${bs.total}</span></summary>${rows}</details>`);
+      const bOpen = !(bs.total && bs.done === bs.total) || b.zones.some(z => z.key === curZone);
+      bh.push(`<details class="tb"${bOpen ? " open" : ""}><summary>${esc(b.name)}<span class="n${bs.total && bs.done === bs.total ? " ok" : ""}">${bs.done}/${bs.total}</span></summary>${rows}</details>`);
     }
     if (bh.length) html.push(`<details class="te" open><summary>${esc(e.name)}<span class="n">${es.done}/${es.total}</span></summary>${bh.join("")}</details>`);
   }
-  const tr = $("#tree"), top = tr.scrollTop; tr.innerHTML = html.join("") || `<p class="small" style="padding:12px">${esc(T("nothing"))}</p>`; tr.scrollTop = top;
+  const tr = $("#tree"), top = tr.scrollTop; tr.innerHTML = html.join(""); tr.scrollTop = top;
 }
-$("#flt").addEventListener("input", drawTree);
-$("#tree").addEventListener("click", e => { const b = e.target.closest(".tz"); if (!b) return; const z = SJ.index(job).zone.get(b.dataset.z); const d = SJ.liveDevs(z).find(x => !SJ.isDone(x)) || SJ.liveDevs(z)[0]; select(z.key, d && d.key); document.body.dataset.tab = "port"; drawTabs(); drawZone(false); });
-function select(zk, dk) { curZone = zk; curDev = dk || null; drawTree(); drawZone(false); if (camOn()) drawCam(); const on = $("#tree .tz.on"); if (on && innerWidth >= 760) on.scrollIntoView({ block: "nearest" }); }
-function statusLine(d, ix) {
+$("#tree").addEventListener("click", e => { const b = e.target.closest(".tz"); if (!b) return; const z = SJ.index(job).zone.get(b.dataset.z); const d = SJ.liveDevs(z).find(x => !SJ.isDone(x)) || SJ.liveDevs(z)[0]; curZone = z.key; curDev = d && d.key; drawTree(); go("draw"); drawZone(false); });
+function select(zk, dk, keepView) { curZone = zk; curDev = dk || null; if (document.body.dataset.scr === "ports" || WIDE()) drawTree(); drawZone(!!keepView); if (camOn()) drawCam(); }
+// the drawing follows the device to scan after a scan / skip moves on
+function follow() { if (job && view.zone === curZone && curDev) view.focus(curDev); }
+// tap on the drawing: pick the device (the drawing stays where it is); a device already scanned / skipped / in conflict also opens its small menu
+function tapDevice(k) { closeMore(); const o = SJ.index(job).dev.get(k); if (!o) return; select(o.z.key, k, o.z.key === curZone); if (SJ.status(o.d) !== "todo") devMenu(); }
+function devTitle(d) { return d.extra ? SJ.t("extra") + ": " + d.model : (d.tag ? d.tag + " · " : "") + d.model; }
+function devStatus(d, ix) {
   const s = SJ.status(d);
-  if (s === "todo") return esc(T("stTodo"));
-  if (s === "conflict") return `<b style="color:var(--bad)">${esc(T("stConflict", [d.scan].concat(d.conflict).map(r => r.id + " (" + (r.by || "?") + ")").join("  vs  ")))}</b>`;
-  if (s === "scanned") { const o = ix.byId.get(d.scan.id).filter(k => k !== d.key); return `<b style="color:var(--good);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px">${esc(d.scan.id)}</b> ${esc(T("stScanned", "", d.scan.by || "?", SJ.fmtAt(d.scan.at)).trim())}${o.length ? ` · <b style="color:var(--org)">${esc(T("sameAlso", SJ.where(job, o[0], ix)))}</b>` : ""}. ${esc(T("rescan"))}`; }
-  if (s === "skipped") return esc(T("stSkipped", d.skip.note));
-  return `<span style="color:var(--warn)">${esc(T("stSkipNote"))}</span>`;
+  if (s === "todo") return esc(T("notScanned"));
+  if (s === "conflict") return `<span class="mono badc">${[d.scan].concat(d.conflict).map(r => esc(r.id)).join(" ≠ ")}</span>`;
+  if (s === "scanned") { const o = ix.byId.get(d.scan.id).filter(k => k !== d.key); return `<span class="mono okc">${esc(d.scan.id)}</span>${o.length ? ` <span style="color:var(--org)">· ${esc(SJ.where(job, o[0], ix))}</span>` : ""}`; }
+  if (s === "skipped") return esc(T("skippedS", d.skip.note));
+  return `<span class="warnc">${esc(T("skipNoNoteS"))}</span>`;
 }
-function devTitle(d) { return d.extra ? SJ.t("extra") + ": " + d.model : (d.tag ? "[" + d.tag + "] " : "") + d.model + (d.n ? " #" + d.n : "") + (d.room ? " · " + d.room : ""); }
 function drawZone(keepView) {
+  if (!job) return;
   const ix = SJ.index(job), z = ix.zone.get(curZone); if (!z) return;
   const s = SJ.stats(job, [z]);
-  $("#zTitle").textContent = SJ.zoneTitle(z);
-  $("#zSub").textContent = [(job.ecys.find(e => e.key === z.ecy) || {}).name || "", z.floor, z.sheet, T("of", s.done, s.total)].filter(Boolean).join(" · ");
+  const wired = z.bridge && !z.net && z.port !== "";
+  $("#zTitle").textContent = wired ? `${z.bridge} ${SJ.t("port")} ${z.port}` : SJ.zoneTitle(z);
+  $("#zSub").textContent = [wired ? z.room || z.floor : z.floor, T("of", s.done, s.total)].filter(Boolean).join(" · ");
   view.show(job, z.key, images, curDev, keepView);
-  const ds = $("#dStat"), noImg = z.page && !z.net && !images[z.key];
-  ds.hidden = !noImg; if (noImg) ds.textContent = pdfDoc ? T("drawingPreparing") : T("drawingMissing");
-  const d = curDev && ix.dev.get(curDev) && ix.dev.get(curDev).d;
-  $("#curName").textContent = d ? devTitle(d) : "";
-  $("#curSt").innerHTML = d ? statusLine(d, ix) : esc(s.total && s.done === s.total ? T("portIsDone") : T("tapDevice"));
-  $("#devs").innerHTML = SJ.liveDevs(z).map((x, i) => { const st = SJ.status(x);
-    return `<button type="button" class="dv s-${st}${x.key === curDev ? " cur" : ""}" data-k="${esc(x.key)}">${i + 1}. ${esc(x.extra ? "EXTRA" : x.tag || x.model)}<i>${x.scan ? esc([x.scan].concat(x.conflict || []).map(r => r.id).join(" | ")) : st === "skipped" ? esc(T("skip")) : st === "skipnote" ? esc(T("skip")) + "?" : "-"}</i></button>`; }).join("");
-  const c = $("#devs .dv.cur"); if (c) c.scrollIntoView({ block: "nearest", inline: "center" });
+  const pr = $("#prep"), noImg = z.page && !z.net && !images[z.key];
+  pr.hidden = !noImg;
+  if (noImg) pr.textContent = (fails.get(z.key) || 0) >= MAX_TRIES ? T("drawFail") : (pdfDoc || attaching) ? T("prepThis") : T("noDrawing");
+  drawDevLine();
 }
-$("#devs").addEventListener("click", e => { const b = e.target.closest(".dv"); if (b) select(curZone, b.dataset.k); });
-function drawTabs() { document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === document.body.dataset.tab)); }
-document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => { document.body.dataset.tab = b.dataset.tab; drawTabs(); if (b.dataset.tab === "port") drawZone(false); else { const on = $("#tree .tz.on"); if (on) on.scrollIntoView({ block: "center" }); } }));
-drawTabs();
+function drawDevLine() {
+  const ix = SJ.index(job), z = ix.zone.get(curZone), o = curDev && ix.dev.get(curDev), d = o && o.d, s = z ? SJ.stats(job, [z]) : null;
+  $("#devDot").className = "sd" + (d ? " s-" + SJ.status(d) : "");
+  if (camOn()) {
+    $("#devL1").innerHTML = d ? `<b>${esc(T("scanning", d.tag || (d.extra ? SJ.t("extra") : d.model)))}</b> · ${esc(d.tag ? d.model : "")}` : esc(T("noDev"));
+    $("#devL2").textContent = z ? SJ.zoneTitle(z) + (s ? " · " + T("of", s.done, s.total) : "") : "";
+    return;
+  }
+  if (!d) { $("#devL1").innerHTML = `<b>${esc(s && s.total && s.done === s.total ? T("portIsDone") : T("tapDevice"))}</b>`; $("#devL2").textContent = ""; return; }
+  $("#devL1").innerHTML = `<b>${esc(d.extra ? SJ.t("extra") : d.tag || d.model)}</b>${d.tag || d.extra ? " · " + esc(d.model) : ""}${d.n ? " #" + esc(d.n) : ""}`;
+  $("#devL2").innerHTML = devStatus(d, ix);
+}
+// the bottom line: the port's devices, to pick one (for stickers that are not drawn: extras, bridge / Eclypse stickers)
+$("#devLine").addEventListener("click", async () => {
+  if (!job || camOn()) return; const z = SJ.index(job).zone.get(curZone); if (!z) return; const ix = SJ.index(job);
+  const col = st => ({ todo: "var(--hiB)", scanned: "var(--green)", conflict: "var(--bad)" }[st] || "#8a96a3");
+  const c = await sheet(T("portDevs"), "", SJ.liveDevs(z).map((d, i) => [d.key, `<span class="lsd" style="background:${col(SJ.status(d))}"></span><span>${i + 1}. ${esc(devTitle(d))}<br><span style="font-size:13px;color:var(--mut)">${devStatus(d, ix)}</span></span>`]).concat([["cancel", esc(T("close"))]]), { cls: "list" });
+  if (c && c !== "cancel") select(curZone, c);
+});
 function movePort(step) { const zi = job.zones.findIndex(z => z.key === curZone), z = job.zones[Math.max(0, Math.min(job.zones.length - 1, zi + step))]; if (!z) return; const d = SJ.liveDevs(z).find(x => !SJ.isDone(x)) || SJ.liveDevs(z)[0]; select(z.key, d && d.key); }
-function move(step) { const z = SJ.index(job).zone.get(curZone); if (!z) return; const ds = SJ.liveDevs(z), i = ds.findIndex(d => d.key === curDev); const n = ds[Math.max(0, Math.min(ds.length - 1, i + step))]; if (n) select(curZone, n.key); }
 $("#prevPort").addEventListener("click", () => movePort(-1)); $("#nextPort").addEventListener("click", () => movePort(1));
-$("#prevBtn").addEventListener("click", () => move(-1)); $("#nextBtn").addEventListener("click", () => move(1));
+
+/* ---------- More (rail) ---------- */
+function closeMore() { $("#moreMenu").hidden = true; $("#moreBtn").classList.remove("x"); $("#moreBtn").setAttribute("aria-expanded", "false"); $("#moreIco").outerHTML = '<svg id="moreIco" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>'; }
+$("#moreBtn").addEventListener("click", e => { e.stopPropagation(); if (!$("#moreMenu").hidden) { closeMore(); return; } $("#moreMenu").hidden = false; $("#moreBtn").classList.add("x"); $("#moreBtn").setAttribute("aria-expanded", "true"); $("#moreIco").outerHTML = ICO.x.replace("<svg ", '<svg id="moreIco" '); });
+$("#moreMenu").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (!b) return; const m = b.dataset.m; closeMore();
+  if (m === "type") typeId(); else if (m === "photo") { if (!curDev) { say(T("noDev"), "bad"); return; } $("#fPhoto").click(); } else if (m === "skip") skip(); else if (m === "extra") addExtra(); else if (m === "undo") undo(); });
+document.addEventListener("pointerdown", e => { if (!$("#moreMenu").hidden && !e.target.closest(".mrow")) closeMore(); });
 
 /* ---------- scanning ---------- */
 function onScanText(text, how) {
@@ -647,10 +758,10 @@ async function doScan(key, id, how) {
     if (c !== "move") { say(T("notMoved", id, w), ""); return false; }
     undoStack.push({ snap: SJ.snapshot(job, [key, r.dup[0]]), zone: curZone, dev: curDev });
     SJ.moveId(job, r.dup[0], key, id, { by: by(), how });
-    sound.good(); say(T("moved", id, w), "good"); afterScan(key); return true;
+    sound.good(); say(T("moved", id), "good"); afterScan(key); return true;
   }
   undoStack.push({ snap: before, zone: curZone, dev: curDev });
-  sound.good(); say(T("onDev", id, SJ.where(job, key, SJ.index(job))) + (r.replaced ? T("replaced", r.replaced) : ""), "good");
+  sound.good(); say(T("onDev", id, o.d.tag || o.d.model) + (r.replaced ? T("replaced", r.replaced) : ""), "good");
   afterScan(key); return true;
 }
 function afterScan(key) {
@@ -658,11 +769,11 @@ function afterScan(key) {
   const ix = SJ.index(job), z = ix.dev.get(key).z, portDone = SJ.liveDevs(z).every(SJ.isDone);
   if (key === curDev) {
     const nx = SJ.nextDevice(job, z.key, key);
-    if (portDone) { setTimeout(() => sound.done(), 170); say($("#msg").textContent + " " + T("portDone"), "good"); }
+    if (portDone) { setTimeout(() => sound.done(), 170); setTimeout(() => say(T("portDone"), "good"), 900); }
     if (nx && (nx.same || portDone)) { curZone = nx.zone; curDev = nx.dev; }
-    else if (!nx) say(T("allDone"), "good");
+    else if (!nx) setTimeout(() => say(T("allDone"), "good"), 900);
   }
-  refresh(false);
+  refresh(false); follow();
 }
 function undo() {
   const u = undoStack.pop(); if (!u) { say(T("nothingUndo")); return; }
@@ -671,36 +782,38 @@ function undo() {
 }
 async function skip() {
   if (!curDev) { say(T("noDev"), "bad"); return; }
-  const note = await askText(T("skipTitle"), `<p>${esc(T("skipBody", SJ.where(job, curDev)))}</p>`, T("skipPh"));
+  const note = await askText(T("skipTitle"), `<p class="sub">${esc(SJ.where(job, curDev))}</p><p>${esc(T("skipBody"))}</p>`, T("skipPh"));
   if (note === null) return;
   undoStack.push({ snap: SJ.snapshot(job, [curDev]), zone: curZone, dev: curDev });
   SJ.skipDevice(job, curDev, note, { by: by() });
   say(note ? T("skippedNote") : T("skippedNo"), note ? "good" : "bad");
-  const k = curDev, nx = SJ.nextDevice(job, zoneOf(k), k); if (nx) { curZone = nx.zone; curDev = nx.dev; }
-  save(); refresh(false);
+  const k = curDev, nx = SJ.nextDevice(job, zoneOf(k), k); if (nx && nx.same) { curZone = nx.zone; curDev = nx.dev; }
+  save(); refresh(false); follow();
 }
 async function addExtra() {
   if (!curZone) return; const z = SJ.index(job).zone.get(curZone);
-  const k = await sheet(T("extraTitle"), `<p>${esc(T("extraBody", SJ.zoneTitle(z)))}</p>`, [["sensor", esc(T("kSensor"))], ["switch", esc(T("kSwitch"))], ["relay", esc(T("kRelay"))], ["other", esc(T("kOther"))], ["cancel", esc(T("cancel"))]], { cls: "kinds" });
+  const k = await sheet(T("extraTitle"), `<p>${esc(T("extraBody", SJ.zoneTitle(z)))}</p>`, [["sensor", esc(T("kSensor"))], ["switch", esc(T("kSwitch"))], ["relay", esc(T("kRelay"))], ["other", esc(T("kOther"))]], { cls: "kinds" });
   if (!k || k === "cancel") return;
   const key = SJ.addExtra(job, curZone, k, { by: by() }); undoStack.push({ snap: { [key]: null }, zone: curZone, dev: curDev });
   curDev = key; say(T("extraAdded"), "good"); save(); refresh(false);
 }
 async function typeId() {
   if (!curDev) { say(T("noDev"), "bad"); return; }
-  const v = await askText(T("typeTitle"), `<p>${esc(T("typeBody"))}</p>`, "046A2959", { single: true, caps: true, max: 40 });
+  const v = await askText(T("typeTitle"), `<p class="sub">${esc(T("typeBody"))}</p>`, "046A2959", { single: true, caps: true, max: 40 });
   if (v) onScanText(v, "typed");
 }
+// the small menu of a device that is already scanned / skipped / in conflict
 async function devMenu() {
-  if (!curDev) return; const o = SJ.index(job).dev.get(curDev); if (!o) return; const d = o.d, s = SJ.status(d), opts = [];
-  if (s === "conflict") [d.scan].concat(d.conflict).forEach(r => opts.push(["keep:" + r.id, esc(T("keep", r.id, (r.by || "?") + ", " + SJ.fmtAt(r.at)))]));
-  if (d.scan) opts.push(["clear", esc(T("clear"))]);
-  if (d.skip && !d.skip.cleared) opts.push(["unskip", esc(T("unskip"))]);
-  if (d.extra) opts.push(["remove", esc(T("removeExtra")), "bad"]);
-  if (!opts.length) { say(T("nothingChange")); return; }
-  opts.push(["cancel", esc(T("cancel"))]);
-  const c = await sheet(SJ.where(job, curDev), "", opts);
+  if (!curDev) return; const ix = SJ.index(job), o = ix.dev.get(curDev); if (!o) return; const d = o.d, s = SJ.status(d), opts = [];
+  if (s === "conflict") [d.scan].concat(d.conflict).forEach(r => opts.push(["keep:" + r.id, ICO.check + `<span>${esc(T("keepId", r.id))}<br><span style="font-size:13px;color:var(--mut)">${esc(T("by", r.by || "?"))} · ${esc(SJ.fmtAt(r.at))}</span></span>`]));
+  opts.push(["rescan", ICO.scan + esc(T("reScan"))]);
+  if (d.scan) opts.push(["clear", ICO.x + esc(T("clear")), "bad"]);
+  if (d.skip && !d.skip.cleared) opts.push(["unskip", ICO.undo + esc(T("unskip"))]);
+  if (d.extra) opts.push(["remove", ICO.trash + esc(T("removeExtra")), "bad"]);
+  const sub = s === "scanned" ? `<span class="mono okc">${esc(d.scan.id)}</span> · ${esc(T("by", d.scan.by || "?"))} · ${esc(SJ.fmtAt(d.scan.at))}` : devStatus(d, ix);
+  const c = await sheet(devTitle(d), `<p class="sub">${sub}</p>`, opts, { cls: "acts" });
   if (!c || c === "cancel") return;
+  if (c === "rescan") { if (!camOn()) startScan(); return; }
   undoStack.push({ snap: SJ.snapshot(job, [curDev]), zone: curZone, dev: curDev });
   if (c.startsWith("keep:")) SJ.keepId(job, curDev, c.slice(5), { by: by() });
   else if (c === "clear") SJ.clearScan(job, curDev, { by: by() });
@@ -708,53 +821,51 @@ async function devMenu() {
   else if (c === "remove") SJ.removeExtra(job, curDev, { by: by() });
   save(); refresh(false);
 }
-$("#skipBtn").addEventListener("click", skip); $("#extraBtn").addEventListener("click", addExtra); $("#undoBtn").addEventListener("click", undo);
-$("#typeBtn").addEventListener("click", typeId); $("#moreBtn").addEventListener("click", devMenu);
 // a Bluetooth / USB barcode scanner paired with the phone or iPad types like a keyboard
 SJ.wedge(t => onScanText(t, "usb"), e => { if (sheetOpen && e.key === "Escape") closeSheet("cancel"); }, { enabled: () => !!job });
 
 /* conflicts list (never blocks: just a way to find them) */
-$("#confBar").addEventListener("click", async () => {
+async function confList() {
   const ix = SJ.index(job), items = [];
   job.zones.forEach(z => SJ.liveDevs(z).forEach(d => {
-    if (SJ.status(d) === "conflict") items.push([d.key, `<b style="color:var(--bad)">${esc(SJ.where(job, d.key, ix))}</b><br><span style="font-family:ui-monospace,Menlo,monospace">${[d.scan].concat(d.conflict).map(r => esc(r.id) + " (" + esc(r.by || "?") + ")").join("  vs  ")}</span>`]);
-    else if (d.scan && ix.byId.get(d.scan.id).length > 1 && ix.byId.get(d.scan.id)[0] === d.key) items.push([d.key, `<b style="color:var(--org)">${esc(T("dupItem", d.scan.id, ix.byId.get(d.scan.id).map(k => SJ.where(job, k, ix)).join(" + ")))}</b>`]);
+    if (SJ.status(d) === "conflict") items.push([d.key, `<span><b class="badc">${esc(SJ.where(job, d.key, ix))}</b><br><span class="mono" style="font-size:14px">${[d.scan].concat(d.conflict).map(r => esc(r.id) + " (" + esc(r.by || "?") + ")").join("  ≠  ")}</span></span>`]);
+    else if (d.scan && ix.byId.get(d.scan.id).length > 1 && ix.byId.get(d.scan.id)[0] === d.key) items.push([d.key, `<span style="color:var(--org)">${esc(T("dupItem", d.scan.id, ix.byId.get(d.scan.id).map(k => SJ.where(job, k, ix)).join(" + ")))}</span>`]);
   }));
-  const c = await sheet(T("confTitle"), `<p class="small">${esc(T("confHow"))}</p>`, items.map(x => [x[0], x[1]]).concat([["cancel", esc(T("close"))]]), { cls: "row list" });
-  if (c && c !== "cancel") { select(zoneOf(c), c); document.body.dataset.tab = "port"; drawTabs(); drawZone(false); }
-});
-
-/* ---------- live camera ---------- */
-let cam = null, wake = null, lastText = "", lastTextAt = 0, lastId = "", lastIdAt = 0, camBusy = false, camMsgT = null;
-const camOn = () => !$("#cam").hidden;
-function camSay(t, cls) { const m = $("#camMsg"); m.textContent = t || T("aim"); m.className = cls || ""; clearTimeout(camMsgT); if (t) camMsgT = setTimeout(() => { m.textContent = T("aim"); m.className = ""; }, cls === "bad" ? 3500 : 2200); }
-function drawCam() {
-  if (!job) return; const ix = SJ.index(job), o = curDev && ix.dev.get(curDev), z = ix.zone.get(curZone), s = z ? SJ.stats(job, [z]) : null;
-  $("#camDev").textContent = o ? devTitle(o.d) : T("noDev");
-  $("#camWhere").textContent = z ? SJ.zoneTitle(z) + (s ? " · " + T("of", s.done, s.total) : "") + " · " + SJ.stats(job).pct + "%" : "";
-  if (camView && z) camView.show(job, z.key, images, curDev, false);
+  const c = await sheet(T("confTitle"), "", items.concat([["cancel", esc(T("close"))]]), { cls: "list" });
+  if (c && c !== "cancel") { select(zoneOf(c), c); go("draw"); }
 }
+$("#confBar").addEventListener("click", confList); $("#confPill").addEventListener("click", confList);
+
+/* ---------- live camera: top half, drawing below (follows the device to scan) ---------- */
+let cam = null, wake = null, lastText = "", lastTextAt = 0, lastId = "", lastIdAt = 0, camBusy = false, camMsgT = null;
+const camOn = () => !$("#camBox").hidden;
+function camSay(t, cls) { const m = $("#camMsg"); m.textContent = t || T("aim"); m.className = cls || ""; clearTimeout(camMsgT); if (t) camMsgT = setTimeout(() => { m.textContent = T("aim"); m.className = ""; }, cls === "bad" ? 3500 : 2200); }
+function drawCam() { if (!job) return; drawDevLine(); }
 function placeAim() {
-  const v = $("#camVideo"), st = $("#camStage"), a = $("#aim"), W = st.clientWidth, H = st.clientHeight, vw = v.videoWidth || 16, vh = v.videoHeight || 9;
+  const v = $("#camVideo"), st = $("#camBox"), a = $("#aim"), W = st.clientWidth, H = st.clientHeight, vw = v.videoWidth || 16, vh = v.videoHeight || 9;
   const s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2; // object-fit: cover
-  const x0 = Math.max(8, ox + vw * 0.07 * s), x1 = Math.min(W - 8, ox + vw * 0.93 * s), y0 = Math.max(8, oy + vh * 0.19 * s), y1 = Math.min(H - 56, oy + vh * 0.81 * s);
+  const x0 = Math.max(16, ox + vw * 0.1 * s), x1 = Math.min(W - 16, ox + vw * 0.9 * s), y0 = Math.max(64, oy + vh * 0.2 * s), y1 = Math.min(H - 56, oy + vh * 0.8 * s);
   Object.assign(a.style, { left: x0 + "px", top: y0 + "px", width: Math.max(40, x1 - x0) + "px", height: Math.max(40, y1 - y0) + "px" });
 }
-async function openCam() {
+const torchKnown = () => localStorage.getItem("tasky-scan-torch") === "1";
+function drawTorch() { $("#torchBtn").hidden = !torchKnown(); }
+async function openCam(withLight) {
   if (!job) return;
+  closeMore();
   if (!curDev) { const nx = SJ.nextDevice(job, curZone, null); if (nx) { curZone = nx.zone; curDev = nx.dev; } }
   try { await lib("lib/zxing.min.js"); } catch (e) {}
-  $("#cam").hidden = false;
-  if (!camView) camView = SJ.View($("#camMini"), { onDevice: k => select(zoneOf(k), k), minPx: 11, emptyText: z => emptyText(z) });
-  drawCam(); camSay("");
+  $("#camBox").hidden = false; document.body.classList.add("cam");
+  drawZone(false); camSay("");
   cam = SJ.Camera($("#camVideo"), onCamText);
   try { await cam.start(); }
   catch (e) { closeCam(); const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError"); toast(denied ? T("camDenied") : T("camNone"), "bad"); sound.bad(); return; }
-  $("#camTorch").hidden = !cam.canTorch(); $("#camTorch").classList.remove("on");
+  const ct = cam.canTorch(); $("#camTorch").hidden = !ct; $("#camTorch").classList.remove("on");
+  if (ct !== torchKnown()) { localStorage.setItem("tasky-scan-torch", ct ? "1" : "0"); drawTorch(); }
+  if (ct && withLight && await cam.torch(true)) $("#camTorch").classList.add("on");
   placeAim(); setTimeout(placeAim, 400);
   try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) { wake = null; }
 }
-function closeCam() { if (cam) cam.stop(); cam = null; $("#cam").hidden = true; try { if (wake) wake.release(); } catch (e) {} wake = null; if (job) refresh(false); }
+function closeCam() { if (cam) cam.stop(); cam = null; $("#camBox").hidden = true; document.body.classList.remove("cam"); try { if (wake) wake.release(); } catch (e) {} wake = null; if (job) drawZone(false); }
 function onCamText(text) {
   const now = performance.now();
   if (camBusy || sheetOpen) return;
@@ -767,16 +878,16 @@ function onCamText(text) {
   camBusy = true; $("#aim").classList.add("hit"); setTimeout(() => $("#aim").classList.remove("hit"), 350);
   Promise.resolve(doScan(curDev, p.id, "camera")).then(ok => { if (ok) { lastId = p.id; lastIdAt = performance.now(); } }).finally(() => { camBusy = false; drawCam(); });
 }
-$("#scanBtn").addEventListener("click", () => { if (!by()) { askName().then(() => openCam()); return; } openCam(); });
-$("#camDone").addEventListener("click", closeCam);
-$("#camSkip").addEventListener("click", skip);
-$("#camType").addEventListener("click", typeId);
+function startScan(withLight) { if (!by()) { askName().then(() => openCam(withLight)); return; } openCam(withLight); }
+$("#scanBtn").addEventListener("click", () => startScan(false));
+$("#torchBtn").addEventListener("click", () => startScan(true)); // the light needs the camera: it opens the camera with the light on
+$("#camX").addEventListener("click", closeCam);
 $("#camTorch").addEventListener("click", async () => { const b = $("#camTorch"), on = !b.classList.contains("on"); if (cam && await cam.torch(on)) b.classList.toggle("on", on); });
 addEventListener("resize", () => { if (camOn()) placeAim(); });
 $("#camVideo").addEventListener("loadedmetadata", placeAim);
+drawTorch();
 
-/* ---------- photo fallback (the phone's camera app) ---------- */
-$("#photoBtn").addEventListener("click", () => { if (!curDev) { say(T("noDev"), "bad"); return; } $("#fPhoto").click(); });
+/* ---------- photo from storage ---------- */
 $("#fPhoto").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   busy(T("readingPhoto"), 0);
@@ -788,7 +899,7 @@ $("#fPhoto").addEventListener("change", async e => {
     busy(null);
     if (!r.ids.length) { sound.bad(); say(r.other.length ? r.other[0].why : T("noCode"), "bad"); return; }
     if (r.ids.length === 1) { await doScan(curDev, r.ids[0].id, "photo"); return; }
-    const c = await sheet(T("whichId"), "", r.ids.map(h => [h.id, `<span class="id" style="font-size:19px">${esc(h.id)}</span>`]).concat([["cancel", esc(T("cancel"))]]), { cls: "row list" });
+    const c = await sheet(T("whichId"), "", r.ids.map(h => [h.id, `<span class="id" style="font-size:19px">${esc(h.id)}</span>`]).concat([["cancel", esc(T("cancel"))]]), { cls: "list" });
     if (c && c !== "cancel") await doScan(curDev, c, "photo");
   } catch (err) { busy(null); console.error(err); say(T("noCode"), "bad"); }
 });
@@ -800,29 +911,18 @@ async function toBitmap(file) {
   finally { URL.revokeObjectURL(url); }
 }
 
-/* ---------- menu: share, merge, drawings, name, language ---------- */
-$("#menuBtn").addEventListener("click", async () => {
-  const item = (v, t, s) => [v, `${esc(t)}<small>${esc(s || "")}</small>`];
-  const c = await sheet(job.job, "", [
-    item("pdf", T("mPdf"), T("mPdfSub")), item("json", T("mJson"), T("mJsonSub")), item("merge", T("mMerge"), T("mMergeSub")), item("draw", T("mDraw"), T("mDrawSub")),
-    item("name", T("mName", by() || T("mNameNone"))), item("lang", T("mLang")), item("close", T("mClose")), ["cancel", esc(T("cancel"))]], { cls: "row menu" });
-  if (c === "pdf") exportPdf();
-  else if (c === "json") { const v = SJ.stickerJson(job); ready(new Blob([JSON.stringify(v, null, 1)], { type: "application/json" }), `${safeName(job.job)} - sticker data (scan)${by() ? " - " + safeName(by()) : ""} ${stamp()}.json`, "application/json"); }
-  else if (c === "merge") { mergeMode = "merge"; $("#fMerge").click(); }
-  else if (c === "draw") { mergeMode = "draw"; $("#fMerge").click(); }
-  else if (c === "name") askName();
-  else if (c === "lang") setLang(LANG === "es" ? "en" : "es");
-  else if (c === "close") showStart();
-});
+/* ---------- export / share ---------- */
+function shareJson() { const v = SJ.stickerJson(job); ready(new Blob([JSON.stringify(v, null, 1)], { type: "application/json" }), `${safeName(job.job)} - sticker data (scan)${by() ? " - " + safeName(by()) : ""} ${stamp()}.json`, "application/json"); }
 async function exportPdf() {
   try { await lib("lib/jspdf.min.js"); } catch (e) { toast(String(e.message || e), "bad"); return; }
-  if (pdfDoc && job.zones.some(z => z.page && !z.net && !(z.key in images))) { // finish the drawings first
+  if (!pdfDoc) await attachPdf();
+  if (pdfDoc && zonesToDraw().length) { // finish the drawings first
     startQueue();
-    while (queueRun) { const all = job.zones.filter(z => z.page && !z.net), left = all.filter(z => !(z.key in images)).length; busy(T("preparing", all.length - left, all.length), (all.length - left) / all.length); await new Promise(r => setTimeout(r, 300)); }
+    while (queueRun && zonesToDraw().length) { const all = job.zones.filter(z => z.page && !z.net), left = all.filter(z => !images[z.key]).length; busy(T("preparing", all.length - left, all.length), (all.length - left) / all.length); await new Promise(r => setTimeout(r, 300)); }
     busy(null);
   }
   const miss = job.zones.filter(z => z.page && !z.net && !images[z.key]).length;
-  if (miss && await sheet(T("mPdf"), `<p>${esc(T("missingDraw", miss))}</p>`, [["go", esc(T("exportAnyway")), "pri"], ["cancel", esc(T("cancel"))]]) !== "go") return;
+  if (miss && await sheet(T("gExport"), `<p>${esc(T("missingDraw", miss))}</p>`, [["go", esc(T("exportAnyway")), "pri"], ["cancel", esc(T("cancel"))]]) !== "go") return;
   busy(T("exporting"), 0);
   try {
     const blob = await SJ.exportPdf(job, images, { by: by(), onProgress: (t, fr) => busy(T("exporting"), fr) });
@@ -834,7 +934,7 @@ async function exportPdf() {
 function ready(blob, name, type) {
   closeSheet("cancel");
   const bg = document.createElement("div"); bg.id = "sheetBg";
-  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h3>${esc(T("fileReady"))}</h3><p style="word-break:break-word"><b>${esc(name)}</b><br><span class="small">${(blob.size / 1e6).toFixed(1)} MB</span></p><p class="small">${esc(T("shareHow"))}</p><div class="row"><button type="button" class="btn pri" data-v="share">${esc(T("share"))}</button><button type="button" class="btn" data-v="save">${esc(T("saveFile"))}</button><button type="button" class="btn" data-v="close">${esc(T("close"))}</button></div></div>`;
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h3>${esc(T("fileReady"))}</h3><p class="sub" style="word-break:break-word">${esc(name)} · ${(blob.size / 1e6).toFixed(1)} MB</p><div class="row"><button type="button" class="btn pri" data-v="share">${ICO.share}${esc(T("share"))}</button><button type="button" class="btn" data-v="save">${esc(T("saveFile"))}</button><button type="button" class="btn" data-v="close">${esc(T("close"))}</button></div></div>`;
   document.body.appendChild(bg); sheetOpen = { el: bg, done: () => {} };
   const file = new File([blob], name, { type }), canShare = !!(navigator.canShare && navigator.share && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
   if (!canShare) bg.querySelector('[data-v="share"]').hidden = true;
@@ -851,19 +951,44 @@ function download(blob, name) { const a = document.createElement("a"), u = URL.c
 
 /* ---------- start ---------- */
 applyLang();
+history.replaceState({ scr: "jobs" }, "");
 (async () => {
   const last = localStorage.getItem("tasky-scan-last");
-  if (last) { try { const j = await SJ.Saved.getJob(last); if (j) { await loadSaved(last); } } catch (e) {} }
+  if (last) { try { const j = await SJ.Saved.getJob(last); if (j) { await loadSaved(last); if (job) go("ports"); } } catch (e) {} }
   drawRecent();
   if (!by() && !job) setTimeout(() => { if (!by() && !sheetOpen) askName(); }, 300);
 })();
+// Updates: a new version is downloaded in the background and waits; the green "Update Tasky Scan" button on the Jobs screen
+// shows when it is ready and switches to it (the job is saved first). "check for updates" asks the site now.
+let swReg = null, updAsked = false;
+function showUpd() { $("#updBar").hidden = !(swReg && swReg.waiting && navigator.serviceWorker.controller); }
+function watchReg(reg) {
+  swReg = reg; showUpd();
+  reg.addEventListener("updatefound", () => { const w = reg.installing; if (w) w.addEventListener("statechange", () => { if (w.state === "installed") showUpd(); }); });
+}
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   const had = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => { $("#swState").textContent = T("offlineReady"); }).catch(() => {});
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had) toast(T("updated"), "good"); });
-}
+  navigator.serviceWorker.register("sw.js").then(watchReg).catch(() => {});
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (updAsked) { location.reload(); return; } // the user pressed Update
+    if (had) toast(T("updated"), "good");
+  });
+  $("#updBar").addEventListener("click", () => {
+    if (!swReg || !swReg.waiting) { showUpd(); return; }
+    flushSave(); updAsked = true; busy(T("updReady") + "…"); swReg.waiting.postMessage("skip");
+    setTimeout(() => location.reload(), 4000); // (in case the switch is never reported)
+  });
+  $("#chkUpd").addEventListener("click", async () => {
+    if (!swReg) { toast(T("updOffline"), "bad"); return; }
+    if (swReg.waiting) { showUpd(); return; }
+    try { await swReg.update(); } catch (e) { toast(T("updOffline"), "bad"); return; }
+    // the new version (if any) is now downloading: the button appears when it's ready
+    const w = swReg.installing; if (!w) { toast(T("upToDate"), "good"); return; }
+    w.addEventListener("statechange", () => { if (w.state === "installed") showUpd(); });
+  });
+} else { $("#chkUpd").hidden = true; }
 // test hook
-window.taskyScan = { get job() { return job; }, get images() { return images; }, get cur() { return { zone: curZone, dev: curDev }; }, onScanText, openFiles, select, exportPdf, setLang, onCamText, closeSheet, get pdfDoc() { return pdfDoc; }, get queue() { return queueRun; } };
+window.taskyScan = { get job() { return job; }, get images() { return images; }, get cur() { return { zone: curZone, dev: curDev }; }, onScanText, openFiles, select, exportPdf, shareJson, setLang, onCamText, closeSheet, go, loadSaved, jobMenu, tapDevice, devMenu, get pdfDoc() { return pdfDoc; }, get queue() { return queueRun; }, get fails() { return fails; } };
 </script>
 </body>
 </html>

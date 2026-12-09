@@ -75,27 +75,24 @@ If the camera was refused by mistake:
    - a scan `.json`.
 
    Big diagrams can take a minute. Only the riser one-lines are drawn, one at a time, with a progress line.
-3. **Ports:** the tree is Eclypse > bridge > port, with what is done on each.
-   **Drawing:** the port's one-line. Pinch to zoom, drag to move. The device to scan next blinks yellow.
-   Tap a device to pick it.
-4. **Scan:** opens the camera. Hold the sticker's barcode or QR code in the box.
-   - It beeps (and buzzes on Android), stamps the ID on the device, and moves to the next device.
-   - A double beep means the port is finished.
-   - If that ID is already on another device, it asks before moving it.
-5. **Photo:** uses the phone's camera app instead, for when the live camera won't focus.
-6. **Type ID:** type the ID by hand for a sticker that won't scan.
-7. **Skip:** skips a device. Write why (no access, above a hard ceiling…). Only skips with a note count as done.
-8. **Extra:** a device that is on the port but not on the drawing.
-9. **Undo**, **More** (clear a scan, keep one ID of a conflict, take back a skip), **Previous / Next**.
-10. The top bar always shows the % done and what is left: sensors, switches, relays / packs, other.
-    A red bar means a **conflict**: two different IDs on one device, usually from merging two people's files.
-    Both IDs are kept and shown. Tap the bar to find them. It never stops you working.
-11. **Menu:**
-    - **Share the scan PDF:** the drawings with every ID stamped on, plus a table. Send it by text, email or AirDrop,
-      or save it to Files.
-    - **Share the sticker data (.json):** for the Checklist, SensorView Plus and the Diagnostic Reader.
-    - **Merge a file from someone else:** adds another person's scans to yours.
-    - **Open the wiring diagram again:** brings back drawings missing on this phone.
+3. **Jobs:** tap a job to open it. The gear next to a job: **Export scan PDF**, **Share sticker data**,
+   **Import and merge** (another person's file), **Delete job**. Top right: the light bulb (dark mode) and EN / ES.
+   When a new version of Tasky Scan is ready, a green **Update Tasky Scan** button shows here.
+4. **Ports:** the % done and what is left (sensors, switches, relays / packs), then Eclypse > bridge > port. Tap a port.
+5. **Drawing:** the port's one-line, full screen. Pinch to zoom, drag to move; the device to scan is yellow.
+   Tap a device to pick it. ‹ › at the top go to the previous / next port; the back arrow goes to Ports.
+   - **Scan** (green): the camera opens on the top half, the drawing stays below. Hold the barcode or QR code in the
+     box: it beeps, stamps the ID (with your name, date and time) and moves to the next device. A double beep means
+     the port is done. If that ID is already on another device, it asks before moving it.
+   - **Light:** the flashlight (only on phones that allow it).
+   - **More:** Type ID, Photo from storage, Skip (write why: only skips with a note count as done), Extra device
+     (on the port but not on the drawing), Undo last.
+   - Tap a device that is already scanned: Re-scan, Clear, take back a skip, or pick one ID of a conflict.
+6. A red notice means a **conflict**: two different IDs on one device, usually from merging two people's files.
+   Both IDs are kept and shown. It never stops you working.
+7. The phone keeps the wiring diagram with the job, so drawings finish on their own even after the phone closes the
+   app. A job made by the first version of Tasky Scan may miss some drawings: open the same wiring diagram once from
+   Jobs and choose **Continue that job** (your scans are kept).
 
 Merging is safe to repeat. Merging the same file twice changes nothing. Merging A into B gives the same result as B
 into A.

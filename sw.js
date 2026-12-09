@@ -1,16 +1,24 @@
 /* Tasky Scan service worker: keeps every file of the app on the phone so it works with no signal.
    Cache first, nothing is ever fetched from anywhere but this site. app/assemble.py rewrites VERSION when any file changes,
    so a phone picks up a new version the next time it opens the app with a connection. */
-const VERSION = "0b0d913c69b0";
+const VERSION = "85fc996d77a9";
 const CACHE = "tasky-scan-" + VERSION;
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "scanjob.js", "riser.js",
   "lib/pdf.min.js", "lib/pdf.worker.min.js", "lib/jspdf.min.js", "lib/zxing.min.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"
 ];
+// A new version waits until the user presses "Update" on the Jobs screen (it posts "skip"), so nothing changes in the middle of
+// a scan. The first time, the app running may be an older one with no Update button: then it takes over at once (as before).
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE); await c.addAll(FILES.map(f => new Request(f, { cache: "reload" })));
+    let hasButton = false;
+    for (const k of await caches.keys()) { if (k === CACHE || !k.startsWith("tasky-scan-")) continue; const r = await (await caches.open(k)).match("index.html"); if (r && (await r.text()).includes('id="updBar"')) hasButton = true; }
+    if (!hasButton) await self.skipWaiting();
+  })());
 });
+self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("tasky-scan-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
