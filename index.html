@@ -461,7 +461,7 @@ function drawFoot() { $("#whoTxt").textContent = by() || T("noName"); }
 $("#nameBtn").addEventListener("click", () => askName());
 // support: shows the address (the same one as Tasky lite's Options page); Email opens the phone's mail app
 const SUPPORT = "TaskyLite@proton.me";
-const APP_VER = "1.17.14"; // app/assemble.py writes the Tasky lite version this copy was made with (shown on the scan PDF cover)
+const APP_VER = "1.17.15"; // app/assemble.py writes the Tasky lite version this copy was made with (shown on the scan PDF cover)
 // what the support email starts with: the version running (asked of the service worker) and the phone
 function swVersion() {
   const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (!c) return Promise.resolve("");
