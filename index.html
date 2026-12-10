@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="Tasky Scan">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/tasky-180.png">
+<link rel="icon" type="image/png" href="icons/tasky-32.png">
 <title>Tasky Scan</title>
 <!-- Tasky Scan: the phone / iPad companion of the Tasky lite "Barcode scanner" tool. Same core (scanjob.js), same files.
      No logins, no network calls, no CDN: every file is in this folder and the service worker keeps them on the phone.
@@ -192,7 +192,7 @@ body.dark .sheet .acts .btn svg{color:#7fa8ff}
 <!-- ======== jobs ======== -->
 <div id="jobs" class="screen">
   <div class="bar">
-    <h1><img src="icons/icon-192.png" alt="">Tasky Scan</h1>
+    <h1><img src="icons/tasky-192.png" alt="">Tasky Scan</h1>
     <button id="themeBtn" type="button" class="ib" aria-label="Dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.1 1.4 1.1 2.4h5.4c0-1 .4-1.8 1.1-2.4A6 6 0 0 0 12 3z"/></svg></button>
     <button id="langBtn" type="button" class="ib" aria-label="Language / Idioma"><span class="langb" id="langTxt">EN</span></button>
   </div>
@@ -461,6 +461,7 @@ function drawFoot() { $("#whoTxt").textContent = by() || T("noName"); }
 $("#nameBtn").addEventListener("click", () => askName());
 // support: shows the address (the same one as Tasky lite's Options page); Email opens the phone's mail app
 const SUPPORT = "TaskyLite@proton.me";
+const APP_VER = "1.17.13"; // app/assemble.py writes the Tasky lite version this copy was made with (shown on the scan PDF cover)
 // what the support email starts with: the version running (asked of the service worker) and the phone
 function swVersion() {
   const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (!c) return Promise.resolve("");
@@ -481,7 +482,7 @@ $("#supBtn").addEventListener("click", async () => {
   const info = await Promise.all([swVersion(), phoneInfo()]); // ready before the sheet, so Email opens straight from the tap
   const v = await sheet(T("supTitle"), `<p style="text-align:center;font:600 17px/1.4 ui-monospace, Menlo, Consolas, monospace;word-break:break-all;user-select:all;-webkit-user-select:all">${esc(SUPPORT)}</p>`, [["copy", esc(T("copy"))], ["mail", esc(T("email")), "pri"], ["cancel", esc(T("close"))]]);
   if (v === "copy") { try { await navigator.clipboard.writeText(SUPPORT); toast(T("copied"), "good"); } catch (e) { toast(SUPPORT, ""); } }
-  else if (v === "mail") location.href = "mailto:" + SUPPORT + "?subject=" + encodeURIComponent("Tasky Scan") + "&body=" + encodeURIComponent("Tasky Scan version: " + (info[0] || "unknown") + "\nPhone: " + info[1] + "\n\n");
+  else if (v === "mail") location.href = "mailto:" + SUPPORT + "?subject=" + encodeURIComponent("Tasky Scan") + "&body=" + encodeURIComponent("Tasky Scan version: " + APP_VER + (info[0] ? " (" + info[0] + ")" : "") +"\nPhone: " + info[1] + "\n\n");
 });
 $("#openBtn").addEventListener("click", () => { if (!by()) { askName().then(() => $("#fOpen").click()); return; } $("#fOpen").click(); });
 $("#fOpen").addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) openFiles(f, "start"); });
@@ -545,7 +546,7 @@ async function loadSaved(id, quiet) {
 let attaching = null;
 function attachPdf() {
   if (!job || pdfDoc) return Promise.resolve();
-  if (!job.zones.some(z => z.page && !z.net && !images[z.key])) return Promise.resolve();
+  if (!job.zones.some(z => z.page && !z.net && !images[z.key]) && !SJ.pagesToDraw(job, images).length) return Promise.resolve();
   if (attaching && attaching.job === job) return attaching.p;
   const j0 = job, p = (async () => {
     let bytes = null; try { bytes = await SJ.Saved.getPdf(j0.id); } catch (e) {}
@@ -624,8 +625,8 @@ function setJob(j, imgs, quiet) {
   if (camOn()) closeCam();
   job = SJ.upgrade(j); images = {}; undoStack = []; fails.clear();
   // a drawing saved without its place on the job (the app was closed right after it was made) is made again
-  const zk = new Map(job.zones.map(z => [z.key, z]));
-  Object.keys(imgs || {}).forEach(k => { const z = zk.get(k); if (imgs[k] && z && z.img) images[k] = imgs[k]; });
+  const use = SJ.imageKeys(job); // the one-line crops and the whole-page pictures this job knows where to put
+  Object.keys(imgs || {}).forEach(k => { if (imgs[k] && use.has(k)) images[k] = imgs[k]; });
   try { if (pdfDoc) pdfDoc.destroy(); } catch (e) {} pdfDoc = null; queueRun = null;
   if (Object.keys(images).length) saveImages();
   // start on the first drawn one-line still to do (the Eclypse / bridge stickers are at the panel, usually scanned last)
@@ -648,6 +649,9 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
    A drawing that fails is tried again later in the queue (3 tries), never marked done. */
 const MAX_TRIES = 3;
 function zonesToDraw() { return job ? job.zones.filter(z => z.page && !z.net && !images[z.key] && (fails.get(z.key) || 0) < MAX_TRIES) : []; }
+// whole riser pages for the scan PDF (network riser, cables, notes), made after every one-line is ready
+function pagesLeft() { return job ? SJ.pagesToDraw(job, images).filter(p => (fails.get("PG:" + p) || 0) < MAX_TRIES) : []; }
+function drawCounts() { const all = job.zones.filter(z => z.page && !z.net), pl = SJ.pageList(job), left = all.filter(z => !images[z.key]).length + SJ.pagesToDraw(job, images).length; return { done: all.length + pl.length - left, total: all.length + pl.length }; }
 function startQueue() {
   if (queueRun || !pdfDoc || !job) return;
   const myJob = job, myDoc = pdfDoc;
@@ -655,10 +659,30 @@ function startQueue() {
     let pg = null, n = 0;
     const all = () => myJob.zones.filter(z => z.page && !z.net);
     while (job === myJob && pdfDoc === myDoc) {
-      const todo = zonesToDraw(); if (!todo.length) break;
+      const todo = zonesToDraw();
+      if (!todo.length) { // then the whole pages, one at a time
+        const pl = pagesLeft(); if (!pl.length) break;
+        const p = pl[0], c0 = drawCounts(); drawBg(c0.done, c0.total);
+        try {
+          if (!pg || pg.n !== p) { if (pg) try { pg.p.cleanup(); } catch (e) {} pg = null; pg = { n: p, p: await myDoc.getPage(p) }; }
+          const keys = await SJ.renderPage(myJob, p, myDoc, images, { page: pg.p });
+          if (job !== myJob) break;
+          fails.delete("PG:" + p); saveImages(keys); save();
+        } catch (e) {
+          console.error("page drawing failed", p, e); if (job !== myJob) break;
+          fails.set("PG:" + p, (fails.get("PG:" + p) || 0) + 1);
+          if (pg) try { pg.p.cleanup(); } catch (e2) {} pg = null;
+          try { await myDoc.cleanup(); } catch (e3) {}
+          await new Promise(r => setTimeout(r, 500));
+        }
+        if (pg) try { pg.p.cleanup(); } catch (e) {} pg = null;
+        try { await myDoc.cleanup(); } catch (e) {} // a whole page is big: free pdf.js caches after each one
+        await new Promise(r => setTimeout(r, PHONE ? 120 : 5));
+        continue;
+      }
       const fresh = todo.filter(x => !fails.get(x.key)), pool = fresh.length ? fresh : todo; // failed ones go to the back
       const z = todo.find(x => x.key === curZone) || (pg && pool.find(x => x.page === pg.n)) || pool[0];
-      drawBg(all().length - all().filter(x => !images[x.key]).length, all().length);
+      { const c0 = drawCounts(); drawBg(c0.done, c0.total); }
       try {
         if (!pg || pg.n !== z.page) { if (pg) try { pg.p.cleanup(); } catch (e) {} pg = null; pg = { n: z.page, p: await myDoc.getPage(z.page) }; }
         const blob = await SJ.renderZone(myJob, z, myDoc, { page: pg.p, maxPx: PHONE ? 2.0e6 : 3e6 });
@@ -680,7 +704,10 @@ function startQueue() {
     if (pg) try { pg.p.cleanup(); } catch (e) {}
     if (job === myJob) { drawBg(); save(); drawZone(true); }
   })();
-  queueRun.finally(() => { if (job !== myJob || pdfDoc !== myDoc) return; queueRun = null; });
+  // done, or stopped because the job changed (a merge makes a new job object) or the PDF was reopened: let the next run start,
+  // and carry straight on with the new job (before this, drawings stopped after a merge until the app was opened again)
+  const run = queueRun;
+  run.finally(() => { if (queueRun === run) queueRun = null; if (job && pdfDoc && (job !== myJob || pdfDoc !== myDoc)) startQueue(); });
 }
 function drawBg(done, tot) { const b = $("#bgLine"); if (done == null || done >= tot) { b.hidden = true; b.textContent = ""; return; } b.hidden = false; b.textContent = T("preparing", done, tot); }
 
@@ -707,13 +734,26 @@ function drawTree() {
         const nm = z.net ? (z.net === "ecy" ? T("ecySticker") : T("bridgeSticker")) : z.bridge ? `${SJ.t("port")} ${z.port}${z.room ? " · " + z.room : ""}` : (z.room || z.floor || "Room");
         return `<button type="button" class="tz${z.key === curZone ? " on" : ""}${done ? " done" : ""}" data-z="${esc(z.key)}"><span class="nm">${esc(nm)}${bad ? '<i class="dot"></i>' : ""}</span><span class="c">${s.done}/${s.total}${done ? ICO.check : ""}</span></button>`; }).join("");
       if (!b.name) { bh.push(rows); continue; }
-      const bOpen = !(bs.total && bs.done === bs.total) || b.zones.some(z => z.key === curZone);
-      bh.push(`<details class="tb"${bOpen ? " open" : ""}><summary>${esc(b.name)}<span class="n${bs.total && bs.done === bs.total ? " ok" : ""}">${bs.done}/${bs.total}</span></summary>${rows}</details>`);
+      const bid = "B:" + e.key + ":" + b.key, bf = foldOf(bid);
+      const bOpen = bf != null ? bf : !(bs.total && bs.done === bs.total) || b.zones.some(z => z.key === curZone);
+      bh.push(`<details class="tb" data-f="${esc(bid)}" data-o="${bOpen ? 1 : 0}"${bOpen ? " open" : ""}><summary>${esc(b.name)}<span class="n${bs.total && bs.done === bs.total ? " ok" : ""}">${bs.done}/${bs.total}</span></summary>${rows}</details>`);
     }
-    if (bh.length) html.push(`<details class="te" open><summary>${esc(e.name)}<span class="n">${es.done}/${es.total}</span></summary>${bh.join("")}</details>`);
+    const eid = "E:" + e.key, ef = foldOf(eid), eOpen = ef != null ? ef : true;
+    if (bh.length) html.push(`<details class="te" data-f="${esc(eid)}" data-o="${eOpen ? 1 : 0}"${eOpen ? " open" : ""}><summary>${esc(e.name)}<span class="n">${es.done}/${es.total}</span></summary>${bh.join("")}</details>`);
   }
   const tr = $("#tree"), top = tr.scrollTop; tr.innerHTML = html.join(""); tr.scrollTop = top;
 }
+// folded / unfolded Eclypses and bridges, kept per job on this phone (only what the user tapped; the rest follow the defaults)
+const FOLD_KEY = "tasky-scan-fold";
+function foldAll() { try { return JSON.parse(localStorage.getItem(FOLD_KEY) || "{}") || {}; } catch (e) { return {}; } }
+function foldOf(id) { const f = job && foldAll()[job.id]; return f && Object.prototype.hasOwnProperty.call(f, id) ? !!f[id] : null; }
+function foldSet(id, open) {
+  if (!job) return; const all = foldAll(), f = all[job.id] || {}; delete all[job.id]; f[id] = open; all[job.id] = f; // most recent job last
+  const ids = Object.keys(all); ids.slice(0, Math.max(0, ids.length - 40)).forEach(k => delete all[k]);
+  try { localStorage.setItem(FOLD_KEY, JSON.stringify(all)); } catch (e) {}
+}
+// a tap on a bridge / Eclypse line (the tree is redrawn often: data-o is how it was drawn, so only a real change is kept)
+$("#tree").addEventListener("toggle", e => { const d = e.target; if (!d.dataset || !d.dataset.f) return; const was = d.dataset.o === "1"; if (d.open === was) return; d.dataset.o = d.open ? "1" : "0"; foldSet(d.dataset.f, d.open); }, true);
 $("#tree").addEventListener("click", e => { const b = e.target.closest(".tz"); if (!b) return; const z = SJ.index(job).zone.get(b.dataset.z); const d = SJ.liveDevs(z).find(x => !SJ.isDone(x)) || SJ.liveDevs(z)[0]; curZone = z.key; curDev = d && d.key; drawTree(); go("draw"); drawZone(false); });
 function select(zk, dk, keepView) { curZone = zk; curDev = dk || null; if (document.body.dataset.scr === "ports" || WIDE()) drawTree(); drawZone(!!keepView); if (camOn()) drawCam(); }
 // the drawing follows the device to scan after a scan / skip moves on
@@ -967,16 +1007,18 @@ function shareJson() { const v = SJ.stickerJson(job); ready(new Blob([JSON.strin
 async function exportPdf() {
   try { await lib("lib/jspdf.min.js"); } catch (e) { toast(String(e.message || e), "bad"); return; }
   if (!pdfDoc) await attachPdf();
-  if (pdfDoc && zonesToDraw().length) { // finish the drawings first
+  if (pdfDoc && (zonesToDraw().length || pagesLeft().length)) { // finish the drawings first (the one-lines, then the whole pages)
     startQueue();
-    while (queueRun && zonesToDraw().length) { const all = job.zones.filter(z => z.page && !z.net), left = all.filter(z => !images[z.key]).length; busy(T("preparing", all.length - left, all.length), (all.length - left) / all.length); await new Promise(r => setTimeout(r, 300)); }
+    while (queueRun && (zonesToDraw().length || pagesLeft().length)) { const c0 = drawCounts(); busy(T("preparing", c0.done, c0.total), c0.done / Math.max(1, c0.total)); await new Promise(r => setTimeout(r, 300)); }
     busy(null);
   }
   const miss = job.zones.filter(z => z.page && !z.net && !images[z.key]).length;
   if (miss && await sheet(T("gExport"), `<p>${esc(T("missingDraw", miss))}</p>`, [["go", esc(T("exportAnyway")), "pri"], ["cancel", esc(T("cancel"))]]) !== "go") return;
   busy(T("exporting"), 0);
   try {
-    const blob = await SJ.exportPdf(job, images, { by: by(), onProgress: (t, fr) => busy(T("exporting"), fr) });
+    try { await lib("lib/zxing.min.js"); } catch (e) {} // QR codes on the cover page
+    const sv = await swVersion();
+    const blob = await SJ.exportPdf(job, images, { by: by(), app: "Tasky Scan", version: APP_VER + (sv ? " (" + sv.slice(0, 7) + ")" : ""), onProgress: (t, fr) => busy(T("exporting"), fr) });
     busy(null);
     ready(blob, `${safeName(job.job)} - Tasky Scan${by() ? " - " + safeName(by()) : ""} ${stamp()}.pdf`, "application/pdf");
   } catch (e) { busy(null); console.error(e); toast(String(e.message || e), "bad"); }

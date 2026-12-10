@@ -20,7 +20,8 @@
    - zone.img = the clean crop of the riser page around that one-line (grayscale JPEG, viewport units, rect = [x0,y0,x1,y1] on page).
 
    FILES
-   - Scan PDF: the riser pages (zone crops placed where they are on the sheet) with the scans stamped on as vector boxes, a summary
+   - Scan PDF: a cover page (progress, who, when, which app, QR codes), then the riser pages (the whole page as JPEG tiles,
+     source.pages[n].img, with the sharper zone crops placed over it) with the scans stamped on as vector boxes, a summary
      and a device table at the back, and the whole job JSON embedded in the PDF's XMP metadata between TASKYSCAN1: and
      :TASKYSCAN1END (base64 UTF-8). The clean JPEG crops are found again by their CRC-32, so re-opening a scan PDF gives the clean
      drawings back without doubled stamps. Any Tasky tool can find the job by a plain byte search (no PDF library needed).
@@ -366,6 +367,8 @@
       .sort(function (p, q) { return p.at < q.at ? -1 : p.at > q.at ? 1 : 0; });
     if (out.log.length > 6000) out.log.splice(0, out.log.length - 6000);
     if (!out.source || !out.source.pages || !out.source.pages.length) out.source = clone(b.source);
+    else if (b.source && b.source.pages) out.source.pages.forEach(function (pg, i) { var pb = b.source.pages[i]; // whole-page pictures (see renderPage)
+      if (!pg.img && pb && pb.img && Math.abs(pb.w - pg.w) < 1 && Math.abs(pb.h - pg.h) < 1) pg.img = clone(pb.img); });
     out.updatedAt = [a.updatedAt, b.updatedAt].sort().pop();
     zoneSort(out);
     var after = stats(out);
@@ -475,6 +478,7 @@
       job = upgrade(job);
       var jp = jpegsFromPdf(u8), images = {};
       job.zones.forEach(function (z) { if (z.img && jp[z.img.crc]) images[z.key] = new Blob([jp[z.img.crc]], { type: "image/jpeg" }); });
+      pageList(job).forEach(function (p) { var pi = pageInfo(job, p); if (pi) pi.tiles.forEach(function (t, i) { if (!t.blank && jp[t.crc]) images[tileKey(p, i)] = new Blob([jp[t.crc]], { type: "image/jpeg" }); }); });
       return { kind: "job", job: job, images: images, name: name, bytes: u8 };
     }
     return { kind: "error", message: "Open a wiring diagram PDF, a Tasky scan PDF, or a Tasky scan .json." };
@@ -486,7 +490,12 @@
     var pg = job.source.pages[(z.page || 1) - 1] || { w: 3456, h: 2592 };
     if (!z.box) return [0, 0, pg.w, pg.h];
     var f = fsOf(job, z.page), b = z.box;
-    return [Math.max(0, b[0] - 2 * f), Math.max(0, b[1] - 6 * f), Math.min(pg.w, b[2] + 2 * f), Math.min(pg.h, b[3] + 1.5 * f)].map(function (v) { return Math.round(v * 10) / 10; });
+    // the cable that loops over the devices (CAT5e between them) sits up to ~11 text heights above the one-line: take it in,
+    // but stop short of another one-line drawn above this one
+    var top = b[1] - 13 * f;
+    job.zones.forEach(function (o) { if (o === z || o.net || o.page !== z.page || !o.box) return; var ob = o.box;
+      if (ob[3] <= b[1] && ob[3] > top && ob[0] < b[2] && ob[2] > b[0]) top = Math.min(b[1] - 6 * f, ob[3] + 0.5 * f); });
+    return [Math.max(0, b[0] - 3 * f), Math.max(0, top), Math.min(pg.w, b[2] + 3 * f), Math.min(pg.h, b[3] + 1.5 * f)].map(function (v) { return Math.round(v * 10) / 10; });
   }
   async function renderZone(job, z, doc, opt) {
     opt = opt || {};
@@ -516,8 +525,54 @@
       images[z.key] = await renderZone(job, z, doc, Object.assign({ page: pages[z.page] }, opt || {}));
       await sleep0();
     }
-    if (onProgress) try { onProgress(todo.length, todo.length); } catch (e) {}
+    var pt = pagesToDraw(job, images);
+    for (var k = 0; k < pt.length; k++) {
+      if (onProgress) try { onProgress(todo.length + k, todo.length + pt.length); } catch (e) {}
+      await renderPage(job, pt[k], doc, images, opt && opt.pageOpt);
+    }
+    if (onProgress) try { onProgress(todo.length + pt.length, todo.length + pt.length); } catch (e) {}
     return images;
+  }
+
+  /* ---------- whole riser pages, behind the one-line crops in the scan PDF ----------
+     The crops only hold each one-line; the page itself also has the network riser (Eclypse, hubs, bridges and their ports), the
+     cables between devices, notes and the title block. Each page is kept whole as JPEG tiles (images["PG:<page>:<n>"], their place
+     in job.source.pages[page-1].img = {s, tiles:[{rect, w, h, crc, len} | {rect, blank:true}]}) so the PDF shows the drawing uncut.
+     Tiles are at most 2048 px a side (phones limit canvas size). Re-opening a scan PDF finds them again by CRC-32, like the crops. */
+  var PAGE_TILE = 2048;
+  function pageList(job) { var ps = []; job.zones.forEach(function (z) { if (z.page && !z.net && ps.indexOf(z.page) < 0) ps.push(z.page); }); return ps.sort(function (a, b) { return a - b; }); }
+  function pageInfo(job, p) { var pg = job.source && job.source.pages && job.source.pages[p - 1]; return pg && pg.img && pg.img.tiles ? pg.img : null; }
+  function tileKey(p, i) { return "PG:" + p + ":" + i; }
+  function pageReady(job, images, p) { var pi = pageInfo(job, p); return !!pi && pi.tiles.every(function (t, i) { return t.blank || !!images[tileKey(p, i)]; }); }
+  function pagesToDraw(job, images) { return pageList(job).filter(function (p) { return !pageReady(job, images, p); }); }
+  // the image keys this job uses: its one-line crops and its page tiles (an app drops pictures it no longer needs)
+  function imageKeys(job) {
+    var s = new Set(); job.zones.forEach(function (z) { if (z.img) s.add(z.key); });
+    pageList(job).forEach(function (p) { var pi = pageInfo(job, p); if (pi) pi.tiles.forEach(function (t, i) { if (!t.blank) s.add(tileKey(p, i)); }); });
+    return s;
+  }
+  async function renderPage(job, p, doc, images, opt) {
+    opt = opt || {}; var pg = job.source && job.source.pages && job.source.pages[p - 1]; if (!pg || !doc) return [];
+    var page = opt.page || await doc.getPage(p), W = pg.w, H = pg.h;
+    var s = Math.min(opt.scale || 1.5, Math.sqrt((opt.maxPx || 2.4e7) / (W * H))); s = Math.round(s * 1000) / 1000;
+    var T = opt.tile || PAGE_TILE, PW = Math.ceil(W * s), PH = Math.ceil(H * s), tiles = [], blobs = {}, i = 0;
+    for (var ty = 0; ty < PH; ty += T) for (var tx = 0; tx < PW; tx += T, i++) {
+      var w = Math.min(T, PW - tx), h = Math.min(T, PH - ty), rect = [tx / s, ty / s, (tx + w) / s, (ty + h) / s].map(function (v) { return Math.round(v * 100) / 100; });
+      var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      var cx = cv.getContext("2d", { willReadFrequently: true }); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h);
+      await page.render({ canvasContext: cx, viewport: page.getViewport({ scale: s, offsetX: -tx, offsetY: -ty }) }).promise;
+      var id = cx.getImageData(0, 0, w, h), px = id.data, ink = 0;
+      for (var q = 0; q < px.length; q += 4) { var l = (px[q] * 77 + px[q + 1] * 150 + px[q + 2] * 29) >> 8; l = l > 235 ? 255 : l; if (l < 255) ink++; px[q] = px[q + 1] = px[q + 2] = l; }
+      if (!ink) { tiles.push({ rect: rect, blank: true }); cv.width = cv.height = 1; await sleep0(); continue; }
+      cx.putImageData(id, 0, 0);
+      var blob = await new Promise(function (res) { cv.toBlob(res, "image/jpeg", opt.quality || 0.62); });
+      cv.width = cv.height = 1;
+      var u8 = new Uint8Array(await blob.arrayBuffer());
+      tiles.push({ rect: rect, w: w, h: h, crc: crc32(u8), len: u8.length }); blobs[tileKey(p, i)] = blob;
+      await sleep0();
+    }
+    pg.img = { s: s, tiles: tiles }; Object.keys(blobs).forEach(function (k) { images[k] = blobs[k]; });
+    return Object.keys(blobs);
   }
 
   /* ---------- the stamps: one layout for the screen and the PDF ---------- */
@@ -579,12 +634,14 @@
   var layCache = new WeakMap();
   // Where the drawing has ink (text, lines, symbols) on one page, from the drawing images: a grid of cells, c page units each,
   // with a summed-area table so "how many inked cells under this box" is quick. null when there are no images.
-  async function inkMap(zs, images, pg, f) {
+  async function inkMap(zs, images, pg, f, tiles) {
     var c = Math.max(0.35 * f, 1), nx = Math.ceil(pg.w / c), ny = Math.ceil(pg.h / c); if (nx * ny > 3e7) return null;
     var cell = new Uint8Array(nx * ny), any = false;
-    for (var i = 0; i < zs.length; i++) {
-      var z = zs[i], im = images[z.key];
-      if ((!im || !z.img) && z.box) { // no picture: exportPdf draws a grey frame with a "(drawing not available …)" line at its top
+    // with the whole page in tiles, they are the drawing (the crops are the same lines again)
+    var src = tiles && tiles.length ? tiles.map(function (t) { return { im: t.im, img: { rect: t.rect }, whole: true }; }) : zs.map(function (z) { return { im: images[z.key], img: z.img, box: z.box }; });
+    for (var i = 0; i < src.length; i++) {
+      var z = src[i], im = z.im;
+      if ((!im || !z.img) && z.box && !z.whole) { // no picture: exportPdf draws a grey frame with a "(drawing not available …)" line at its top
         var mark = function (b) { for (var yb = Math.max(0, Math.floor(b[1] / c)); yb < Math.min(ny, Math.ceil(b[3] / c)); yb++) for (var xb = Math.max(0, Math.floor(b[0] / c)); xb < Math.min(nx, Math.ceil(b[2] / c)); xb++) cell[yb * nx + xb] = 1; any = true; };
         var B = z.box; mark([B[0], B[1], B[2], B[1] + 3.5 * f]); mark([B[0], B[1], B[0] + 1, B[3]]); mark([B[2] - 1, B[1], B[2], B[3]]); mark([B[0], B[3] - 1, B[2], B[3]]);
         continue;
@@ -720,24 +777,32 @@
     var pages = []; job.zones.forEach(function (z) { if (z.page && !z.net && pages.indexOf(z.page) < 0) pages.push(z.page); }); pages.sort(function (a, b) { return a - b; });
     var doc = null, first = true;
     var newPage = function (w, h) { var o = w > h ? "l" : "p"; if (first) { doc = new J({ unit: "pt", format: [w, h], orientation: o, compress: true }); first = false; } else doc.addPage([w, h], o); };
+    say("Cover page", 0);
+    coverPage(job, ix, st, { newPage: newPage, get doc() { return doc; } }, stamp, by, opt);
     for (var pi = 0; pi < pages.length; pi++) {
       var p = pages[pi], pg = job.source.pages[p - 1] || { w: 3456, h: 2592 }, f = fsOf(job, p);
       say("Drawing riser page " + (pi + 1) + " of " + pages.length, pi / (pages.length + 2));
       newPage(pg.w, pg.h);
       var zs = job.zones.filter(function (z) { return z.page === p && !z.net; });
+      // the whole page first (network riser, cables, notes), then the sharper one-line crops over it
+      var pinf = pageInfo(job, p), tl = [];
+      if (pinf) pinf.tiles.forEach(function (t, i) { var im0 = images[tileKey(p, i)]; if (!t.blank && im0) tl.push({ im: im0, rect: t.rect, crc: t.crc }); });
+      for (var ti = 0; ti < tl.length; ti++) { var tu = new Uint8Array(await tl[ti].im.arrayBuffer()), tr = tl[ti].rect; doc.addImage(tu, "JPEG", tr[0], tr[1], tr[2] - tr[0], tr[3] - tr[1], "p" + tl[ti].crc, "NONE"); }
       for (var zi = 0; zi < zs.length; zi++) {
         var z = zs[zi], im = images[z.key];
         if (im && z.img) { var u8 = new Uint8Array(await im.arrayBuffer()), r = z.img.rect; doc.addImage(u8, "JPEG", r[0], r[1], r[2] - r[0], r[3] - r[1], "z" + z.img.crc, "NONE"); }
-        else if (z.box) { doc.setDrawColor(150); doc.setLineWidth(1); doc.rect(z.box[0], z.box[1], z.box[2] - z.box[0], z.box[3] - z.box[1], "S"); doc.setFont("helvetica", "normal"); doc.setFontSize(2 * f); doc.setTextColor(90); doc.text(ascii(zoneTitle(z)) + " (drawing not available in this file)", z.box[0] + f, z.box[1] + 2.5 * f); }
+        else if (z.box && !tl.length) { doc.setDrawColor(150); doc.setLineWidth(1); doc.rect(z.box[0], z.box[1], z.box[2] - z.box[0], z.box[3] - z.box[1], "S"); doc.setFont("helvetica", "normal"); doc.setFontSize(2 * f); doc.setTextColor(90); doc.text(ascii(zoneTitle(z)) + " (drawing not available in this file)", z.box[0] + f, z.box[1] + 2.5 * f); }
       }
       say("Finding blank spots for the IDs on page " + (pi + 1), (pi + 0.5) / (pages.length + 2));
-      var ink = null; try { ink = await inkMap(zs, images, pg, f); } catch (e) { ink = null; }
+      var ink = null; try { ink = await inkMap(zs, images, pg, f, tl); } catch (e) { ink = null; }
       // the header line goes in a corner with no drawing under it (top left when it is blank, as before)
       var hs = 1.6 * f, ps = stats(job, zs), pc = ix.sv ? svCount(zs, ix) : null;
       var txt = pc ? ascii(job.job) + "  -  page " + p + "  -  SensorView check: " + pc.on + " online, " + pc.off + " offline" + (pc.todo ? ", " + pc.todo + " not scanned" : "") + " on this page  -  " + stamp + (by ? " by " + by : "") + "  -  Tasky lite SV Plus"
-        : ascii(job.job) + "  -  page " + p + "  -  " + ps.done + " of " + ps.total + " done on this page  -  job " + st.pct + "% done  -  exported " + stamp + (by ? " by " + by : "") + "  -  Tasky Scan";
-      doc.setFont("helvetica", "bold"); doc.setFontSize(hs); var tw = doc.getTextWidth(txt), hw = tw + hs, hh = hs * 1.6;
+        : ascii(job.job) + "  -  page " + p + "  -  " + ps.done + " of " + ps.total + " done on this page  -  job " + st.pct + "% done  -  exported " + stamp + (by ? " by " + by : "") + "  -  " + ascii(opt.app || "Tasky Scan");
+      doc.setFont("helvetica", "bold"); doc.setFontSize(hs); var tw = doc.getTextWidth(txt), hw = tw * 1.05 + hs, hh = hs * 1.6; // a little spare: viewers' bold fonts run wider
       var corners = [[4, 4], [4, pg.h - hh - 4], [pg.w - hw - 4, 4], [pg.w - hw - 4, pg.h - hh - 4]], hb = null;
+      // with the whole page drawn every corner has ink (border, title block): also try spots along the top and bottom edges
+      if (ink) for (var hx = 4 + hw / 4; hx < pg.w - hw - 4; hx += hw / 4) { corners.push([hx, 4]); corners.push([hx, pg.h - hh - 4]); }
       for (var ci = 0; ci < corners.length; ci++) { var hr = [corners[ci][0], corners[ci][1], corners[ci][0] + hw, corners[ci][1] + hh], n0 = ink ? ink.count(hr) : 0; if (!hb || n0 < hb.n) hb = { r: hr, n: n0 }; if (!n0) break; }
       var lay = layoutPage(job, p, ix, ink, [hb.r]);
       lay.forEach(function (L) { if (L.virt && !L.spec) extraBox(doc, L.anchor, L.d, null, f); });
@@ -754,6 +819,66 @@
     doc.addMetadata(MARK_A + toB64(json) + MARK_B, "https://tasky.local/scan/1");
     say("Saving", 1);
     return doc.output("blob");
+  }
+  // QR code modules (BitMatrix) from the zxing library, when the page has it loaded
+  function qrMatrix(text) {
+    var Z = root.ZXing; if (!Z || !Z.QRCodeWriter) return null;
+    try { var hints = new Map(); hints.set(Z.EncodeHintType.MARGIN, 0); return new Z.QRCodeWriter().encode(text, Z.BarcodeFormat.QR_CODE, 1, 1, hints); } catch (e) { return null; }
+  }
+  function drawQr(doc, text, x, y, size) {
+    var m = qrMatrix(text); if (!m) return false;
+    var n = m.getWidth(), u = size / n; doc.setFillColor(0, 0, 0);
+    for (var r = 0; r < n; r++) { var c0 = -1; for (var c = 0; c <= n; c++) { var on = c < n && m.get(c, r); if (on && c0 < 0) c0 = c; if (!on && c0 >= 0) { doc.rect(x + c0 * u, y + r * u, (c - c0) * u + 0.05, u + 0.05, "F"); c0 = -1; } } }
+    return true;
+  }
+  var LINK_LITE = "https://github.com/Polybius11/Tasky-Lite-Retail/releases/latest", LINK_SCAN = "https://polybius11.github.io/tasky-scan/";
+  // the Tasky lite logo (240 px JPEG on the cover band's navy), inline so every app can print it offline
+  var LOGO_JPG = "data:image/jpeg;base64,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";
+  // page 1: the job at a glance (the same numbers as the progress line on screen), who made the file, when, with which app
+  function coverPage(job, ix, st, P, stamp, by, opt) {
+    var W = 792, H = 612, M = 40; P.newPage(W, H); var doc = P.doc;
+    var font = function (sz, b, col) { doc.setFont("helvetica", b ? "bold" : "normal"); doc.setFontSize(sz); var c = col || [24, 33, 43]; doc.setTextColor(c[0], c[1], c[2]); };
+    // band: logo, Tasky lite, which app made it
+    doc.setFillColor(20, 28, 48); doc.rect(0, 0, W, 104, "F");
+    try { doc.addImage(LOGO_JPG, "JPEG", M, 16, 72, 72, "taskylogo", "NONE"); } catch (e) {}
+    font(32, true, [255, 255, 255]); doc.text("Tasky lite", M + 90, 56);
+    font(13, false, [159, 196, 255]); doc.text(ascii(opt.app || "Tasky Scan") + "  -  " + (ix.sv ? "wiring diagram online / offline" : "wiring diagram scan"), M + 91, 80);
+    font(10, false, [200, 212, 230]); doc.text(stamp, W - M, 56, { align: "right" }); if (by) doc.text(ascii(by), W - M, 72, { align: "right" });
+    var y = 146;
+    font(22, true); doc.splitTextToSize(ascii(job.job || "Scan job"), W - 2 * M).slice(0, 2).forEach(function (l) { doc.text(l, M, y); y += 26; });
+    font(10, false, [93, 107, 122]); doc.text(ascii("Wiring diagram: " + (job.source && job.source.name || "?")).slice(0, 140), M, y - 8); y += 26;
+    // progress
+    var pct = st.pct, ok = pct >= 100, green = [29, 122, 62];
+    font(60, true, ok ? green : [24, 33, 43]); doc.text(pct + "%", M, y + 50);
+    var bx = M + 190, bw = W - M - bx, by0 = y + 8;
+    doc.setFillColor(226, 231, 237); doc.roundedRect(bx, by0, bw, 20, 4, 4, "F");
+    if (pct > 0) { doc.setFillColor(green[0], green[1], green[2]); doc.roundedRect(bx, by0, Math.max(8, bw * Math.min(100, pct) / 100), 20, 4, 4, "F"); }
+    var t1 = st.done + " of " + st.total + " devices done"; font(14, true); doc.text(t1, bx, by0 + 42); var w1 = doc.getTextWidth(t1);
+    font(11, false, [60, 70, 82]); doc.text("(" + st.scanned + " scanned, " + st.skipped + " skipped with a note)", bx + w1 + 8, by0 + 42);
+    font(12); doc.text("Left: " + st.left.sensor + " sensors  -  " + st.left["switch"] + " switches  -  " + st.left.relay + " relays / packs" + (st.left.other ? "  -  " + st.left.other + " other" : ""), bx, by0 + 62);
+    y = by0 + 84;
+    var warn = [];
+    if (ix.sv) { var tc = svCount(job.zones, ix); warn.push([tc.on + " online, " + tc.off + " offline in SensorView" + (tc.todo ? " (" + tc.todo + " not scanned)" : ""), tc.off ? [198, 40, 40] : green]); }
+    if (st.skipNoNote) warn.push([st.skipNoNote + " skipped without a note (they do not count as done)", [138, 93, 0]]);
+    if (st.conflicts) warn.push([st.conflicts + " CONFLICT" + (st.conflicts > 1 ? "S" : "") + ": scanned with two different IDs", [198, 40, 40]]);
+    if (st.dupes) warn.push([st.dupes + " device" + (st.dupes > 1 ? "s share" : " shares") + " an ID with another device", [194, 94, 0]]);
+    if (st.extras) warn.push([st.extras + " extra device" + (st.extras > 1 ? "s" : "") + " found that " + (st.extras > 1 ? "are" : "is") + " not on the drawing", [21, 101, 192]]);
+    warn.forEach(function (w0) { font(11.5, true, w0[1]); doc.text(ascii(w0[0]), bx, y); y += 17; });
+    // who / when / which app
+    y = Math.max(y + 8, 352); doc.setDrawColor(210, 216, 224); doc.setLineWidth(0.8); doc.line(M, y - 14, W - M, y - 14);
+    var who = {}; job.zones.forEach(function (z) { liveDevs(z).forEach(function (d) { recsOf(d).forEach(function (r) { var k = r.by || "(no name)"; who[k] = (who[k] || 0) + 1; }); }); });
+    var rows = [["Generated by", by || "(no name set)"], ["Date and time", stamp], ["App", (opt.app || "Tasky Scan") + (opt.version ? " " + opt.version : "")], ["Job started", fmtAt(job.createdAt)],
+      ["Scanned by", Object.keys(who).map(function (k) { return k + " (" + who[k] + ")"; }).join(", ") || "-"]];
+    rows.forEach(function (r) { font(10, true, [93, 107, 122]); doc.text(r[0], M, y); font(11, false); var ls = doc.splitTextToSize(ascii(r[1]), 300).slice(0, 3); ls.forEach(function (l, i) { doc.text(l, M + 92, y + i * 13.5); }); y += 14 + 13.5 * ls.length; });
+    // QR codes
+    var qs = 112, qy = 356, qx = [W - M - 2 * qs - 44, W - M - qs - 6];
+    [[LINK_LITE, "Download Tasky lite", "github.com/Polybius11/Tasky-Lite-Retail"], [LINK_SCAN, "Open Tasky Scan", "polybius11.github.io/tasky-scan"]].forEach(function (q, i) {
+      var x = qx[i], okq = drawQr(doc, q[0], x, qy, qs);
+      if (!okq) { doc.setDrawColor(190); doc.rect(x, qy, qs, qs, "S"); }
+      font(11, true); doc.text(q[1], x + qs / 2, qy + qs + 18, { align: "center" });
+      font(7.5, false, [93, 107, 122]); doc.text(q[2], x + qs / 2, qy + qs + 30, { align: "center" });
+    });
+    font(8, false, [140, 150, 160]); doc.text("The scan job is inside this PDF: open it in Tasky Scan or the Tasky lite Barcode scanner to continue.", M, H - 24);
   }
   function tablePages(job, ix, st, P, stamp, by) {
     var W = 792, H = 612, M = 30, doc;
@@ -1118,7 +1243,7 @@
     merge: merge, fingerprint: fingerprint, upgrade: upgrade,
     stickerRows: stickerRows, stickerJson: stickerJson, jobFromValue: jobFromValue, rowsFromValue: rowsFromValue, toRiserZones: toRiserZones,
     jobFromPdfBytes: jobFromPdfBytes, jpegsFromPdf: jpegsFromPdf, readFile: readFile,
-    cropRect: cropRect, renderZone: renderZone, renderAll: renderAll, layoutPage: layoutPage, fsOf: fsOf, exportPdf: exportPdf, fmtAt: fmtAt,
+    cropRect: cropRect, renderZone: renderZone, renderAll: renderAll, renderPage: renderPage, pagesToDraw: pagesToDraw, imageKeys: imageKeys, pageList: pageList, layoutPage: layoutPage, fsOf: fsOf, exportPdf: exportPdf, fmtAt: fmtAt,
     Sound: Sound, wedge: wedge, scanPhoto: scanPhoto, Camera: Camera, Saved: Saved, View: View, crc32: crc32, esc: esc
   };
 })(typeof window !== "undefined" ? window : this);
