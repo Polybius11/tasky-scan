@@ -1,0 +1,47 @@
+TASKY SCAN - LICENSE
+
+Copyright (c) 2026 Jeffrey Tasky. All rights reserved.
+
+Tasky Scan, its code, design, pictures and documents are the intellectual property
+of Jeffrey Tasky. By using Tasky Scan you agree to these terms.
+
+1. FREE TO USE
+Anyone may use Tasky Scan for free, including at work and on paid jobs. You may
+send people the link to the official site so they can use it too.
+
+2. WHAT YOU MAY NOT DO
+- Sell Tasky Scan, charge for it, rent it out, or make money from giving it to
+  others, on its own or as part of a paid product, app or service.
+- Copy, publish or host Tasky Scan or its code anywhere but the official site.
+- Use its code, design or pictures in another program, website or app.
+- Change it, rename it or rebrand it as your own.
+- Remove the copyright or this notice.
+
+The scan files and PDFs you make with Tasky Scan are yours: you may use, share
+and send them however you like.
+
+3. YOUR SCANS
+Tasky Scan keeps your jobs and scans on your phone. It does not send them
+anywhere unless you share or export them yourself.
+
+4. NO WARRANTY
+Tasky Scan is provided "AS IS", without warranty of any kind. Scans, matches,
+labels and PDFs are aids to your work and can be wrong. Check them against the
+job, the drawings and the devices. Export your scans often: clearing the
+browser's data or deleting the app from the home screen can erase them.
+
+5. LIMITATION OF LIABILITY
+To the fullest extent the law allows, Jeffrey Tasky is not liable for any
+damages from using or not being able to use Tasky Scan, including lost scans or
+data, downtime, rework or lost profit.
+
+6. ENDING THESE TERMS
+These terms end automatically for anyone who breaks them. They must then stop
+using Tasky Scan and delete any copies.
+
+7. TRADEMARKS
+nLight, SensorView and ECLYPSE are trademarks of Acuity Brands, Inc. Tasky Scan
+is not affiliated with or endorsed by Acuity Brands.
+
+8. CONTACT
+TaskyLite@proton.me

@@ -104,3 +104,9 @@ into A.
 - An app that re-saves the scan PDF (some PDF editors do) can drop the hidden scan data. Share the file as it is.
   The `.json` is a backup.
 - iPhone / iPad need iOS 16.4 or newer.
+
+## License
+
+Copyright (c) 2026 Jeffrey Tasky. All rights reserved. Free for anyone to use, including on paid jobs; not to be sold,
+charged for, copied to another site or rebranded. See [LICENSE.txt](LICENSE.txt) (also under **license** at the bottom of the
+Jobs screen).

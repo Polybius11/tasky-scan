@@ -202,7 +202,7 @@ body.dark .sheet .acts .btn svg{color:#7fa8ff}
     <div id="recent"></div>
     <div id="tip" class="tip" hidden><span data-t="homeTip"></span><button id="tipX" type="button" aria-label="Close">&times;</button></div>
   </div></div>
-  <div class="jfoot"><span id="whoTxt"></span> · <button id="nameBtn" type="button" data-t="changeName"></button> · <button id="chkUpd" type="button" data-t="checkUpd"></button> · <button id="supBtn" type="button" data-t="support"></button></div>
+  <div class="jfoot"><span id="whoTxt"></span> · <button id="nameBtn" type="button" data-t="changeName"></button> · <button id="chkUpd" type="button" data-t="checkUpd"></button> · <button id="supBtn" type="button" data-t="support"></button> · <button id="licBtn" type="button" data-t="license"></button></div>
 </div>
 
 <!-- ======== ports ======== -->
@@ -311,7 +311,7 @@ const STR = {
     camDenied: "The camera is blocked. Allow it in the phone's settings, or use More > Photo.",
     camNone: "No camera here. Use More > Photo from storage.", camPaused: "Camera paused.",
     readingPhoto: "Reading the photo…", noCode: "No device code in the photo. Get closer, or type the ID.", whichId: "Which sticker is it?",
-    nameFirst: "Add your name: it is stamped on every scan.", updated: "Tasky Scan was updated.", updReady: "Update Tasky Scan", checkUpd: "check for updates", support: "support", supTitle: "Support", copy: "Copy", copied: "Copied.", email: "Email", upToDate: "You have the latest version.", updOffline: "No connection: can't check for updates.", of: "{0} of {1}", bigFile: "Large file: this can take a minute."
+    nameFirst: "Add your name: it is stamped on every scan.", updated: "Tasky Scan was updated.", updReady: "Update Tasky Scan", checkUpd: "check for updates", support: "support", supTitle: "Support", license: "license", licTitle: "License", copy: "Copy", copied: "Copied.", email: "Email", upToDate: "You have the latest version.", updOffline: "No connection: can't check for updates.", of: "{0} of {1}", bigFile: "Large file: this can take a minute."
   },
   es: {
     openFile: "Abrir plano o archivo de escaneo", noRecent: "Todavía no hay trabajos.", changeName: "cambiar nombre", noName: "Agregue su nombre",
@@ -349,7 +349,7 @@ const STR = {
     camDenied: "La cámara está bloqueada. Permítala en los ajustes del teléfono, o use Más > Foto.",
     camNone: "Aquí no hay cámara. Use Más > Foto de la galería.", camPaused: "Cámara en pausa.",
     readingPhoto: "Leyendo la foto…", noCode: "No hay código de equipo en la foto. Acérquese o escriba el ID.", whichId: "¿Cuál etiqueta es?",
-    nameFirst: "Agregue su nombre: se marca en cada escaneo.", updated: "Tasky Scan se actualizó.", updReady: "Actualizar Tasky Scan", checkUpd: "buscar actualizaciones", support: "soporte", supTitle: "Soporte", copy: "Copiar", copied: "Copiado.", email: "Correo", upToDate: "Ya tiene la versión más reciente.", updOffline: "Sin conexión: no se pueden buscar actualizaciones.", of: "{0} de {1}", bigFile: "Archivo grande: puede tardar un minuto."
+    nameFirst: "Agregue su nombre: se marca en cada escaneo.", updated: "Tasky Scan se actualizó.", updReady: "Actualizar Tasky Scan", checkUpd: "buscar actualizaciones", support: "soporte", supTitle: "Soporte", license: "licencia", licTitle: "Licencia", copy: "Copiar", copied: "Copiado.", email: "Correo", upToDate: "Ya tiene la versión más reciente.", updOffline: "Sin conexión: no se pueden buscar actualizaciones.", of: "{0} de {1}", bigFile: "Archivo grande: puede tardar un minuto."
   }
 };
 let LANG = localStorage.getItem("tasky-scan-lang") || (/^es/i.test(navigator.language || "") ? "es" : "en");
@@ -461,7 +461,7 @@ function drawFoot() { $("#whoTxt").textContent = by() || T("noName"); }
 $("#nameBtn").addEventListener("click", () => askName());
 // support: shows the address (the same one as Tasky lite's Options page); Email opens the phone's mail app
 const SUPPORT = "TaskyLite@proton.me";
-const APP_VER = "1.17.13"; // app/assemble.py writes the Tasky lite version this copy was made with (shown on the scan PDF cover)
+const APP_VER = "1.17.14"; // app/assemble.py writes the Tasky lite version this copy was made with (shown on the scan PDF cover)
 // what the support email starts with: the version running (asked of the service worker) and the phone
 function swVersion() {
   const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (!c) return Promise.resolve("");
@@ -483,6 +483,19 @@ $("#supBtn").addEventListener("click", async () => {
   const v = await sheet(T("supTitle"), `<p style="text-align:center;font:600 17px/1.4 ui-monospace, Menlo, Consolas, monospace;word-break:break-all;user-select:all;-webkit-user-select:all">${esc(SUPPORT)}</p>`, [["copy", esc(T("copy"))], ["mail", esc(T("email")), "pri"], ["cancel", esc(T("close"))]]);
   if (v === "copy") { try { await navigator.clipboard.writeText(SUPPORT); toast(T("copied"), "good"); } catch (e) { toast(SUPPORT, ""); } }
   else if (v === "mail") location.href = "mailto:" + SUPPORT + "?subject=" + encodeURIComponent("Tasky Scan") + "&body=" + encodeURIComponent("Tasky Scan version: " + APP_VER + (info[0] ? " (" + info[0] + ")" : "") +"\nPhone: " + info[1] + "\n\n");
+});
+// license: LICENSE.txt (kept on the phone by sw.js, so it opens with no signal); always in English, like the PDF
+const LIC_SHORT = "Copyright (c) 2026 Jeffrey Tasky. All rights reserved.\n\nFree for anyone to use, including on paid jobs. Not to be sold, charged for, copied to another site or rebranded.";
+$("#licBtn").addEventListener("click", async () => {
+  let txt = ""; try { const r = await fetch("LICENSE.txt"); if (r.ok) txt = (await r.text()).trim(); } catch (e) {}
+  // the file is wrapped for GitHub: on the phone, lines flow (headings, list items and blank lines still start new lines)
+  txt = txt.replace(/\r/g, "").split("\n").reduce((out, l) => {
+    const prev = out[out.length - 1];
+    if (out.length && prev !== "" && l !== "" && !/^(- |\d+\. )/.test(l) && !/^[^a-z]+$/.test(prev)) out[out.length - 1] = prev + " " + l.trim();
+    else out.push(l);
+    return out;
+  }, []).join("\n");
+  await sheet(T("licTitle"), `<pre style="white-space:pre-wrap;word-break:break-word;font:13px/1.45 ui-monospace, Menlo, Consolas, monospace;margin:6px 0 12px">${esc(txt || LIC_SHORT)}</pre>`, [["cancel", esc(T("close"))]]);
 });
 $("#openBtn").addEventListener("click", () => { if (!by()) { askName().then(() => $("#fOpen").click()); return; } $("#fOpen").click(); });
 $("#fOpen").addEventListener("change", e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) openFiles(f, "start"); });
