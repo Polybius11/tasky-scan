@@ -178,11 +178,15 @@
     });
     // the bridges and Eclypses have stickers too: one "network" zone each
     var seenB = {};
-    job.zones.slice().forEach(function (z) {
-      if (!z.bridge || isEcyName(z.bridge) || seenB[nk(z.bridge)]) return; seenB[nk(z.bridge)] = 1;
-      var key = "NET:B:" + nk(z.bridge);
-      job.zones.push({ key: key, ecy: z.ecy, bridge: z.bridge, port: "", room: "", floor: "", net: "bridge", devices: [{ key: key + "/BRG", n: "", model: /^HUB/i.test(nk(z.bridge)) ? "nBRG 8 (hub)" : "nBRG 8", tag: z.bridge, room: "", sl: "", kind: "other", net: "bridge" }] });
-    });
+    var netBridge = function (bridge, ecy) {
+      var sk = nk(bridge).replace(/^(?:BRG|BRIDGE)0*(\d+)$/, "B$1").replace(/^B0+(\d)/, "B$1"); // "BRG 3" on the riser page = "B3" on the one-lines
+      if (!bridge || isEcyName(bridge) || seenB[sk]) return; seenB[sk] = 1;
+      var key = "NET:B:" + nk(bridge);
+      job.zones.push({ key: key, ecy: ecy, bridge: bridge, port: "", room: "", floor: "", net: "bridge", devices: [{ key: key + "/BRG", n: "", model: /^HUB/i.test(nk(bridge)) ? "nBRG 8 (hub)" : "nBRG 8", tag: bridge, room: "", sl: "", kind: "other", net: "bridge" }] });
+    };
+    job.zones.slice().forEach(function (z) { netBridge(z.bridge, z.ecy); });
+    // bridges and hubs on the network riser page that have no rooms of their own (a hub that only feeds other bridges): stickers too
+    if (nOf) Object.keys(nOf).forEach(function (b) { netBridge(b, nOf[b]); });
     job.ecys.forEach(function (e) {
       var key = "NET:E:" + e.key;
       job.zones.push({ key: key, ecy: e.key, bridge: "", port: "", room: "", floor: "", net: "ecy", devices: [{ key: key + "/ECY", n: "", model: "nECY", tag: e.name, room: "", sl: "", kind: "other", net: "ecy" }] });
@@ -531,21 +535,32 @@
   function ascii(s) { return String(s == null ? "" : s).normalize ? String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7e]/g, "?") : String(s).replace(/[^\x20-\x7e]/g, "?"); }
   function wrapText(s, n, maxLines) { var w = String(s || "").split(/\s+/), lines = [], cur = ""; w.forEach(function (x) { if (!cur) cur = x; else if ((cur + " " + x).length <= n) cur += " " + x; else { lines.push(cur); cur = x; } }); if (cur) lines.push(cur);
     lines = lines.map(function (l) { return clip(l, n); }); if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = clip(lines[maxLines - 1] + " ...", n); } return lines; }
-  var COL = { scanned: ["#1d7a3e", "#e9f7ee"], conflict: ["#c62828", "#fdeaea"], skipped: ["#5f6b78", "#f0f2f4"], skipnote: ["#8a96a3", "#ffffff"], dup: ["#c25e00", "#fff1e0"], extra: ["#1d7a3e", "#e9f7ee"] };
+  var COL = { scanned: ["#1d7a3e", "#e9f7ee"], conflict: ["#c62828", "#fdeaea"], skipped: ["#5f6b78", "#f0f2f4"], skipnote: ["#8a96a3", "#ffffff"], dup: ["#c25e00", "#fff1e0"], extra: ["#1565c0", "#e8f1fc"], // extras are blue: found on site, not on the drawing
+    on: ["#1d7a3e", "#e3f5e8"], off: ["#c62828", "#fde8e8"] }; // SensorView check (SV Plus): in the .svdb = online, not in it = offline
+  // SensorView check: ix.sv(id, d) -> {on, wired} | null. A conflict counts as online when any of its IDs is in SensorView.
+  function svOf(ix, d) { if (!ix || !ix.sv || !d.scan) return null; var rs = recsOf(d), hit = null; for (var i = 0; i < rs.length; i++) { var v = ix.sv(rs[i].id, d); if (v && v.on) { hit = v; hit.id = rs[i].id; break; } } return hit || { on: false }; }
+  // what an extra device is, in the PDF (its kind was picked when it was added)
+  var EXTRA_KIND = { sensor: "SENSOR", "switch": "SWITCH", relay: "RELAY / PACK", other: "DEVICE" };
+  var extraWord = function (d) { return EXTRA_KIND[d && d.kind] || "DEVICE"; };
   // what one device's stamp says. F = the big ID font size (page units)
   function stampSpec(job, z, d, F, ix) {
     var s = status(d); if (s === "todo" || s === "removed") return null;
     var small = 0.5 * F, L = [], kind = s;
     var dupOf = d.scan ? (ix.byId.get(d.scan.id) || []).filter(function (k) { return k !== d.key; }) : [];
+    var sv = svOf(ix, d), onOff = function () { if (!sv) return; kind = sv.on ? "on" : "off";
+      L.push({ t: sv.on ? "ONLINE" : "OFFLINE", s: 0.8 * F, b: true }); if (sv.on) L.push({ t: "in SensorView", s: small });
+      if (sv.on && sv.wired) L.push({ t: clip("WIRED TO " + ascii(sv.wired).toUpperCase(), 30), s: small, b: true }); };
     if (s === "scanned" || s === "conflict") {
       if (s === "conflict") {
         var ids = [d.scan].concat(d.conflict); L.push({ t: ids.map(function (r) { return showId(r.id); }).join(" | "), s: F, b: true });
         L.push({ t: "CONFLICT - CHECK STICKER", s: small, b: true });
+        if (sv) { L.push({ t: sv.on ? "ONLINE: " + showId(sv.id) : "OFFLINE: NEITHER IN SV", s: 0.62 * F, b: true }); kind = "conflict"; }
         L.push({ t: clip(ids.map(function (r) { return ascii(r.by || "?"); }).join(" / "), 40), s: small });
       } else {
         L.push({ t: showId(d.scan.id), s: F, b: true });
-        if (dupOf.length) { kind = "dup"; L.push({ t: clip("ALSO ON " + ascii(where(job, dupOf[0], ix)).toUpperCase(), 30), s: small, b: true }); }
-        else if (d.extra) { kind = "extra"; L.push({ t: "EXTRA - NOT ON DRAWING", s: small, b: true }); }
+        onOff();
+        if (dupOf.length) { if (!sv) kind = "dup"; L.push({ t: clip("ALSO ON " + ascii(where(job, dupOf[0], ix)).toUpperCase(), 30), s: small, b: true }); }
+        else if (d.extra) { if (!sv) kind = "extra"; L.push({ t: "EXTRA " + extraWord(d), s: 0.62 * F, b: true }); L.push({ t: "NOT ON THE DRAWING", s: small, b: true }); }
         L.push({ t: fmtAt(d.scan.at), s: small });
         if (d.scan.by) L.push({ t: clip(ascii(d.scan.by), 22), s: small });
       }
@@ -616,11 +631,11 @@
       z.devices.forEach(function (d) {
         if (d.removed) return;
         var anchor = d.box, virt = false;
-        if (!anchor) { if (!d.extra || !z.box) return; // an extra device: a small dashed square after the last device of its one-line
-          var sz = 5 * f, x0 = (last ? last.box[2] : z.box[0]) + 3 * f + ext * (sz + 13 * f), y0 = last ? (last.box[1] + last.box[3]) / 2 - sz / 2 : z.box[1] + 2 * f; ext++;
-          if (x0 + sz > pg.w - 2) { x0 = pg.w - sz - 2 - (ext - 1) * 3; }
-          anchor = [x0, y0, x0 + sz, y0 + sz]; virt = true; boxes.push(anchor); }
-        var spec = stampSpec(job, z, d, F, ix); if (!spec) { if (virt) out.set(d.key, { anchor: anchor, virt: true, spec: null }); return; }
+        if (!anchor) { if (!d.extra || !z.box) return; // an extra device: a box ("+ SENSOR") after the last device of its one-line
+          var sz = 5 * f, sw = 9 * f, x0 = (last ? last.box[2] : z.box[0]) + 3 * f + ext * (sw + 11 * f), y0 = last ? (last.box[1] + last.box[3]) / 2 - sz / 2 : z.box[1] + 2 * f; ext++;
+          if (x0 + sw > pg.w - 2) { x0 = pg.w - sw - 2 - (ext - 1) * 3; }
+          anchor = [x0, y0, x0 + sw, y0 + sz]; virt = true; boxes.push(anchor); }
+        var spec = stampSpec(job, z, d, F, ix); if (!spec) { if (virt) out.set(d.key, { anchor: anchor, virt: true, spec: null, d: d }); return; }
         var w = spec.w, h = spec.h, cx = (anchor[0] + anchor[2]) / 2, cy = (anchor[1] + anchor[3]) / 2;
         var C = [[cx - w / 2, anchor[3] + g], [cx - w / 2, anchor[1] - g - h], [cx - w / 2, anchor[3] + 2 * g + h], [cx - w / 2, anchor[1] - 2 * g - 2 * h],
           [anchor[2] + g, cy - h / 2], [anchor[0] - g - w, cy - h / 2], [cx - w - g / 2, anchor[3] + g], [cx + g / 2, anchor[3] + g],
@@ -653,7 +668,7 @@
           if (sc < 1) break;
         }
         placed.push(best.r);
-        out.set(d.key, { rect: best.r.map(function (v) { return Math.round(v * 100) / 100; }), anchor: anchor, virt: virt, spec: spec });
+        out.set(d.key, { rect: best.r.map(function (v) { return Math.round(v * 100) / 100; }), anchor: anchor, virt: virt, spec: spec, d: d });
       });
     });
     return out;
@@ -681,12 +696,27 @@
       var col = i === 0 || l.b ? c : [40, 46, 54]; doc.setTextColor(col[0], col[1], col[2]);
       doc.text(l.t, r[0] + sp.pad, y + l.s * 0.86); y += l.s * 1.12;
     });
+    if (L.virt) extraBox(doc, a, L.d, c, f);
   }
-  // job + clean crops -> the scan PDF (Blob). opt: {by, title, onProgress(text, fraction)}
+  // the box that stands in for an extra device on the drawing: "+ SENSOR" (blue), dashed until it is scanned
+  function extraBox(doc, a, d, c, f) {
+    c = c || hex(COL.extra[0]); var bg = hex(COL.extra[1]), w = a[2] - a[0], h = a[3] - a[1], word = extraWord(d).replace(" / PACK", "");
+    doc.setDrawColor(c[0], c[1], c[2]); doc.setFillColor(bg[0], bg[1], bg[2]); doc.setLineWidth(Math.max(0.6, 0.2 * f));
+    if (!(d && d.scan)) doc.setLineDashPattern([f, f], 0);
+    doc.rect(a[0], a[1], w, h, "FD"); doc.setLineDashPattern([], 0);
+    doc.setFont("helvetica", "bold"); doc.setTextColor(c[0], c[1], c[2]);
+    var s1 = Math.min(1.7 * f, h * 0.38, (w * 0.8) / (7 * 0.62)), s2 = Math.min(1.5 * f, (w * 0.9) / Math.max(1, word.length * 0.62));
+    doc.setFontSize(s1); doc.text("+ EXTRA", a[0] + w / 2, a[1] + h * 0.42, { align: "center" });
+    doc.setFontSize(s2); doc.text(word, a[0] + w / 2, a[1] + h * 0.82, { align: "center" });
+  }
+  // SensorView check counts for some one-lines: scanned devices online / offline, devices not scanned (or skipped)
+  function svCount(zs, ix) { var c = { on: 0, off: 0, todo: 0 }; zs.forEach(function (z) { liveDevs(z).forEach(function (d) { var v = svOf(ix, d); if (!v) { if (!d.extra) c.todo++; } else if (v.on) c.on++; else c.off++; }); }); return c; }
+  // job + clean crops -> the scan PDF (Blob). opt: {by, title, onProgress(text, fraction), sv(id, d) -> {on, wired} (SV Plus's online / offline copy)}
   async function exportPdf(job, images, opt) {
     opt = opt || {}; var J = jsPDFCtor(); if (!J) throw new Error("The PDF writer (jsPDF) is not loaded.");
     var say = function (m, fr) { if (opt.onProgress) try { opt.onProgress(m, fr); } catch (e) {} };
     var ix = index(job), st = stats(job), stamp = fmtAt(now()), by = ascii(opt.by || "");
+    ix.sv = typeof opt.sv === "function" ? opt.sv : null; // SV Plus: every scanned ID marked ONLINE (in the .svdb) or OFFLINE
     var pages = []; job.zones.forEach(function (z) { if (z.page && !z.net && pages.indexOf(z.page) < 0) pages.push(z.page); }); pages.sort(function (a, b) { return a - b; });
     var doc = null, first = true;
     var newPage = function (w, h) { var o = w > h ? "l" : "p"; if (first) { doc = new J({ unit: "pt", format: [w, h], orientation: o, compress: true }); first = false; } else doc.addPage([w, h], o); };
@@ -703,12 +733,14 @@
       say("Finding blank spots for the IDs on page " + (pi + 1), (pi + 0.5) / (pages.length + 2));
       var ink = null; try { ink = await inkMap(zs, images, pg, f); } catch (e) { ink = null; }
       // the header line goes in a corner with no drawing under it (top left when it is blank, as before)
-      var hs = 1.6 * f, ps = stats(job, zs), txt = ascii(job.job) + "  -  page " + p + "  -  " + ps.done + " of " + ps.total + " done on this page  -  job " + st.pct + "% done  -  exported " + stamp + (by ? " by " + by : "") + "  -  Tasky Scan";
+      var hs = 1.6 * f, ps = stats(job, zs), pc = ix.sv ? svCount(zs, ix) : null;
+      var txt = pc ? ascii(job.job) + "  -  page " + p + "  -  SensorView check: " + pc.on + " online, " + pc.off + " offline" + (pc.todo ? ", " + pc.todo + " not scanned" : "") + " on this page  -  " + stamp + (by ? " by " + by : "") + "  -  Tasky lite SV Plus"
+        : ascii(job.job) + "  -  page " + p + "  -  " + ps.done + " of " + ps.total + " done on this page  -  job " + st.pct + "% done  -  exported " + stamp + (by ? " by " + by : "") + "  -  Tasky Scan";
       doc.setFont("helvetica", "bold"); doc.setFontSize(hs); var tw = doc.getTextWidth(txt), hw = tw + hs, hh = hs * 1.6;
       var corners = [[4, 4], [4, pg.h - hh - 4], [pg.w - hw - 4, 4], [pg.w - hw - 4, pg.h - hh - 4]], hb = null;
       for (var ci = 0; ci < corners.length; ci++) { var hr = [corners[ci][0], corners[ci][1], corners[ci][0] + hw, corners[ci][1] + hh], n0 = ink ? ink.count(hr) : 0; if (!hb || n0 < hb.n) hb = { r: hr, n: n0 }; if (!n0) break; }
       var lay = layoutPage(job, p, ix, ink, [hb.r]);
-      lay.forEach(function (L) { if (L.virt && !L.spec) { doc.setDrawColor(29, 122, 62); doc.setLineDashPattern([f, f], 0); doc.rect(L.anchor[0], L.anchor[1], L.anchor[2] - L.anchor[0], L.anchor[3] - L.anchor[1], "S"); doc.setLineDashPattern([], 0); } });
+      lay.forEach(function (L) { if (L.virt && !L.spec) extraBox(doc, L.anchor, L.d, null, f); });
       lay.forEach(function (L) { if (L.spec) drawStamp(doc, L, f); });
       // header line
       doc.setFont("helvetica", "bold"); doc.setFontSize(hs);
@@ -718,7 +750,7 @@
     say("Writing the device table", pages.length / (pages.length + 2));
     tablePages(job, ix, st, { newPage: newPage, get doc() { return doc; } }, stamp, by);
     var json = JSON.stringify(job);
-    doc.setProperties({ title: ascii(job.job) + " - Tasky Scan", subject: "Tasky Scan job: " + st.done + " of " + st.total + " devices done (" + st.pct + "%)", keywords: "tasky-scan v" + V, creator: "Tasky lite / Tasky Scan" });
+    doc.setProperties({ title: ascii(job.job) + (ix.sv ? " - online / offline (SensorView check)" : " - Tasky Scan"), subject: "Tasky Scan job: " + st.done + " of " + st.total + " devices done (" + st.pct + "%)", keywords: "tasky-scan v" + V, creator: "Tasky lite / Tasky Scan" });
     doc.addMetadata(MARK_A + toB64(json) + MARK_B, "https://tasky.local/scan/1");
     say("Saving", 1);
     return doc.output("blob");
@@ -728,9 +760,19 @@
     P.newPage(W, H); doc = P.doc;
     var y = M, line = function (txt, size, bold, col) { doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size); var c = col || [24, 33, 43]; doc.setTextColor(c[0], c[1], c[2]);
       doc.splitTextToSize(ascii(txt), W - 2 * M).forEach(function (l) { if (y > H - M - size) { P.newPage(W, H); doc = P.doc; y = M; doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor(c[0], c[1], c[2]); } doc.text(l, M, y + size); y += size * 1.45; }); };
-    line(job.job + " - barcode scan summary", 18, true);
+    var ecyName = {}; (job.ecys || []).forEach(function (e) { ecyName[e.key] = e.name; });
+    line(job.job + (ix.sv ? " - online / offline (SensorView check)" : " - barcode scan summary"), 18, true);
     line("Exported " + stamp + (by ? " by " + by : "") + " - wiring diagram: " + (job.source.name || "?") + " - job started " + fmtAt(job.createdAt), 9, false, [93, 107, 122]);
     y += 4;
+    if (ix.sv) { // SV Plus: the scanned IDs checked against the SensorView database(s)
+      var tc = svCount(job.zones, ix);
+      line(tc.on + " online, " + tc.off + " offline (" + (tc.on + tc.off) + " scanned devices checked against SensorView)", 13, true, tc.off ? [198, 40, 40] : [29, 122, 62]);
+      line("Online = the scanned ID is in the SensorView database (.svdb). Offline = it is not. " + (tc.todo ? tc.todo + " device" + (tc.todo > 1 ? "s on the drawing were" : " on the drawing was") + " not scanned (or skipped), so they could not be checked." : ""), 9.5);
+      var offs = []; job.zones.forEach(function (z) { var ds = liveDevs(z).filter(function (d) { var v = svOf(ix, d); return v && !v.on; }); if (ds.length) offs.push({ z: z, ds: ds }); });
+      if (offs.length) { y += 4; line("OFFLINE, port by port:", 11, true, [198, 40, 40]);
+        offs.forEach(function (o) { line("  " + (ecyName[o.z.ecy] || o.z.ecy || "Standalone") + "  >  " + zoneTitle(o.z) + ":  " + o.ds.map(function (d) { return [d.model || d.tag || (d.extra ? "extra " + extraWord(d).toLowerCase() : ""), d.n ? "#" + d.n : "", recsOf(d).map(function (r) { return showId(r.id); }).join(" / ")].filter(Boolean).join(" "); }).join(",  "), 8.5, false, [198, 40, 40]); }); }
+      y += 4;
+    }
     line(st.pct + "% done: " + st.done + " of " + st.total + " devices on the risers (" + st.scanned + " scanned, " + st.skipped + " skipped with a note)", 13, true, st.pct >= 100 ? [29, 122, 62] : [24, 33, 43]);
     line("Left to scan: " + st.left.sensor + " sensors, " + st["left"]["switch"] + " switches, " + st.left.relay + " relays / packs, " + st.left.other + " other (bridges, Eclypses, power supplies, fixtures...)", 10);
     if (st.skipNoNote) line(st.skipNoNote + " skipped without a note (they do not count as done)", 10, false, [138, 93, 0]);
@@ -744,20 +786,21 @@
     if (conf.length) { y += 4; line("CONFLICTS: " + conf.length + " device" + (conf.length > 1 ? "s were" : " was") + " scanned with two different IDs. Check the sticker on site and keep the right one.", 11, true, [198, 40, 40]); conf.slice(0, 18).forEach(function (c) { line("  " + c, 8.5, false, [198, 40, 40]); }); if (conf.length > 18) line("  ... and " + (conf.length - 18) + " more (see the table)", 8.5, false, [198, 40, 40]); }
     if (dup.length) { y += 4; line("SAME ID ON TWO DEVICES: " + dup.length, 11, true, [194, 94, 0]); dup.slice(0, 10).forEach(function (c) { line("  " + c, 8.5, false, [194, 94, 0]); }); }
     var wk = Object.keys(who); if (wk.length) { y += 4; line("Scanned by: " + wk.map(function (k) { return k + " (" + who[k] + ")"; }).join(", "), 9); }
-    y += 4; line("How to read the drawings: green box = scanned ID with date, time and who scanned it; red box = CONFLICT (two different IDs for one device, both shown); orange = the same ID is also on another device; grey = skipped (with the note). The whole scan job is inside this PDF: open it in the Tasky lite Barcode scanner or Tasky Scan to continue.", 8.5, false, [93, 107, 122]);
+    y += 4; if (ix.sv) line("How to read the drawings: green box = ONLINE (the scanned ID is in SensorView), red box = OFFLINE (it is not), each with the date, time and who scanned it; \"WIRED TO\" = SensorView has the device on another bridge / port than drawn; red CONFLICT = two different IDs were scanned for one device (the one SensorView has is named); grey = skipped (with the note); devices with no box were not scanned. The scan job is inside this PDF too: it opens in the Barcode scanner, Tasky Scan and SV Plus.", 8.5, false, [93, 107, 122]);
+    else line("How to read the drawings: green box = scanned ID with date, time and who scanned it; red box = CONFLICT (two different IDs for one device, both shown); orange = the same ID is also on another device; grey = skipped (with the note). The whole scan job is inside this PDF: open it in the Tasky lite Barcode scanner or Tasky Scan to continue.", 8.5, false, [93, 107, 122]);
     // the device table
     var cols = [["Eclypse", 44], ["Bridge", 40], ["Port", 26], ["Room", 112], ["Model", 92], ["Tag", 34], ["#", 26], ["ID", 52], ["Scanned by", 70], ["Date / time", 62], ["Status / notes", 174]];
     var x0 = M, rowH = 11.2, hdr = function () { doc.setFillColor(29, 40, 51); doc.rect(x0, y, W - 2 * M, rowH + 2, "F"); doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(255, 255, 255); var x = x0 + 2; cols.forEach(function (c) { doc.text(c[0], x, y + 8.6); x += c[1]; }); y += rowH + 3; };
     var fit = function (s, w) { s = ascii(s); while (s.length > 1 && doc.getTextWidth(s) > w - 3) s = s.slice(0, -2) + "~"; return s; };
     y += 8; if (y > H - 80) { P.newPage(W, H); doc = P.doc; y = M; }
     line("Every device", 12, true); hdr();
-    var ecyName = {}; (job.ecys || []).forEach(function (e) { ecyName[e.key] = e.name; });
     var lastZ = null;
     job.zones.forEach(function (z) { liveDevs(z).forEach(function (d) {
       if (y > H - M - rowH) { P.newPage(W, H); doc = P.doc; y = M; hdr(); }
       if (lastZ !== z) { lastZ = z; doc.setFillColor(232, 236, 241); doc.rect(x0, y - 0.5, W - 2 * M, rowH, "F"); doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(24, 33, 43); doc.text(fit((ecyName[z.ecy] || z.ecy || "Standalone") + "  >  " + zoneTitle(z) + (z.floor ? "  (" + z.floor + ")" : ""), W - 2 * M), x0 + 2, y + 7.6); y += rowH;
         if (y > H - M - rowH) { P.newPage(W, H); doc = P.doc; y = M; hdr(); } }
-      var s = status(d), r0 = d.scan, notes = [];
+      var s = status(d), r0 = d.scan, notes = [], sv = svOf(ix, d);
+      if (sv) notes.push(sv.on ? "ONLINE" + (s === "conflict" ? " (" + showId(sv.id) + ")" : "") + (sv.wired ? ", wired to " + sv.wired : "") : "OFFLINE");
       if (s === "conflict") notes.push("CONFLICT: also " + d.conflict.map(function (c) { return c.id + " (" + (c.by || "?") + " " + fmtAt(c.at) + ")"; }).join(", "));
       if (s === "skipped") notes.push("SKIPPED: " + d.skip.note + " (" + (d.skip.by || "?") + " " + fmtAt(d.skip.at) + ")");
       if (s === "skipnote") notes.push("Skipped, no note (not done)");
@@ -766,7 +809,7 @@
       if (r0 && (ix.byId.get(r0.id) || []).length > 1) notes.push("Same ID also on " + ix.byId.get(r0.id).filter(function (k) { return k !== d.key; }).map(function (k) { return where(job, k, ix); }).join(", "));
       if (r0 && r0.how && s !== "todo") notes.push("(" + r0.how + ")");
       var vals = [ecyName[z.ecy] || z.ecy || "", z.net === "ecy" ? "" : z.bridge, z.port, d.room || z.room || z.floor || "", d.model, d.tag, d.n, r0 ? showId(r0.id) : "", r0 ? r0.by : "", r0 ? fmtAt(r0.at) : "", notes.join(" ")];
-      var col = s === "conflict" ? [198, 40, 40] : s === "todo" || s === "skipnote" ? [120, 130, 140] : [24, 33, 43];
+      var col = s === "conflict" || (sv && !sv.on) ? [198, 40, 40] : sv && sv.on ? [29, 122, 62] : s === "todo" || s === "skipnote" ? [120, 130, 140] : [24, 33, 43];
       var x = x0 + 2; doc.setFontSize(7.2);
       vals.forEach(function (v, i) { doc.setFont(i === 7 ? "courier" : "helvetica", i === 7 ? "bold" : "normal"); doc.setTextColor(col[0], col[1], col[2]); doc.text(fit(v, cols[i][1]), x, y + 7.8); x += cols[i][1]; });
       doc.setDrawColor(220); doc.setLineWidth(0.3); doc.line(x0, y + rowH - 0.5, W - M, y + rowH - 0.5);
@@ -908,37 +951,6 @@
     return { start: start, stop: stop, torch: torch, canTorch: canTorch, get running() { return run; } };
   }
 
-  /* ---------- "where to start looking" (with SensorView .svdb files loaded) ----------
-     For each port with something offline: in daisy-chain (drawing) order, the most likely break is between the last device that
-     SensorView has and the first one it doesn't. Everything missing: the cable from the bridge port (or the bridge itself). Only
-     scanned devices can be checked (an unscanned device's ID is not known). Always "most likely", never certain. */
-  function startHere(job, inSv) { // inSv(id) -> true when SensorView has that ID
-    var out = new Map(), ix = index(job);
-    var bridgeDev = {}; job.zones.forEach(function (z) { if (z.net === "bridge") bridgeDev[nk(z.bridge)] = z.devices[0]; });
-    job.zones.forEach(function (z) {
-      if (z.net) return;
-      var chain = liveDevs(z).filter(function (d) { return !d.extra; }), known = chain.filter(function (d) { return d.scan; });
-      var off = known.filter(function (d) { return !inSv(d.scan.id); });
-      if (!off.length) return;
-      var bd = bridgeDev[nk(z.bridge)], bOff = bd && bd.scan && !inSv(bd.scan.id);
-      var on = known.filter(function (d) { return inSv(d.scan.id); }), nm = function (d) { return (d.tag || d.model) + " " + d.scan.id; };
-      var unknown = chain.length - known.length, txt;
-      if (bOff) txt = "Most likely start at the bridge " + z.bridge + " itself: SensorView does not have it, so nothing on its ports can answer. Check its power and its cable up to the hub / Eclypse.";
-      else if (!on.length) txt = "Most likely the cable from " + (z.bridge ? z.bridge + " port " + z.port : "the bridge port") + " to the first device (" + nm(off[0]) + "): none of the scanned devices on this port is in SensorView. Or the room's power is off.";
-      else {
-        var lastOn = -1; chain.forEach(function (d, i) { if (d.scan && inSv(d.scan.id)) lastOn = i; });
-        var firstOffAfter = chain.findIndex(function (d, i) { return i > lastOn && d.scan && !inSv(d.scan.id); });
-        var before = off.filter(function (d) { return chain.indexOf(d) < lastOn; });
-        if (firstOffAfter > 0) txt = "Most likely between " + nm(chain[lastOn]) + " (in SensorView) and " + nm(chain[firstOffAfter]) + " (not in SensorView): the cable or connector after " + (chain[lastOn].tag || chain[lastOn].model) + ".";
-        else txt = "";
-        if (before.length) txt += (txt ? " Also: " : "Most likely each has its own problem (its power or its connector): ") + before.map(nm).join(", ") + (before.length > 1 ? " are" : " is") + " missing, but devices further along the chain answer.";
-      }
-      if (unknown) txt += " (" + unknown + " device" + (unknown > 1 ? "s on this port are" : " on this port is") + " not scanned yet, so " + (unknown > 1 ? "their" : "its") + " status is unknown.)";
-      out.set(z.key, { text: txt, off: off.map(function (d) { return d.key; }), bridgeOff: !!bOff });
-    });
-    return out;
-  }
-
   /* ---------- saved on this device (IndexedDB): the job, its drawing crops and its wiring diagram PDF ----------
      v2 adds "pdfs" (the wiring diagram itself, so drawings not prepared yet can still be made after the app is closed or reloaded).
      Upgrading keeps the jobs and crops already saved. */
@@ -1067,7 +1079,7 @@
     ".tsv-stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}.tsv-img{position:absolute;left:0;top:0;display:block;max-width:none;pointer-events:none}" +
     ".tsv-ov{position:absolute;left:0;top:0;width:100%;height:100%}.tsv-dev{position:absolute;box-sizing:border-box;border:2px solid rgba(31,122,184,.45);border-radius:2px}" +
     ".tsv-dev.s-scanned,.tsv-dev.s-dup{border-color:#1d7a3e}.tsv-dev.s-conflict{border-color:#c62828;background:rgba(198,40,40,.07)}.tsv-dev.s-skipped,.tsv-dev.s-skipnote{border-color:#8a96a3;border-style:dashed}" +
-    ".tsv-dev.other{opacity:.45}.tsv-dev.virt{border-style:dashed;border-color:#1d7a3e}.tsv-dev.cur{border-color:#f5b800!important;background:rgba(245,184,0,.18);box-shadow:0 0 0 4px rgba(245,184,0,.55);animation:tsvp 1.2s ease-in-out infinite}" +
+    ".tsv-dev.other{opacity:.45}.tsv-dev.virt{border-style:dashed;border-color:#1565c0;background:rgba(21,101,192,.08)}.tsv-dev.cur{border-color:#f5b800!important;background:rgba(245,184,0,.18);box-shadow:0 0 0 4px rgba(245,184,0,.55);animation:tsvp 1.2s ease-in-out infinite}" +
     ".tsv-dev.hov{background:rgba(31,122,184,.18);border-color:#1f7ab8}@keyframes tsvp{50%{box-shadow:0 0 0 10px rgba(245,184,0,.25)}}" +
     ".tsv-stamp{position:absolute;box-sizing:border-box;font-family:'Courier New',Courier,monospace;white-space:pre;overflow:visible}.tsv-l{position:absolute;color:#282e36}.tsv-l.b{font-weight:700}.tsv-l.c{color:inherit}" +
     ".tsv-lead{position:absolute;transform-origin:0 0;height:0}.tsv-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:#5d6b7a;font:15px/1.4 system-ui,sans-serif}" +
@@ -1107,6 +1119,6 @@
     stickerRows: stickerRows, stickerJson: stickerJson, jobFromValue: jobFromValue, rowsFromValue: rowsFromValue, toRiserZones: toRiserZones,
     jobFromPdfBytes: jobFromPdfBytes, jpegsFromPdf: jpegsFromPdf, readFile: readFile,
     cropRect: cropRect, renderZone: renderZone, renderAll: renderAll, layoutPage: layoutPage, fsOf: fsOf, exportPdf: exportPdf, fmtAt: fmtAt,
-    Sound: Sound, wedge: wedge, scanPhoto: scanPhoto, Camera: Camera, startHere: startHere, Saved: Saved, View: View, crc32: crc32, esc: esc
+    Sound: Sound, wedge: wedge, scanPhoto: scanPhoto, Camera: Camera, Saved: Saved, View: View, crc32: crc32, esc: esc
   };
 })(typeof window !== "undefined" ? window : this);

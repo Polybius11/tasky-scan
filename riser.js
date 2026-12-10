@@ -165,7 +165,7 @@ const Riser = (() => {
       let trunc = false;
       while (k < L.length && NUMS.test(L[k])) { if (/#(\.{2,}|\u2026)/.test(L[k])) trunc = true; L[k].replace(/#(\d+)/g, (_, n) => nums.push(n)); k++; }
       const prev = L[i - 1] || "";
-      const unnumbered = !nums.length; // SDLA-style plans: "NCM PDT 9 RJB" then "[OS4]", no device numbers
+      const unnumbered = !nums.length; // some plans: "NCM PDT 9 RJB" then "[OS4]", no device numbers
       const g = ++grp;
       if (unnumbered && (z.standalone && !z.bridge)) { // nLight Air / standalone one-lines carry no SensorView numbers: list the devices by room so a sticker sheet can still be built
         if (z.standalone && !z.bridge) {
@@ -354,7 +354,7 @@ const Riser = (() => {
     return r.length > 12 ? r.slice(0, 12).join(", ") + ` and ${r.length - 12} more` : r.join(", ");
   }
 
-  // ----- floor-plan device numbers (risers drawn without numbers: Hangar B, Pinnacle) -----
+  // ----- floor-plan device numbers (risers drawn without device numbers) -----
   // On the plan pages every device symbol has its number under it ("nCP 9" / "#171") and the CAT5e runs are drawn as curves
   // from symbol centre to symbol centre, starting at an arrow labelled "To B15 P4 on Backbone". Following the drawn cables from
   // that arrow gives the devices of that bridge port. They are paired with the riser's devices of the same port only when the
