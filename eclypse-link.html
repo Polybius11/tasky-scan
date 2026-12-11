@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasky link</title>
+<style>
+body { font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; padding: 18px; background: #15191e; color: #e8edf2; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.sub { color: #9aa7b4; font-size: 14px; margin-bottom: 14px; }
+.row { display: flex; gap: 10px; margin: 12px 0; flex-wrap: wrap; }
+.n { flex: 1; min-width: 90px; background: #222a33; border-radius: 10px; padding: 10px 12px; }
+.n b { display: block; font-size: 26px; }
+.on b { color: #4cd07d; } .off b { color: #ff5d5d; }
+button, a.btn { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 12px 16px; background: #2f7de1; color: #fff; text-decoration: none; display: inline-block; }
+button.sec { background: #33404d; }
+#msg { margin-top: 12px; color: #9aa7b4; font-size: 14px; min-height: 1.4em; }
+.bad { color: #ff5d5d !important; }
+</style>
+</head>
+<body>
+<h1 id="gw">Eclypse</h1>
+<div class="sub" id="when">...</div>
+<div class="row">
+<div class="n on"><b id="nOn">-</b>Online</div>
+<div class="n off"><b id="nOff">-</b>Offline</div>
+</div>
+<div class="row">
+<a class="btn" id="back" href="#" hidden>Tasky Scan</a>
+<button type="button" id="again" class="sec">Refresh</button>
+</div>
+<div id="msg"></div>
+<script>
+/* Tasky link (Tasky Scan puts this file on the Eclypse, in the viewer's file store at usr/tasky/link.html). It lives on the
+   Eclypse so it can read the gateway's own device list (/ngw/devices.xml) and hand it to Tasky Scan, which runs on another
+   site and is not allowed to read the Eclypse itself. It only reads, with one exception: opened with #cp=1 (Tasky Scan does that
+   right after signing in with the factory login), it checks that admin / admin still works and, only then, sets the standard
+   password (what the Eclypse asks for on a new unit). Any other password is never touched.
+   This file is plain ASCII on purpose (Tasky Scan uploads it as a text form). */
+"use strict";
+var VER = 1;
+var OK_RETURN = /^(https:\/\/polybius11\.github\.io\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/;
+var last = null, pw = "";
+var CFG = { u: "admin", fp: "admin", sp: "Eclypse1234" };
+var NEW_PASS = CFG.sp;
+function cookie(k) { var m = new RegExp("(?:^|; )" + k + "=([^;]*)").exec(document.cookie); return m ? decodeURIComponent(m[1]) : ""; }
+function signIn(u, p) {
+  return fetch("/j_security_check", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "j_username=" + encodeURIComponent(u) + "&j_password=" + encodeURIComponent(p) }).then(function (r) { return !/log=error/.test(r.url); });
+}
+// the factory login still works: set the standard password (the same call as the Eclypse's own "Change your password" page)
+function fixPassword() {
+  say("Checking the login...");
+  return signIn(CFG.u, CFG.fp).then(function (ok) {
+    if (!ok) return "kept";
+    return fetch("/session", { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.json(); }).then(function (s) {
+      if (!s || s.userId == null) throw new Error("no user");
+      var h = { "Content-Type": "application/json" }, x = cookie("X-XSRF-TOKEN"); if (x) { h["XSRF-TOKEN"] = x; h["X-XSRF-TOKEN"] = x; }
+      return fetch("/api/rest/v1/user-management-v2/users/" + encodeURIComponent(s.userId), { method: "POST", credentials: "same-origin", headers: h,
+        body: JSON.stringify({ password: btoa(NEW_PASS), passwordReset: false }) });
+    }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return signIn(CFG.u, NEW_PASS);
+    }).then(function (ok2) { return ok2 ? "set" : "fail"; });
+  }).catch(function (e) { return "fail"; });
+}
+function $(id) { return document.getElementById(id); }
+function say(t, bad) { var m = $("msg"); m.textContent = t || ""; m.className = bad ? "bad" : ""; }
+function hashArg(k) { var m = new RegExp("[#&]" + k + "=([^&]*)").exec(location.hash); return m ? decodeURIComponent(m[1]) : ""; }
+function lab(el) { for (var c = el.firstElementChild; c; c = c.nextElementSibling) if (c.tagName === "Label") return (c.textContent || "").trim(); return ""; }
+function parse(xml) {
+  var doc = new DOMParser().parseFromString(xml, "text/xml"), root = doc.documentElement;
+  var out = { v: VER, at: new Date().toISOString(), host: location.host, gw: null, devs: [] };
+  var g = doc.getElementsByTagName("Gateway")[0];
+  if (g) out.gw = { id: g.getAttribute("ID"), model: g.getAttribute("Model"), label: lab(g) };
+  if (root && root.getAttribute("LastModified")) out.mod = root.getAttribute("LastModified");
+  for (var el = root ? root.firstElementChild : null; el; el = el.nextElementSibling) {
+    if (el.tagName !== "Device" && el.tagName !== "Device-offline") continue;
+    var p = el.getElementsByTagName("Parent")[0];
+    out.devs.push([el.getAttribute("ID") || "", el.tagName === "Device" ? 1 : 0, p ? p.getAttribute("ID") || "" : "", p ? p.getAttribute("Port") || "" : "", el.getAttribute("Model") || "", lab(el)]);
+  }
+  return out;
+}
+function show(d) {
+  var on = 0, off = 0; d.devs.forEach(function (x) { if (x[1]) on++; else off++; });
+  $("gw").textContent = d.gw ? (d.gw.label || d.gw.model) + " (" + d.gw.id + ")" : "Eclypse";
+  $("when").textContent = new Date(d.at).toLocaleTimeString() + " - " + location.host;
+  $("nOn").textContent = on; $("nOff").textContent = off;
+}
+function send(d) {
+  var msg = { tasky: "ngw", data: d, pw: pw }, sent = false;
+  if (window.opener && !window.opener.closed) { try { window.opener.postMessage(msg, "*"); sent = true; } catch (e) {} }
+  if (window.parent !== window) { try { window.parent.postMessage(msg, "*"); sent = true; } catch (e) {} }
+  return sent;
+}
+function load(first) {
+  say("");
+  return fetch("/ngw/devices.xml?rand=" + Date.now(), { cache: "no-store", credentials: "same-origin" }).then(function (r) {
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.text();
+  }).then(function (t) {
+    last = parse(t); show(last);
+    var sent = send(last), ret = hashArg("return");
+    if (ret && OK_RETURN.test(ret)) {
+      var href = ret + "#ngw=" + encodeURIComponent(JSON.stringify(last)) + (pw ? "&pw=" + pw : "");
+      $("back").hidden = false; $("back").href = href;
+      // no window to send it to (a phone may open this in its own browser): go straight back to Tasky Scan with the list
+      if (!sent && first) location.replace(href);
+    }
+    if (sent) say("Sent to Tasky Scan." + (pw === "set" ? " Password set to the standard one." : pw === "fail" ? " Could not set the password." : ""));
+    return last;
+  }).catch(function (e) { say("Could not read the device list: " + e.message, true); });
+}
+$("again").addEventListener("click", function () { load(false); });
+window.addEventListener("message", function (e) { if (e.data && e.data.tasky === "ngw?") load(false); });
+if (hashArg("cp") === "1") fixPassword().then(function (r) { pw = r; load(true); }); else load(true);
+setInterval(function () { if (!document.hidden) load(false); }, 15000);
+</script>
+</body>
+</html>
