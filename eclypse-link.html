@@ -38,9 +38,9 @@ button.sec { background: #33404d; }
    password (what the Eclypse asks for on a new unit). Any other password is never touched.
    This file is plain ASCII on purpose (Tasky Scan uploads it as a text form). */
 "use strict";
-var VER = 1;
+var VER = 2;
 var OK_RETURN = /^(https:\/\/polybius11\.github\.io\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/;
-var last = null, pw = "";
+var last = null, pw = "", files = null;
 var CFG = { u: "admin", fp: "admin", sp: "Eclypse1234" };
 var NEW_PASS = CFG.sp;
 function cookie(k) { var m = new RegExp("(?:^|; )" + k + "=([^;]*)").exec(document.cookie); return m ? decodeURIComponent(m[1]) : ""; }
@@ -88,7 +88,7 @@ function show(d) {
   $("nOn").textContent = on; $("nOff").textContent = off;
 }
 function send(d) {
-  var msg = { tasky: "ngw", data: d, pw: pw }, sent = false;
+  var msg = { tasky: "ngw", data: d, pw: pw, files: files }, sent = false;
   if (window.opener && !window.opener.closed) { try { window.opener.postMessage(msg, "*"); sent = true; } catch (e) {} }
   if (window.parent !== window) { try { window.parent.postMessage(msg, "*"); sent = true; } catch (e) {} }
   return sent;
@@ -98,6 +98,10 @@ function load(first) {
   return fetch("/ngw/devices.xml?rand=" + Date.now(), { cache: "no-store", credentials: "same-origin" }).then(function (r) {
     if (!r.ok) throw new Error("HTTP " + r.status);
     return r.text();
+  }).then(function (t) {
+    // the zone labels and the network map too (for the SensorView database file); either may be missing
+    function get(n) { return fetch("/ngw/" + n + "?rand=" + Date.now(), { cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; }); }
+    return Promise.all([get("labels.json"), get("network_topology.txt")]).then(function (x) { files = { xml: t, labels: x[0], topo: x[1] }; return t; });
   }).then(function (t) {
     last = parse(t); show(last);
     var sent = send(last), ret = hashArg("return");
