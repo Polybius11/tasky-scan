@@ -1,5 +1,6 @@
 /* TaskySvdb: makes a SensorView database file (.svdb) from what an Eclypse serves without signing in
-   (/ngw/devices.xml + /ngw/labels.json). No dependencies; works in a browser (Tasky Scan) and in node (tests).
+   (/ngw/devices.xml, labels.json, network_topology.txt, and when SensorView has written them profiles.xml,
+   control_channels.xml, super_channels.xml). No dependencies; works in a browser (Tasky Scan) and in node (tests).
 
    How: tools/svdbtpl.js holds an EMPTY SensorView database (sensor.mdb, Jet 4) with room set aside in the tables
    Tasky fills. It has no indexes or relationships, no users and no private settings. makeMdb() writes rows into
@@ -8,7 +9,7 @@
 (function (root) {
   "use strict";
   const PS = 4096, LVAL = 0x4C41564C;
-  const FILL = ["Devices", "Gateways", "Zones", "ZoneDevices", "ZoneChannels", "Buttons", "PhysicalButtons"];
+  const FILL = ["Devices", "Gateways", "Zones", "ZoneDevices", "ZoneChannels", "Buttons", "PhysicalButtons", "Profiles", "GatewayProfiles", "ProfileSchedules", "ProfileCommands", "GlobalChannels", "SuperChannels"];
 
   /* ---------- little helpers ---------- */
   const u16 = (b, o) => b[o] | b[o + 1] << 8;
@@ -80,6 +81,13 @@
       if (c.type === 1) { if (v) set(); continue; }
       if (v === null || v === undefined) continue;
       set();
+      if (c.type === 15) { // GUID, stored the Microsoft way (first three parts little-endian)
+        const h = String(v).replace(/[^0-9a-f]/gi, ""), g = new Uint8Array(16), at = [3, 2, 1, 0, 5, 4, 7, 6, 8, 9, 10, 11, 12, 13, 14, 15];
+        if (h.length !== 32) throw new Error(c.name + " is not a GUID: " + v);
+        for (let i = 0; i < 16; i++) g[at[i]] = parseInt(h.substr(i * 2, 2), 16);
+        if (c.flags & 1) fixed.set(g, c.fixOff); else vars[c.varIdx] = g;
+        continue;
+      }
       if (c.flags & 1) {
         const o = c.fixOff, dv = new DataView(fixed.buffer);
         if (c.type === 2) fixed[o] = v & 255;
@@ -226,7 +234,7 @@
     else if (/^nPODM-4S/i.test(m)) n = 4;
     else if (/^(nPOD-KEY|nIO-|nRP-Main)/i.test(m)) n = 1;
     if (!n) return [];
-    if (poles > 0 && !/^(nPOD-TOUCH|nTS-)/i.test(m)) n = poles;
+    if (poles > 0 && !/^(nPOD-TOUCH|nTS-|nPODM-[24]S)/i.test(m)) n = poles; // an nPODM-4S has 5 poles but 4 buttons (SensorView)
     const out = []; for (let i = 1; i <= n; i++) out.push({ i, mode: mode(i) }); return out;
   }
   // network_topology.txt lists every device the Eclypse knows, offline ones too (devices.xml has online ones only)
@@ -255,15 +263,15 @@
     const labels = {}; for (const z of (o.labels && o.labels.zones) || []) labels[z.bridge + ":" + z.port] = z.label || "";
     const kids = {}; for (const d of devs) (kids[d.parent] = kids[d.parent] || []).push(d);
     for (const k in kids) kids[k].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-    const T = { Devices: [], Gateways: [], Zones: [], ZoneDevices: [], ZoneChannels: [], Buttons: [], PhysicalButtons: [] };
+    const T = { Devices: [], Gateways: [], Zones: [], ZoneDevices: [], ZoneChannels: [], Buttons: [], PhysicalButtons: [], Profiles: [], GatewayProfiles: [], ProfileSchedules: [], ProfileCommands: [], GlobalChannels: [], SuperChannels: [] };
     const zoneOf = {}; let bac = 3, zid = 0, bid = 0;
     const deg = v => { const a = Math.abs(v), dd = Math.floor(a); return [dd, Math.round((a - dd) * 60)]; };
     const [latD, latM] = isFinite(gw.lat) ? deg(gw.lat) : [0, 0], [lonD, lonM] = isFinite(gw.lon) ? deg(gw.lon) : [0, 0];
     T.Devices.push({ DeviceID: gw.id, BacnetBaseID: bac++, Scheme: 7, Mask: 3, ModelName: gw.model === "nECY" ? "nECY" : modelName(gw.model), ParentGatewayID: null, ParentID: null, Port: null,
       TimeFirstDiscovered: now, TimeLastDiscovered: now, FirmwareVersion: gw.app || "", LoaderFirmwareVersion: null, AlternateFirmwareVersion: gw.kernel || null, DateCode: gw.date || "",
-      DeviceState: 0, IPV4Address: ip, Hostname: "", CapabilitiesString: gw.caps, UserLabelCurrent: gw.label, UserLabelAuthority: gw.label, BacnetEnabled: false, EncryptionFlags: 0 });
+      DeviceState: 0, IPV4Address: ip, Hostname: "", CapabilitiesString: gw.caps, UserLabelCurrent: gw.label || null, UserLabelAuthority: gw.label || null, BacnetEnabled: false, EncryptionFlags: 0 });
     T.Gateways.push({ DeviceID: gw.id, MacAddr: gw.mac ? gw.mac.toLowerCase() : null, Ignore: false, LatDNorth: latD, LatMNorth: latM, LongDWest: lonD, LongMWest: lonM, TimeZone: gw.tz,
-      NtpServerCurrent: gw.ntp, NtpServerAuthority: gw.ntp, JaceID: null, WebServerPort: gw.port, AirSiteID: null, SuperChannelsInitialized: false });
+      NtpServerCurrent: gw.ntp, NtpServerAuthority: gw.ntp, JaceID: null, WebServerPort: gw.port, AirSiteID: null, SuperChannelsInitialized: /<Super-Channels\b/.test(o.superChannels || "") });
     (function walk(pid) {
       for (const d of kids[pid] || []) {
         const lab = d.label.slice(0, 20) || null, m = modelName(d.model);
@@ -286,6 +294,10 @@
             let a = s;
             if (/^nGWY/i.test(m)) a = { Default: s.Default };
             else if (d.settings.Master && d.settings.Master.length <= 4) a = Object.assign({}, s, { Master: "0000" });
+            // as SensorView stores them (seen on every one in a real Eclypse export): an nRP's Authority Master is the first 21
+            // bytes, and an nCM-ADCX's Authority Default has bit 0x40 of byte 16 cleared
+            if (/^nRP$/i.test(m) && s.Master && s.Master.length > 42) a = Object.assign({}, a, { Master: s.Master.slice(0, 42) });
+            if (/^nCM-ADCX/i.test(m) && s.Default && s.Default.length >= 34) a = Object.assign({}, a, { Default: s.Default.slice(0, 32) + (parseInt(s.Default.substr(32, 2), 16) & 0xBF).toString(16).toUpperCase().padStart(2, "0") + s.Default.slice(34) });
             js = JSON.stringify({ V: 1, Current: s, Authority: a });
           }
           T.ZoneDevices.push({ DeviceID: d.id, ZoneID: zoneOf[key], SettingsJson: js, FixtureID: 0 });
@@ -295,8 +307,52 @@
       }
     })(gw.id);
     let zc = 0;
-    for (const z of T.Zones) for (let type = 1; type <= 3; type++) for (let ch = 1; ch <= 16; ch++) T.ZoneChannels.push({ ZoneChannelID: ++zc, ZoneID: z.ZoneID, ZoneChannelNumber: ch, ControlSignalType: type, ZoneChannelName: "", SuperChannelNumber: null });
+    // channel names SensorView gave a port's local channels (control_channels.xml, written to the Eclypse by SensorView)
+    const chName = {}, TYPE = { switch: 1, occupancy: 2, photocell: 3 };
+    for (const m of String(o.channels || "").match(/<Local-Channel\b[^>]*>/g) || []) {
+      const ty = TYPE[(attr(m, "Type") || "").toLowerCase()]; if (ty) chName[attr(m, "ParentID") + ":" + attr(m, "Port") + ":" + ty + ":" + attr(m, "ChannelNumber")] = unx(attr(m, "Label") || ""); }
+    for (const z of T.Zones) for (let type = 1; type <= 3; type++) for (let ch = 1; ch <= 16; ch++)
+      T.ZoneChannels.push({ ZoneChannelID: ++zc, ZoneID: z.ZoneID, ZoneChannelNumber: ch, ControlSignalType: type, ZoneChannelName: chName[z.ParentDeviceID + ":" + z.Port + ":" + type + ":" + ch] || "", SuperChannelNumber: null });
+    // global channels (a switch or sensor controlling relays on other ports, bridges or Eclypses): SensorView's ChannelID is
+    // type * 256 + channel number - 1; its SuperChannelNumber is its own random key (not on the Eclypse), so Tasky makes a fixed one
+    for (const m of String(o.channels || "").match(/<Global-Channel\b[^>]*>/g) || []) {
+      const ty = TYPE[(attr(m, "Type") || "").toLowerCase()], num = parseInt(attr(m, "ChannelNumber"), 10); if (!ty || !(num > 0)) continue;
+      const sc = (crc32(new TextEncoder().encode("tasky-global:" + ty + ":" + num)) >>> 1) || 1;
+      T.GlobalChannels.push({ ChannelID: ty * 256 + num - 1, GatewayID: gw.id, SuperChannelNumber: sc });
+      T.SuperChannels.push({ SuperChannelNumber: sc, ChannelName: unx(attr(m, "Label") || "").slice(0, 50), ChannelType: ty });
+    }
+    profiles(o.profiles, gw.id, T);
     return T;
+  }
+
+  // profiles.xml (written to the Eclypse by SensorView): profiles, their schedules and the command each device gets
+  const xmlDate = (d, t) => { const m = /^(\d+)-(\d+)-(\d+)/.exec(d || ""), n = /^(\d+):(\d+):?(\d*)/.exec(t || "0:0"); return m ? new Date(+m[1], m[2] - 1, +m[3], n ? +n[1] : 0, n ? +n[2] : 0, n && n[3] ? +n[3] : 0) : null; };
+  const isoDate = s => { const m = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+):(\d+)/.exec(s || ""); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null; };
+  function profiles(xml, gwId, T) {
+    let legacy = 0;
+    const list = String(xml || "").match(/<Profile\b[\s\S]*?<\/Profile>/g) || [];
+    list.forEach((p, i) => {
+      const head = /<Profile\b[^>]*>/.exec(p)[0], id = (attr(head, "ID") || "").replace(/[{}]/g, "").toLowerCase(); if (!id) return;
+      const bac = i + 1, when = isoDate(attr(head, "LastModified")), blink = /^true$/i.test(attr(head, "BlinkWarning") || "") || /<BlinkWarning\b[^>]*>\s*true/i.test(p);
+      T.Profiles.push({ ProfileID: id, BacnetID: bac, ProfileName: unx(attr(head, "Name") || ""), TimeOfModification: when, HasBlinkWarning: blink, GlobalOrdering: bac });
+      T.GatewayProfiles.push({ GatewayID: gwId, ProfileID: id, ProfileState: 1, Priority: parseInt(attr(head, "Priority"), 10) || 0, CurrentBacnetID: bac });
+      (p.match(/<Schedule\b[\s\S]*?<\/Schedule>/g) || []).forEach((sc, k) => {
+        const st = tag(sc, "StartTime"), en = tag(sc, "EndTime"), rec = (tag(sc, "Recurrence") || {}).a || "";
+        // a time, or sunrise (type 1) / sunset (type 2) with an offset such as PT30M or -PT30M
+        const at = a => { a = a || ""; const sr = attr(a, "SunriseOffset"), ss = attr(a, "SunsetOffset"), off = sr != null ? sr : ss;
+          const m = /^(-?)PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(off || ""), min = m ? (m[1] ? -1 : 1) * ((+m[2] || 0) * 60 + (+m[3] || 0)) : 0;
+          return { when: xmlDate(attr(a, "Date"), off != null ? "0:0" : attr(a, "Time")), type: sr != null ? 1 : ss != null ? 2 : 0, min }; };
+        const A = at(st && st.a), E = at(en && en.a), stop = attr(rec, "StopAfterDate"), cnt = attr(rec, "StopAfterCount");
+        T.ProfileSchedules.push({ ProfileID: id, ScheduleID: k + 1, LegacyScheduleID: ++legacy,
+          StartTime: A.when, StartTimeType: A.type, StartTimeOffsetMinutes: A.min, EndTime: E.when, EndTimeType: E.type, EndTimeOffsetMinutes: E.min,
+          RecurrenceString: attr(rec, "Value") || "", ExpirationDate: stop ? xmlDate(stop, "0:0") : new Date(1980, 0, 1),
+          RecurrenceCount: cnt ? parseInt(cnt, 10) || 0 : 0, TimeOfCreation: when });
+      });
+      for (const c of p.match(/<Command\b[^>]*>/g) || []) { // packet: A5, device (4), Eclypse (4), length, 4C, the command, CRC (2)
+        const pk = (attr(c, "Packet") || "").toUpperCase(); if (pk.length < 30) continue;
+        T.ProfileCommands.push({ ProfileID: id, DeviceID: pk.slice(2, 10), CommandString: pk.slice(22, -4) });
+      }
+    });
   }
 
   const b64 = s => { if (typeof atob === "function") { const t = atob(s), o = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) o[i] = t.charCodeAt(i); return o; } return new Uint8Array(Buffer.from(s, "base64")); };
