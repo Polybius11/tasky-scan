@@ -29,7 +29,7 @@ button.sec { background: #33404d; }
 <a class="btn" id="back" href="#" hidden>Tasky Scan</a>
 <button type="button" id="again" class="sec">Refresh</button>
 </div>
-<div id="msg"></div>
+<div id="msg">Connected to the Eclypse. Reading devices...</div>
 <script>
 /* Tasky link (Tasky Scan puts this file on the Eclypse, in the viewer's file store at usr/tasky/link.html). It lives on the
    Eclypse so it can read the gateway's own device list (/ngw/devices.xml) and hand it to Tasky Scan, which runs on another
@@ -38,7 +38,7 @@ button.sec { background: #33404d; }
    password (what the Eclypse asks for on a new unit). Any other password is never touched.
    This file is plain ASCII on purpose (Tasky Scan uploads it as a text form). */
 "use strict";
-var VER = 3;
+var VER = 4;
 var OK_RETURN = /^(https:\/\/polybius11\.github\.io\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/;
 var last = null, pw = "", files = null;
 var CFG = { u: "admin", fp: "admin", sp: "Eclypse1234" };
@@ -94,7 +94,6 @@ function send(d) {
   return sent;
 }
 function load(first) {
-  say("");
   return fetch("/ngw/devices.xml?rand=" + Date.now(), { cache: "no-store", credentials: "same-origin" }).then(function (r) {
     if (!r.ok) throw new Error("HTTP " + r.status);
     return r.text();
@@ -106,7 +105,7 @@ function load(first) {
     return Promise.all([get("labels.json"), get("network_topology.txt"), get("profiles.xml", /<Profiles\b/), get("control_channels.xml", /<Control-Channels\b/), get("super_channels.xml", /<Super-Channels\b/)])
       .then(function (x) { files = { xml: t, labels: x[0], topo: x[1], profiles: x[2], channels: x[3], supers: x[4] }; return t; });
   }).then(function (t) {
-    last = parse(t); show(last);
+    last = parse(t); show(last); say("");
     var sent = send(last), ret = hashArg("return");
     if (ret && OK_RETURN.test(ret)) {
       var href = ret + "#ngw=" + encodeURIComponent(JSON.stringify(last)) + (pw ? "&pw=" + pw : "");
@@ -118,6 +117,8 @@ function load(first) {
     return last;
   }).catch(function (e) { say("Could not read the device list: " + e.message, true); });
 }
+// tell Tasky Scan at once that this page runs (so it is signed in): it stops its sign-in steps and waits for the list
+if (window.opener && !window.opener.closed) { try { window.opener.postMessage({ tasky: "hello", v: VER }, "*"); } catch (e) {} }
 $("again").addEventListener("click", function () { load(false); });
 window.addEventListener("message", function (e) { if (e.data && e.data.tasky === "ngw?") load(false); });
 if (hashArg("cp") === "1") fixPassword().then(function (r) { pw = r; load(true); }); else load(true);
