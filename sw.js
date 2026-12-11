@@ -1,7 +1,7 @@
 /* Tasky Scan service worker: keeps every file of the app on the phone so it works with no signal.
    Cache first, nothing is ever fetched from anywhere but this site. app/assemble.py rewrites VERSION when any file changes,
    so a phone picks up a new version the next time it opens the app with a connection. */
-const VERSION = "3bfbb0463e35";
+const VERSION = "3c657ddd8c72";
 const CACHE = "tasky-scan-" + VERSION;
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "scanjob.js", "riser.js", "LICENSE.txt", "eclypse-link.html", "punchxl.js", "xl.js", "svdbmake.js", "svdbtpl.js",
