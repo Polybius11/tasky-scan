@@ -134,7 +134,7 @@
   function zoneSort(job) {
     var ecyIdx = {}; (job.ecys || []).forEach(function (e, i) { ecyIdx[e.key] = i; });
     var rank = function (z) {
-      if (!z.ecy) return [9, 0, 0, z.page || 0, z.callout || 0, z.key];
+      if (!z.ecy) return job.hand ? [9, 0, 0, 0, 0, z.at || "", z.key] : [9, 0, 0, z.page || 0, z.callout || 0, z.key];
       var br = z.net === "ecy" ? [-1, 0, ""] : bridgeRank(z.bridge);
       return [ecyIdx[z.ecy] == null ? 8 : ecyIdx[z.ecy], br[0], br[1], br[2], z.net ? -1 : (+z.port || 999), z.key];
     };
@@ -338,6 +338,7 @@
     var rm = [x.removed, y.removed].filter(Boolean).sort(function (a, b) { return a.at < b.at ? -1 : 1; })[0];
     if (rm) out.removed = clone(rm);
     ["page", "box"].forEach(function (f) { if (out[f] == null && y[f] != null) out[f] = clone(y[f]); });
+    if (y.edAt && !(x.edAt >= y.edAt)) ["model", "kind", "room", "tag", "edAt"].forEach(function (f) { if (y[f] != null) out[f] = y[f]; }); // a hand-built job: the newer name / model
     settle(out, recsOf(x).concat(recsOf(y)));
     return out;
   }
@@ -345,11 +346,14 @@
     var out = clone(a), rep = { zonesAdded: 0, devicesAdded: 0, newScans: 0, newConflicts: 0, sameJob: a.id === b.id };
     var before = stats(a);
     var zi = new Map(out.zones.map(function (z) { return [z.key, z]; }));
-    (b.ecys || []).forEach(function (e) { if (!out.ecys.some(function (x) { return x.key === e.key; })) out.ecys.push(clone(e)); });
+    (b.ecys || []).forEach(function (e) { var ea = out.ecys.find(function (x) { return x.key === e.key; }); if (!ea) { out.ecys.push(clone(e)); return; }
+      if (e.edAt && !(ea.edAt >= e.edAt)) { ea.name = e.name; ea.edAt = e.edAt; } if (e.gone && !ea.gone) ea.gone = clone(e.gone); });
     b.zones.forEach(function (zb) {
       var za = zi.get(zb.key);
       if (!za) { out.zones.push(clone(zb)); zi.set(zb.key, out.zones[out.zones.length - 1]); rep.zonesAdded++; return; }
       if (!za.img && zb.img) za.img = clone(zb.img);
+      if (zb.gone && !za.gone) za.gone = clone(zb.gone);
+      if (zb.edAt && !(za.edAt >= zb.edAt)) ["room", "port", "bridge", "edAt"].forEach(function (f) { if (zb[f] != null) za[f] = zb[f]; });
       ["page", "box", "tbox"].forEach(function (f) { if (za[f] == null && zb[f] != null) za[f] = clone(zb[f]); });
       var di = new Map(za.devices.map(function (d, i) { return [d.key, i]; }));
       zb.devices.forEach(function (db) {
@@ -418,7 +422,7 @@
   function rowsFromValue(v) { var j = jobFromValue(v); return j ? stickerRows(j) : null; }
   // for the Sticker Sheet Form: the job as wiring-diagram zones (what Riser.fromPdf gives), devices carrying their scanned id
   function toRiserZones(job) {
-    var zs = job.zones.filter(function (z) { return !z.net; }).map(function (z) {
+    var zs = job.zones.filter(function (z) { return !z.net && !z.gone; }).map(function (z) {
       return { bridge: z.bridge, port: z.port, room: z.room, floor: z.floor, sheet: z.sheet, callout: z.callout, standalone: !!z.standalone, airPage: !!z.air,
         devices: liveDevs(z).map(function (d) { return { n: d.n, model: d.model, tag: d.tag, room: d.room, sl: d.sl, fixture: !!d.fixture, air: !!d.air, id: d.scan ? d.scan.id : "" }; }) };
     });
@@ -540,7 +544,7 @@
      in job.source.pages[page-1].img = {s, tiles:[{rect, w, h, crc, len} | {rect, blank:true}]}) so the PDF shows the drawing uncut.
      Tiles are at most 2048 px a side (phones limit canvas size). Re-opening a scan PDF finds them again by CRC-32, like the crops. */
   var PAGE_TILE = 2048;
-  function pageList(job) { var ps = []; job.zones.forEach(function (z) { if (z.page && !z.net && ps.indexOf(z.page) < 0) ps.push(z.page); }); return ps.sort(function (a, b) { return a - b; }); }
+  function pageList(job) { if (job.hand) return []; var ps = []; job.zones.forEach(function (z) { if (z.page && !z.net && ps.indexOf(z.page) < 0) ps.push(z.page); }); return ps.sort(function (a, b) { return a - b; }); }
   function pageInfo(job, p) { var pg = job.source && job.source.pages && job.source.pages[p - 1]; return pg && pg.img && pg.img.tiles ? pg.img : null; }
   function tileKey(p, i) { return "PG:" + p + ":" + i; }
   function pageReady(job, images, p) { var pi = pageInfo(job, p); return !!pi && pi.tiles.every(function (t, i) { return t.blank || !!images[tileKey(p, i)]; }); }
@@ -580,6 +584,7 @@
   function fsOf(job, page) {
     var c = fsCache.get(job); if (!c) { c = {}; fsCache.set(job, c); }
     if (c[page] != null) return c[page];
+    var pg0 = job.source && job.source.pages && job.source.pages[(page || 1) - 1]; if (pg0 && pg0.f) { c[page] = pg0.f; return pg0.f; }
     var hs = []; job.zones.forEach(function (z) { z.devices.forEach(function (d) { if (d.box && d.page === page) hs.push(d.box[3] - d.box[1]); }); });
     hs.sort(function (a, b) { return a - b; });
     var pw = (job.source.pages[(page || 1) - 1] || { w: 3456 }).w, f = hs.length ? hs[hs.length >> 1] / 14.7 : pw / 384;
@@ -781,21 +786,25 @@
     var ix = index(job), st = stats(job), stamp = fmtAt(now()), by = ascii(opt.by || "");
     ix.sv = typeof opt.sv === "function" ? opt.sv : null; // SV Plus: every scanned ID marked ONLINE (in the .svdb) or OFFLINE
     var pages = []; job.zones.forEach(function (z) { if (z.page && !z.net && pages.indexOf(z.page) < 0) pages.push(z.page); }); pages.sort(function (a, b) { return a - b; });
+    var plan = job.hand ? handPlan(clone(job)) : null; // a hand-built job: its pages are drawn as vector (the riser first)
+    if (plan) pages = plan.pages.map(function (x, i) { return i + 1; });
     var doc = null, first = true;
     var newPage = function (w, h) { var o = w > h ? "l" : "p"; if (first) { doc = new J({ unit: "pt", format: [w, h], orientation: o, compress: true }); first = false; } else doc.addPage([w, h], o); };
     say("Cover page", 0);
     coverPage(job, ix, st, { newPage: newPage, get doc() { return doc; } }, stamp, by, opt);
     for (var pi = 0; pi < pages.length; pi++) {
-      var p = pages[pi], pg = job.source.pages[p - 1] || { w: 3456, h: 2592 }, f = fsOf(job, p);
+      var p = pages[pi], pg = (plan ? plan.pages[p - 1] : job.source.pages[p - 1]) || { w: 3456, h: 2592 }, f = plan ? HL.f : fsOf(job, p);
       say("Drawing riser page " + (pi + 1) + " of " + pages.length, pi / (pages.length + 2));
       newPage(pg.w, pg.h);
       var zs = job.zones.filter(function (z) { return z.page === p && !z.net; });
       // the whole page first (network riser, cables, notes), then the sharper one-line crops over it
-      var pinf = pageInfo(job, p), tl = [];
+      var pinf = plan ? null : pageInfo(job, p), tl = [];
+      if (plan) handDraw(plan.pages[p - 1].ops, pdfPen(doc));
       if (pinf) pinf.tiles.forEach(function (t, i) { var im0 = images[tileKey(p, i)]; if (!t.blank && im0) tl.push({ im: im0, rect: t.rect, crc: t.crc }); });
       for (var ti = 0; ti < tl.length; ti++) { var tu = new Uint8Array(await tl[ti].im.arrayBuffer()), tr = tl[ti].rect; doc.addImage(tu, "JPEG", tr[0], tr[1], tr[2] - tr[0], tr[3] - tr[1], "p" + tl[ti].crc, "NONE"); }
       for (var zi = 0; zi < zs.length; zi++) {
         var z = zs[zi], im = images[z.key];
+        if (plan) continue;
         if (im && z.img) { var u8 = new Uint8Array(await im.arrayBuffer()), r = z.img.rect; doc.addImage(u8, "JPEG", r[0], r[1], r[2] - r[0], r[3] - r[1], "z" + z.img.crc, "NONE"); }
         else if (z.box && !tl.length) { doc.setDrawColor(150); doc.setLineWidth(1); doc.rect(z.box[0], z.box[1], z.box[2] - z.box[0], z.box[3] - z.box[1], "S"); doc.setFont("helvetica", "normal"); doc.setFontSize(2 * f); doc.setTextColor(90); doc.text(ascii(zoneTitle(z)) + " (drawing not available in this file)", z.box[0] + f, z.box[1] + 2.5 * f); }
       }
@@ -1156,7 +1165,7 @@
       st.rect = r;
       stage.style.width = (r[2] - r[0]) + "px"; stage.style.height = (r[3] - r[1]) + "px";
       var blob = st.images[z.key];
-      if (st.imgKey !== z.key + ":" + (blob ? blob.size : 0)) { if (st.url) URL.revokeObjectURL(st.url); st.url = blob ? URL.createObjectURL(blob) : null; st.imgKey = z.key + ":" + (blob ? blob.size : 0);
+      var ik = z.key + ":" + (blob ? blob.size : 0) + ":" + (z.img && z.img.crc || ""); if (st.imgKey !== ik) { if (st.url) URL.revokeObjectURL(st.url); st.url = blob ? URL.createObjectURL(blob) : null; st.imgKey = ik;
         if (st.url) { img.src = st.url; img.hidden = false; } else { img.removeAttribute("src"); img.hidden = true; } }
       img.style.left = (ir[0] - r[0]) + "px"; img.style.top = (ir[1] - r[1]) + "px"; img.style.width = (ir[2] - ir[0]) + "px"; img.style.height = (ir[3] - ir[1]) + "px";
       draw();
@@ -1218,10 +1227,221 @@
     ".tsv-zoom{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:3}.tsv-zoom button{width:38px;height:38px;border-radius:8px;border:1px solid #b9c2cc;background:rgba(255,255,255,.92);color:#18212b;font:700 20px/1 system-ui,sans-serif;cursor:pointer;padding:0}";
   function addCss() { if (typeof document === "undefined" || document.getElementById("tsv-css")) return; var s = document.createElement("style"); s.id = "tsv-css"; s.textContent = VIEW_CSS; document.head.appendChild(s); }
 
+  /* ---------- jobs built by hand (no wiring diagram): Tasky Scan's + button ----------
+     job.hand = 1. The same job format, built from taps instead of a drawing:
+     - an Eclypse = job.ecys[{key, name}] + its "ecy" network zone: its own sticker first, then devices wired straight to it
+     - a bridge   = a "bridge" network zone (zone.bid) holding its sticker; its ports are zones with the same bid, port number and room
+     - a standalone room = a zone with standalone:true
+     Keys are random (H...), so anything can be renamed. Deleting marks devices removed and zones gone (merges keep that), and
+     renames carry edAt so the newer name wins in a merge.
+     handPlan() lays the job out as drawn pages (page 1 = the riser, then one page per bridge, then the standalone rooms), giving
+     each device a box like a wiring diagram's (so taps, ID stamps and the scan PDF work as usual), and lists what to draw on each
+     page; handImage() draws one port as a picture for the phone, the scan PDF draws the pages as vector. */
+  var HL = { f: 10, m: 40, lbl: 300, w: 200, h: 147, gx: 60, per: 4, rp: 377, head: 170 };
+  HL.pw = HL.m + HL.lbl + HL.per * (HL.w + HL.gx) + HL.m;
+  var INK = "#1d2833", GREY = "#5f6b78", PALE = "#c9d1da", SOFT = "#f3f5f7";
+  var HKIND = { sensor: "SENSOR", "switch": "SWITCH", relay: "RELAY / PACK", other: "DEVICE" };
+  var live = function (z) { return !z.gone; };
+  function handNew(name, ctx) {
+    ctx = ctx || {}; var at = now();
+    return { format: "tasky-scan", v: V, id: "ts-" + rid(), job: String(name || "New job").trim() || "New job", hand: 1, createdAt: at, updatedAt: at,
+      source: { name: "", size: 0, pages: [] }, ecys: [], zones: [], log: [{ at: at, by: ctx.by || "", what: "new-hand" }] };
+  }
+  function handEcy(job, name, ctx) {
+    ctx = ctx || {}; var k = "E" + rid(), at = now(), zk = "NET:E:" + k;
+    job.ecys.push({ key: k, name: name, at: at });
+    job.zones.push({ key: zk, ecy: k, bridge: "", port: "", room: "", floor: "", net: "ecy", at: at, devices: [{ key: zk + "/ECY", n: "", model: "nECY", tag: name, room: "", sl: "", kind: "other", net: "ecy" }] });
+    addLog(job, { at: at, by: ctx.by || "", what: "add-ecy", key: zk }); zoneSort(job); return k;
+  }
+  function handBridge(job, ecy, name, ctx) {
+    ctx = ctx || {}; var id = "H" + rid(), at = now(), zk = "NET:B:" + id;
+    job.zones.push({ key: zk, ecy: ecy, bid: id, bridge: name, port: "", room: "", floor: "", net: "bridge", at: at, devices: [{ key: zk + "/BRG", n: "", model: "nBRG 8", tag: name, room: "", sl: "", kind: "other", net: "bridge" }] });
+    addLog(job, { at: at, by: ctx.by || "", what: "add-bridge", key: zk }); zoneSort(job); return id;
+  }
+  function handPort(job, bid, port, room, ctx) {
+    ctx = ctx || {}; var b = job.zones.find(function (z) { return z.net === "bridge" && z.bid === bid && live(z); }); if (!b) return null;
+    var at = now(), zk = "H:" + rid();
+    job.zones.push({ key: zk, ecy: b.ecy, bid: bid, bridge: b.bridge, port: String(port), room: room || "", floor: "", at: at, devices: [] });
+    addLog(job, { at: at, by: ctx.by || "", what: "add-port", key: zk }); zoneSort(job); return zk;
+  }
+  function handRoom(job, room, ctx) {
+    ctx = ctx || {}; var at = now(), zk = "H:" + rid();
+    job.zones.push({ key: zk, ecy: "", bridge: "", port: "", room: room || "", floor: "", standalone: true, at: at, devices: [] });
+    addLog(job, { at: at, by: ctx.by || "", what: "add-room", key: zk }); zoneSort(job); return zk;
+  }
+  // kind: sensor / switch / relay / other; name: the device's own name (blank = standard naming from the port's room)
+  function handDevice(job, zkey, kind, model, name, ctx) {
+    ctx = ctx || {}; var z = index(job).zone.get(zkey); if (!z) return null;
+    var at = now(), k = zkey + "/H" + rid(), d = { key: k, n: "", model: model || "", tag: "", room: name || "", sl: "", kind: HKIND[kind] ? kind : "other", hand: 1, addedAt: at, addedBy: ctx.by || "" };
+    if (z.net) { d.net = z.net; d.tag = name || model || ""; d.room = ""; }
+    z.devices.push(d); addLog(job, { at: at, by: ctx.by || "", what: "add-device", key: k }); return k;
+  }
+  // delete: devices are marked removed (their scans stay in the history), zones gone
+  function handDelete(job, keys, ctx) {
+    ctx = ctx || {}; var at = now(), ix = index(job), n = 0;
+    (keys.zones || []).forEach(function (zk) { var z = ix.zone.get(zk); if (!z || z.gone) return; z.gone = { at: at, by: ctx.by || "" }; n++;
+      z.devices.forEach(function (d) { if (!d.removed) d.removed = { at: at, by: ctx.by || "", hand: 1 }; }); addLog(job, { at: at, by: ctx.by || "", what: "delete", key: zk }); });
+    (keys.devices || []).forEach(function (dk) { var o = ix.dev.get(dk); if (!o || o.d.removed) return; o.d.removed = { at: at, by: ctx.by || "", hand: 1 }; n++; addLog(job, { at: at, by: ctx.by || "", what: "delete", key: dk }); });
+    (keys.ecys || []).forEach(function (ek) { var e = job.ecys.find(function (x) { return x.key === ek; }); if (e && !e.gone) e.gone = { at: at, by: ctx.by || "" }; });
+    job.updatedAt = at; return n;
+  }
+  // a change of name / model / port: the fields, stamped so a merge keeps the newest
+  function handSet(job, obj, fields) { Object.keys(fields).forEach(function (k) { obj[k] = fields[k]; }); obj.edAt = now(); job.updatedAt = obj.edAt; }
+  // devices in the riser order (a port's daisy chain), counting only live ones
+  function handMove(job, dkey, step) {
+    var o = index(job).dev.get(dkey); if (!o) return false; var ds = o.z.devices, i = ds.indexOf(o.d), j = i;
+    do { j += step; } while (j >= 0 && j < ds.length && ds[j].removed);
+    if (j < 0 || j >= ds.length) return false;
+    ds.splice(i, 1); ds.splice(j, 0, o.d); o.z.edAt = now(); job.updatedAt = o.z.edAt; return true;
+  }
+
+  function handMoveEcy(job, ek, step) {
+    var es = job.ecys.filter(function (e) { return !e.gone; }), i = es.findIndex(function (e) { return e.key === ek; }), j = i + step;
+    if (i < 0 || j < 0 || j >= es.length) return false;
+    var a = job.ecys.indexOf(es[i]), b = job.ecys.indexOf(es[j]), t2 = job.ecys[a]; job.ecys[a] = job.ecys[b]; job.ecys[b] = t2; zoneSort(job); job.updatedAt = now(); return true;
+  }
+  // text that fits a width (Helvetica-ish: ~0.58 of the size per letter, a little more in bold)
+  var fitT = function (s, size, w, bold) { return clip(String(s || ""), Math.max(3, Math.floor(w / (size * (bold ? 0.62 : 0.56))))); };
+  var T_ = function (ops, t, x, y, s, o) { o = o || {}; if (!t) return; ops.push({ t: String(t), x: x, y: y, s: s, b: !!o.b, a: o.a || "left", c: o.c || INK }); };
+  var R_ = function (ops, x, y, w, h, o) { o = o || {}; ops.push({ r: [x, y, w, h], lw: o.lw == null ? 2 : o.lw, s: o.s === undefined ? INK : o.s, fill: o.fill || null, rad: o.rad || 0 }); };
+  var L_ = function (ops, pts, o) { o = o || {}; ops.push({ l: pts, lw: o.lw || 3, c: o.c || INK }); };
+  function wrapW(s, size, w, n) { return wrapText(String(s || "").toUpperCase(), Math.max(4, Math.floor(w / (size * 0.62))), n); }
+
+  // lay the job out. Sets z.page, z.box, z.tbox, d.page, d.box and job.source.pages; returns {pages:[{w, h, f, ops}]}
+  function handPlan(job) {
+    var pages = [], ix = index(job), tr = tree(job);
+    var page = function () { var p = { w: HL.pw, h: 0, f: HL.f, hand: 1, ops: [] }; pages.push(p); return pages.length; };
+    var nDev = function (z) { return liveDevs(z).length; };
+    var ecyName = {}; job.ecys.forEach(function (e) { ecyName[e.key] = e.name; });
+    // page 1: the riser (Eclypse > bridges > ports, devices wired to the Eclypse, standalone rooms)
+    var p1 = page(), R = pages[0].ops, y = 60;
+    T_(R, "RISER", HL.m, y + 40, 44, { b: true }); T_(R, fitT(ascii(job.job), 26, HL.pw - 2 * HL.m - 220, false), HL.m + 200, y + 40, 26, { c: GREY }); y += 90;
+    tr.forEach(function (e) {
+      if (!e.key) return;
+      var ez = e.bridges.find(function (b) { return !b.name; }), netE = ez ? ez.zones.find(function (z) { return z.net === "ecy"; }) : null;
+      var others = netE ? liveDevs(netE).slice(1) : [], brs = e.bridges.filter(function (b) { return b.name; });
+      var y0 = y, ex = HL.m, ew = 280, eh = 110;
+      R_(R, ex, y0, ew, eh, { lw: 3, rad: 10, fill: SOFT }); T_(R, "ECLYPSE", ex + 16, y0 + 34, 20, { b: true, c: GREY }); T_(R, fitT(ascii(ecyName[e.key] || e.key), 30, ew - 32, true), ex + 16, y0 + 78, 30, { b: true });
+      var oy = y0 + eh + 18;
+      others.forEach(function (d) { R_(R, ex + 20, oy, ew - 20, 56, { lw: 1.5, rad: 8 }); T_(R, fitT(ascii(d.model), 20, ew - 50, true), ex + 34, oy + 24, 20, { b: true }); T_(R, fitT(ascii(d.tag && d.tag !== d.model ? d.tag : ""), 18, ew - 50, false), ex + 34, oy + 47, 18, { c: GREY });
+        L_(R, [ex + 8, oy - 18, ex + 8, oy + 28, ex + 20, oy + 28], { lw: 2 }); oy += 70; });
+      var bx = 430, bw = 230, by0 = y0, bus = [];
+      brs.forEach(function (b) {
+        var ports = b.zones.filter(function (z) { return !z.net; }), bh = Math.max(90, 26 + ports.length * 36);
+        R_(R, bx, by0, bw, 90, { lw: 3, rad: 10 }); T_(R, "BRIDGE", bx + 14, by0 + 30, 18, { b: true, c: GREY }); T_(R, fitT(ascii(b.name), 28, bw - 28, true), bx + 14, by0 + 70, 28, { b: true });
+        bus.push(by0 + 45);
+        var py = by0 + 30;
+        ports.forEach(function (z) { var n = nDev(z); L_(R, [bx + bw, by0 + 45, bx + bw + 20, by0 + 45, bx + bw + 20, py - 8, bx + bw + 34, py - 8], { lw: 1.5 });
+          T_(R, "P" + z.port, bx + bw + 40, py, 22, { b: true }); T_(R, fitT(ascii(z.room).toUpperCase(), 22, HL.pw - HL.m - (bx + bw + 110) - 120, false), bx + bw + 100, py, 22);
+          T_(R, n + (n === 1 ? " device" : " devices"), HL.pw - HL.m, py, 20, { a: "right", c: GREY }); py += 36; });
+        by0 += bh + 24;
+      });
+      if (bus.length) { var vx = ex + ew + 70; L_(R, [ex + ew, y0 + eh / 2, vx, y0 + eh / 2]); L_(R, [vx, Math.min(y0 + eh / 2, bus[0]), vx, bus[bus.length - 1]]); bus.forEach(function (yy) { L_(R, [vx, yy, bx, yy]); }); }
+      y = Math.max(oy, by0, y0 + eh + 20) + 30;
+      L_(R, [HL.m, y - 15, HL.pw - HL.m, y - 15], { lw: 1, c: PALE });
+    });
+    var rooms = []; tr.forEach(function (e) { if (!e.key) e.bridges.forEach(function (b) { b.zones.forEach(function (z) { if (!z.net) rooms.push(z); }); }); });
+    if (rooms.length) {
+      T_(R, "STANDALONE (NOT NETWORKED)", HL.m, y + 30, 22, { b: true, c: GREY }); y += 50;
+      rooms.forEach(function (z) { var n = nDev(z); T_(R, fitT(ascii(z.room || "ROOM").toUpperCase(), 24, HL.pw - 2 * HL.m - 160, true), HL.m + 20, y + 26, 24, { b: true }); T_(R, n + (n === 1 ? " device" : " devices"), HL.pw - HL.m, y + 26, 20, { a: "right", c: GREY }); y += 40; });
+    }
+    if (y < 200) { T_(R, "(nothing added yet)", HL.m, y + 30, 22, { c: GREY }); y += 50; }
+    pages[0].h = y + HL.m;
+    // one block per port / room: the label on the left, then the devices in daisy-chain order, 4 to a row
+    var block = function (p, z, yb, title, sub) {
+      var ops = pages[p - 1].ops, ds = liveDevs(z), rows = Math.max(1, Math.ceil(ds.length / HL.per)), bh = 40 + rows * HL.rp;
+      z.page = p; z.box = [HL.m, yb, HL.pw - HL.m, yb + bh]; z.tbox = [HL.m, yb, HL.m + HL.lbl - 20, yb + bh];
+      R_(ops, HL.m, yb, HL.pw - 2 * HL.m, bh, { lw: 1.5, s: PALE, rad: 12 });
+      T_(ops, title, HL.m + 20, yb + 62, 38, { b: true });
+      var ly = yb + 104; wrapW(ascii(sub), 26, HL.lbl - 50, 4).forEach(function (l) { T_(ops, l, HL.m + 20, ly, 26); ly += 32; });
+      T_(ops, ds.length + (ds.length === 1 ? " device" : " devices"), HL.m + 20, ly + 6, 20, { c: GREY });
+      var x0 = HL.m + HL.lbl, cy = function (r) { return yb + 40 + r * HL.rp + HL.rp / 2; }, bxOf = function (c) { return x0 + HL.gx / 2 + c * (HL.w + HL.gx); };
+      z.devices.forEach(function (d) { if (d.removed) { delete d.box; delete d.page; } });
+      if (ds.length) L_(ops, [x0 - 30, cy(0), bxOf(0), cy(0)]);
+      ds.forEach(function (d, i) {
+        var r = Math.floor(i / HL.per), c = i % HL.per, x = bxOf(c), yy = cy(r) - HL.h / 2;
+        d.page = p; d.box = [x, yy, x + HL.w, yy + HL.h];
+        if (i + 1 < ds.length) {
+          if (c + 1 < HL.per) L_(ops, [x + HL.w, cy(r), x + HL.w + HL.gx, cy(r)]);
+          else { var xr = x + HL.w + HL.gx / 2 - 6, xl = bxOf(0) - HL.gx / 2 + 6, ym = cy(r) + HL.rp / 2; L_(ops, [x + HL.w, cy(r), xr, cy(r), xr, ym, xl, ym, xl, cy(r + 1), bxOf(0), cy(r + 1)]); }
+        }
+        R_(ops, x, yy, HL.w, HL.h, { lw: 3, rad: 10, fill: "#ffffff" });
+        T_(ops, "#" + (i + 1), x + 12, yy + 28, 20, { b: true, c: GREY }); T_(ops, HKIND[d.kind] || "DEVICE", x + HL.w - 12, yy + 28, 16, { b: true, c: GREY, a: "right" });
+        var mt = ascii(d.model || "?"), ms = Math.max(19, Math.min(30, Math.floor((HL.w - 20) / (mt.length * 0.62)))), nt = ascii(d.room).toUpperCase(), ns = Math.max(15, Math.min(22, Math.floor((HL.w - 20) / (Math.max(1, nt.length) * 0.58))));
+        T_(ops, fitT(mt, ms, HL.w - 20, true), x + HL.w / 2, yy + 82, ms, { b: true, a: "center" }); // smaller letters before cutting a long model / name
+        T_(ops, fitT(nt, ns, HL.w - 20, false), x + HL.w / 2, yy + 122, ns, { a: "center" });
+      });
+      return bh;
+    };
+    tr.forEach(function (e) {
+      if (!e.key) return;
+      e.bridges.forEach(function (b) {
+        var ports = b.name ? b.zones.filter(function (z) { return !z.net; }) : []; if (!ports.length) return;
+        var p = page(), ops = pages[p - 1].ops, yb = HL.head;
+        T_(ops, fitT(ascii((ecyName[e.key] || e.key) + "  >  " + b.name), 44, HL.pw - 2 * HL.m, true), HL.m, 100, 44, { b: true });
+        T_(ops, fitT(ascii("nBRG 8  -  " + job.job), 22, HL.pw - 2 * HL.m, false), HL.m, 138, 22, { c: GREY });
+        ports.forEach(function (z) { yb += block(p, z, yb, "PORT " + z.port, z.room) + 24; });
+        pages[p - 1].h = yb + HL.m - 24;
+      });
+    });
+    if (rooms.length) {
+      var p2 = page(), o2 = pages[p2 - 1].ops, y2 = HL.head;
+      T_(o2, "STANDALONE ROOMS", HL.m, 100, 44, { b: true }); T_(o2, fitT(ascii(job.job), 22, HL.pw - 2 * HL.m, false), HL.m, 138, 22, { c: GREY });
+      rooms.forEach(function (z) { y2 += block(p2, z, y2, "ROOM", z.room) + 24; });
+      pages[p2 - 1].h = y2 + HL.m - 24;
+    }
+    // zones with no page now (gone, network zones): no drawing
+    job.zones.forEach(function (z) { if (z.net || z.gone) { delete z.page; delete z.box; delete z.tbox; z.devices.forEach(function (d) { delete d.box; delete d.page; }); if (z.gone) delete z.img; } });
+    job.source = job.source || {}; job.source.pages = pages.map(function (p) { return { w: p.w, h: p.h, f: p.f, hand: 1 }; });
+    fsCache.delete(job);
+    return { pages: pages };
+  }
+  // the drawing operations on one pen: {rect(x, y, w, h, o), line(pts, lw, c), text(t, x, y, size, bold, align, color)}
+  function handDraw(ops, pen, clipR) {
+    var hit = function (b) { return !clipR || (b[0] < clipR[2] && b[2] > clipR[0] && b[1] < clipR[3] && b[3] > clipR[1]); };
+    ops.forEach(function (o) {
+      if (o.r) { if (hit([o.r[0], o.r[1], o.r[0] + o.r[2], o.r[1] + o.r[3]])) pen.rect(o.r[0], o.r[1], o.r[2], o.r[3], o); }
+      else if (o.l) { var xs = o.l.filter(function (v, i) { return !(i % 2); }), ys = o.l.filter(function (v, i) { return i % 2; }); if (hit([Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs) + 1, Math.max.apply(null, ys) + 1])) pen.line(o.l, o.lw, o.c); }
+      else if (o.t) { var w = o.t.length * o.s * 0.62, x0 = o.a === "center" ? o.x - w / 2 : o.a === "right" ? o.x - w : o.x; if (hit([x0, o.y - o.s, x0 + w, o.y + o.s * 0.3])) pen.text(o.t, o.x, o.y, o.s, o.b, o.a, o.c); }
+    });
+  }
+  function canvasPen(g) {
+    var path = function (x, y, w, h, r) { g.beginPath(); if (r && g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
+    return {
+      rect: function (x, y, w, h, o) { path(x, y, w, h, o.rad); if (o.fill) { g.fillStyle = o.fill; g.fill(); } if (o.s && o.lw) { g.strokeStyle = o.s; g.lineWidth = o.lw; g.stroke(); } },
+      line: function (p, lw, c) { g.beginPath(); g.moveTo(p[0], p[1]); for (var i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.strokeStyle = c; g.lineWidth = lw; g.lineJoin = "round"; g.stroke(); },
+      text: function (t, x, y, s, b, a, c) { g.font = (b ? "bold " : "") + s + "px Helvetica, Arial, sans-serif"; g.textAlign = a || "left"; g.textBaseline = "alphabetic"; g.fillStyle = c; g.fillText(t, x, y); }
+    };
+  }
+  function pdfPen(doc) {
+    return {
+      rect: function (x, y, w, h, o) { var st = (o.fill ? "F" : "") + (o.s && o.lw ? "D" : ""); if (!st) return; if (o.fill) doc.setFillColor.apply(doc, hex(o.fill)); if (o.s && o.lw) { doc.setDrawColor.apply(doc, hex(o.s)); doc.setLineWidth(o.lw); }
+        if (o.rad && doc.roundedRect) doc.roundedRect(x, y, w, h, o.rad, o.rad, st); else doc.rect(x, y, w, h, st); },
+      line: function (p, lw, c) { doc.setDrawColor.apply(doc, hex(c)); doc.setLineWidth(lw); for (var i = 2; i < p.length; i += 2) doc.line(p[i - 2], p[i - 1], p[i], p[i + 1]); },
+      text: function (t, x, y, s, b, a, c) { doc.setFont("helvetica", b ? "bold" : "normal"); doc.setFontSize(s); doc.setTextColor.apply(doc, hex(c)); doc.text(ascii(t), x, y, a && a !== "left" ? { align: a } : undefined); }
+    };
+  }
+  // what one port's picture shows: redrawn only when this changes
+  function handSig(plan, z) { if (!z.page || !z.box) return ""; var b = z.box, ops = plan.pages[z.page - 1].ops.filter(function (o) { var r = o.r ? [o.r[0], o.r[1], o.r[0] + o.r[2], o.r[1] + o.r[3]] : o.l ? [o.l[0], o.l[1], o.l[0], o.l[1]] : [o.x, o.y, o.x, o.y]; return r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]; });
+    return crc32(new TextEncoder().encode(JSON.stringify([b, ops]))).toString(16); }
+  // the zones whose picture is missing or out of date
+  function handStale(job, plan, images) { return job.zones.filter(function (z) { return z.page && z.box && !z.net && !z.gone && (!images[z.key] || !z.img || z.img.sig !== handSig(plan, z)); }); }
+  async function handImage(job, z, plan) {
+    var r = z.box.slice(), w = r[2] - r[0], h = r[3] - r[1], s = Math.min(1.25, 2600 / Math.max(w, h)); s = Math.round(s * 1000) / 1000;
+    var cv = document.createElement("canvas"); cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+    var g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.setTransform(s, 0, 0, s, -r[0] * s, -r[1] * s);
+    handDraw(plan.pages[z.page - 1].ops, canvasPen(g), r);
+    var blob = await new Promise(function (res) { cv.toBlob(res, "image/jpeg", 0.8); }); cv.width = cv.height = 1;
+    var u8 = new Uint8Array(await blob.arrayBuffer());
+    z.img = { rect: r, s: s, w: Math.round(w * s), h: Math.round(h * s), crc: crc32(u8), len: u8.length, sig: handSig(plan, z) };
+    return blob;
+  }
+
   /* ---------- tree (Eclypse > bridge > port), for both apps ---------- */
   function tree(job) {
     var out = [], ecyName = {}; (job.ecys || []).forEach(function (e) { ecyName[e.key] = e.name; });
     job.zones.forEach(function (z) {
+      if (z.gone) return;
       var ek = z.ecy || "", e = out.find(function (x) { return x.key === ek; });
       if (!e) { e = { key: ek, name: ek ? (ecyName[ek] || ek) : t("standalone"), bridges: [] }; out.push(e); }
       var bk = z.net === "ecy" ? "" : (z.bridge ? nk(z.bridge) : "~S"), b = e.bridges.find(function (x) { return x.key === bk; });
@@ -1251,6 +1471,8 @@
     stickerRows: stickerRows, stickerJson: stickerJson, jobFromValue: jobFromValue, rowsFromValue: rowsFromValue, toRiserZones: toRiserZones,
     jobFromPdfBytes: jobFromPdfBytes, jpegsFromPdf: jpegsFromPdf, readFile: readFile,
     cropRect: cropRect, renderZone: renderZone, renderAll: renderAll, renderPage: renderPage, pagesToDraw: pagesToDraw, imageKeys: imageKeys, pageList: pageList, layoutPage: layoutPage, fsOf: fsOf, exportPdf: exportPdf, fmtAt: fmtAt,
+    handNew: handNew, handEcy: handEcy, handBridge: handBridge, handPort: handPort, handRoom: handRoom, handDevice: handDevice, handDelete: handDelete, handSet: handSet, handMove: handMove, handMoveEcy: handMoveEcy, handSort: zoneSort,
+    handPlan: handPlan, handStale: handStale, handImage: handImage, handDraw: handDraw, canvasPen: canvasPen,
     Sound: Sound, wedge: wedge, scanPhoto: scanPhoto, Camera: Camera, Saved: Saved, View: View, crc32: crc32, esc: esc
   };
 })(typeof window !== "undefined" ? window : this);
