@@ -954,12 +954,11 @@
   function tone(freq, dur, at, type, vol) { var a = ac(); if (!a || muted) return; var o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + (at || 0);
     o.type = type || "sine"; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.25, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02); }
-  var vib = function (p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
   var Sound = {
     unlock: function () { ac(); },
-    good: function () { tone(1760, 0.09); vib(40); },
-    bad: function () { tone(140, 0.35, 0, "square", 0.18); vib([90, 60, 90]); },
-    done: function () { tone(1320, 0.1); tone(1760, 0.14, 0.15); vib([40, 60, 40]); },
+    good: function () { tone(1760, 0.09); }, // beeps only, no vibration (the user's rule)
+    bad: function () { tone(140, 0.35, 0, "square", 0.18); },
+    done: function () { tone(1320, 0.1); tone(1760, 0.14, 0.15); },
     setMuted: function (v) { muted = !!v; }, get muted() { return muted; }
   };
 
