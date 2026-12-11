@@ -217,7 +217,7 @@ body.dark .sheet .acts .btn svg{color:#7fa8ff}
     <button id="toJobs" type="button" class="ib" aria-label="Jobs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="tt"><b id="jobName"></b><small id="jobWho"></small></div>
     <button id="stHelp" type="button" class="ib st" aria-label="Help"><span class="langb">?</span></button>
-    <button id="stPunch" type="button" class="ib st" aria-label="Punch list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5l1 1 2-2M4 12l1 1 2-2"/><path d="M4.5 18.5l2 2M6.5 18.5l-2 2"/></svg></button>
+    <button id="stPunch" type="button" class="ib st" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
     <button id="stCheck" type="button" class="ib st" aria-label="Check Eclypse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/></svg></button>
   </div>
   <div class="prog">
@@ -286,7 +286,7 @@ document.addEventListener("touchmove", e => { if (e.scale !== undefined && e.sca
 /* ---------- words (English / Spanish). Device names, models, tags and rooms stay exactly as drawn. ---------- */
 const STR = {
   en: {
-    guideBtn: "How to use", guideTitle: "How to use Tasky Scan", guide: ["Add your name at the bottom of this screen (change name). It is stamped on every scan.", "Tap \"Open drawing or scan file\" and pick the nLight wiring diagram PDF.", "Tap a port, then tap a device on the drawing.", "Tap the scan button and hold the sticker's barcode or QR code in the box. It beeps when it reads it.", "Can't scan it? Tap the ... button: type the ID, use a photo, skip it with a note, add an extra device, or undo.", "To see what is online: join the Eclypse's Wi-Fi (ECLYPSE-xxxxxx, password eclypse1234), tap the Wi-Fi button, then \"Check an Eclypse\".", "When you are done, tap the gear on the job: export the scan PDF or share the sticker data with the office.", "To add a coworker's scans to your job, use the gear > Import and merge."],
+    guideBtn: "How to use", guideTitle: "How to use Tasky Scan", guide: ["Add your name at the bottom of this screen (change name). It is stamped on every scan.", "Tap \"Open drawing or scan file\" and pick the nLight wiring diagram PDF.", "Tap a port, then tap a device on the drawing.", "Tap the scan button and hold the sticker's barcode or QR code in the box. It beeps when it reads it.", "Can't scan it? Tap the ... button: type the ID, use a photo, skip it with a note, add an extra device, or undo.", "To see what is online: join the Eclypse's Wi-Fi (ECLYPSE-xxxxxx, password eclypse1234), tap the Wi-Fi button, then \"Check an Eclypse\".", "After the check, the share button next to the Wi-Fi button saves the punch list (Excel or web page) or the SensorView database file (.svdb) to email.", "When you are done, tap the gear on the job: export the scan PDF or share the sticker data with the office.", "To add a coworker's scans to your job, use the gear > Import and merge."],
     openFile: "Open drawing or scan file", noRecent: "No jobs yet.", changeName: "change name", noName: "Add your name",
     homeTip: "Tip: Share > Add to Home Screen (full screen, scans kept safer).", homeTipA: "Tip: ⋮ > Add to Home screen (full screen, scans kept safer).", notShared: "Not shared", clashTitle: "Check this device", clashNla: "{0} is an nLight AIR number, but {1} is a wired device.", clashWired: "{0} is a wired device ID, but {1} is an nLight AIR device.", useAnyway: "Use it anyway", clashNo: "{0} not written.",
     yourName: "Your name / company", namePh: "e.g. Juan - ABC Electric", nameWhy: "Stamped on every scan.", nameTitle: "Who is scanning?",
@@ -323,15 +323,15 @@ const STR = {
     camNone: "No camera here. Use More > Photo from storage.", camPaused: "Camera paused.",
     readingPhoto: "Reading the photo…", noCode: "No device code in the photo. Get closer, or type the ID.", whichId: "Which sticker is it?",
     nameFirst: "Add your name: it is stamped on every scan.", updated: "Tasky Scan was updated.", updReady: "Update Tasky Scan", checkUpd: "check for updates", support: "support", supTitle: "Support", license: "license", licTitle: "License", copy: "Copy", copied: "Copied.", email: "Email", upToDate: "You have the latest version.", updOffline: "No connection: can't check for updates.", of: "{0} of {1}", bigFile: "Large file: this can take a minute.",
-    ecyCheck: "Check Eclypse", ecyTitle: "Online / offline", ecyAddr: "Eclypse address", ecyOpen: "Check an Eclypse", ecyPaste: "Paste", ecyClear: "Clear", ecyNone: "No Eclypse checked yet.", ecyWifi: "First connect this phone to the Eclypse's Wi-Fi: ECLYPSE-xxxxxx, password eclypse1234.", ecyS0: "Make sure this phone is on the Eclypse's Wi-Fi (ECLYPSE-xxxxxx).",
+    ecyCheck: "Check Eclypse", ecyTitle: "Online / offline", ecyAddr: "Eclypse address", ecyOpen: "Check an Eclypse", ecyPaste: "Paste .xml", ecyPasteWhy: "Use this if Check an Eclypse does not work. The Eclypse's device list opens without signing in.", ecyP2: "Tap Open the list (it opens {0}). If the browser warns about the connection, continue to the site.", ecyP3: "Select all of the text and copy it.", ecyP4: "Come back here and tap Paste.", ecyOpenList: "Open the list", ecyPasteGo: "Paste",ecyClear: "Clear", ecyNone: "No Eclypse checked yet.", ecyWifi: "First connect this phone to the Eclypse's Wi-Fi: ECLYPSE-xxxxxx, password eclypse1234.", ecyS0: "Make sure this phone is on the Eclypse's Wi-Fi (ECLYPSE-xxxxxx).",
     ecyGot: "{0}: {1} online, {2} offline.", ecyBad: "That is not an Eclypse device list.", ecyPastePh: "Paste here", ecyNoAns: "No answer from {0}.", ecyStdNote: "Every Eclypse should use the standard login: {0} / {1}.", ecyS1: "Sign in with {0} / {1}.", ecyS2: "Change the password to {0}. Type it in both boxes.", ecyS4: "Come back here and tap \"{0}\" again.", ecyCfg: "Eclypse login settings", ecyCfgBtn: "Login settings", ecyCfgSub: "Saved on this phone only, never in the app's code. Leave a box blank for the default (admin / admin, then Eclypse1234).", ecyFacUser: "Factory user name", ecyFacPass: "Factory password", ecyStdPass: "Standard password (used and set)", save: "Save", ecyOpenEcy: "Open the Eclypse", ecyPwSet: "Factory password changed to the standard one.",
     lvOn: "ONLINE", lvOff: "OFFLINE", lvBrOff: "BRIDGE OFFLINE", lvNf: "NOT FOUND", lvWired: "wired to {0}", lvSum: "Eclypse: {0} online · {1} offline · {2} not found",
     gEcy: "Check device status using Eclypse", onOf: "{0} of {1} online", lvOnK: "Online:", lvOffK: "Offline:", lvNfK: "Not found:", lvNotChk: "{0} scanned, Eclypse not checked yet", lvNotScan: "{0} not scanned", lvNone: "Connect to the Eclypse's Wi-Fi, then tap the Wi-Fi button.",
     hTitle: "Connect to the Eclypse", h1: "Find the Eclypse in the panel. The white stick on it is its Wi-Fi.", h2: "Phone Settings > Wi-Fi: join ECLYPSE-xxxxxx (xxxxxx = the last 6 of the MAC address on its label).", h3: "Wi-Fi password: eclypse1234", h4: "If the phone says \"No internet\", stay connected.", h5: "Come back here and tap the Wi-Fi button.", h6: "The first time, the phone may say the connection is not private: tap Advanced (or Show details), then Proceed (or Visit this website).",
-    punchName: "punch list", punchSub: "Eclypse check {0}", notScanN: "Not scanned", noEcyN: "Eclypse not checked", wiredN: "Wired to {0}"
+    punchName: "punch list", punchSub: "Eclypse check {0}", shTitle: "Share", shPunch: "Punch list", shDb: "Database file (.svdb)", shImp: "Import database file", soon: "Coming in a later version.", pkXl: "Excel", pkHtml: "Web page", dbMaking: "Making the database file…", dbAgain: "Check the Eclypse again, then try again.", dbPick: "Which Eclypse?", dbBig: "This Eclypse has more devices than the database file can hold.", notScanN: "Not scanned", noEcyN: "Eclypse not checked", wiredN: "Wired to {0}"
   },
   es: {
-    guideBtn: "Cómo usar", guideTitle: "Cómo usar Tasky Scan", guide: ["Agregue su nombre abajo en esta pantalla (cambiar nombre). Se marca en cada escaneo.", "Toque \"Abrir plano o archivo de escaneo\" y elija el PDF del diagrama de cableado nLight.", "Toque un puerto y luego toque un equipo en el plano.", "Toque el botón de escanear y ponga el código de barras o QR de la etiqueta en el recuadro. Suena un pitido al leerlo.", "¿No se puede escanear? Toque el botón ...: escriba el ID, use una foto, sáltelo con una nota, agregue un equipo extra o deshaga.", "Para ver qué está en línea: conéctese al Wi-Fi del Eclypse (ECLYPSE-xxxxxx, contraseña eclypse1234), toque el botón de Wi-Fi y luego \"Revisar un Eclypse\".", "Al terminar, toque el engrane del trabajo: exporte el PDF de escaneo o comparta los datos de etiquetas con la oficina.", "Para agregar los escaneos de un compañero a su trabajo, use el engrane > Importar y combinar."],
+    guideBtn: "Cómo usar", guideTitle: "Cómo usar Tasky Scan", guide: ["Agregue su nombre abajo en esta pantalla (cambiar nombre). Se marca en cada escaneo.", "Toque \"Abrir plano o archivo de escaneo\" y elija el PDF del diagrama de cableado nLight.", "Toque un puerto y luego toque un equipo en el plano.", "Toque el botón de escanear y ponga el código de barras o QR de la etiqueta en el recuadro. Suena un pitido al leerlo.", "¿No se puede escanear? Toque el botón ...: escriba el ID, use una foto, sáltelo con una nota, agregue un equipo extra o deshaga.", "Para ver qué está en línea: conéctese al Wi-Fi del Eclypse (ECLYPSE-xxxxxx, contraseña eclypse1234), toque el botón de Wi-Fi y luego \"Revisar un Eclypse\".", "Después de revisar, el botón de compartir junto al de Wi-Fi guarda la lista de pendientes (Excel o página web) o el archivo de base de datos de SensorView (.svdb) para enviarlo por correo.", "Al terminar, toque el engrane del trabajo: exporte el PDF de escaneo o comparta los datos de etiquetas con la oficina.", "Para agregar los escaneos de un compañero a su trabajo, use el engrane > Importar y combinar."],
     openFile: "Abrir plano o archivo de escaneo", noRecent: "Todavía no hay trabajos.", changeName: "cambiar nombre", noName: "Agregue su nombre",
     homeTip: "Consejo: Compartir > Agregar a inicio (pantalla completa, escaneos más seguros).", homeTipA: "Consejo: ⋮ > Agregar a la pantalla principal (pantalla completa, escaneos más seguros).", notShared: "Sin compartir", clashTitle: "Revise este dispositivo", clashNla: "{0} es un número de nLight AIR, pero {1} es un dispositivo cableado.", clashWired: "{0} es un ID de dispositivo cableado, pero {1} es un dispositivo nLight AIR.", useAnyway: "Usarlo igual", clashNo: "{0} no se escribió.",
     yourName: "Su nombre / empresa", namePh: "ej. Juan - ABC Electric", nameWhy: "Se marca en cada escaneo.", nameTitle: "¿Quién escanea?",
@@ -368,12 +368,12 @@ const STR = {
     camNone: "Aquí no hay cámara. Use Más > Foto de la galería.", camPaused: "Cámara en pausa.",
     readingPhoto: "Leyendo la foto…", noCode: "No hay código de equipo en la foto. Acérquese o escriba el ID.", whichId: "¿Cuál etiqueta es?",
     nameFirst: "Agregue su nombre: se marca en cada escaneo.", updated: "Tasky Scan se actualizó.", updReady: "Actualizar Tasky Scan", checkUpd: "buscar actualizaciones", support: "soporte", supTitle: "Soporte", license: "licencia", licTitle: "Licencia", copy: "Copiar", copied: "Copiado.", email: "Correo", upToDate: "Ya tiene la versión más reciente.", updOffline: "Sin conexión: no se pueden buscar actualizaciones.", of: "{0} de {1}", bigFile: "Archivo grande: puede tardar un minuto.",
-    ecyCheck: "Revisar Eclypse", ecyTitle: "En línea / fuera de línea", ecyAddr: "Dirección del Eclypse", ecyOpen: "Revisar un Eclypse", ecyPaste: "Pegar", ecyClear: "Borrar", ecyNone: "Ningún Eclypse revisado.", ecyWifi: "Primero conecte este teléfono al Wi-Fi del Eclypse: ECLYPSE-xxxxxx, contraseña eclypse1234.", ecyS0: "Asegúrese de que este teléfono esté en el Wi-Fi del Eclypse (ECLYPSE-xxxxxx).",
+    ecyCheck: "Revisar Eclypse", ecyTitle: "En línea / fuera de línea", ecyAddr: "Dirección del Eclypse", ecyOpen: "Revisar un Eclypse", ecyPaste: "Pegar .xml", ecyPasteWhy: "Use esto si Revisar un Eclypse no funciona. La lista de equipos del Eclypse se abre sin iniciar sesión.", ecyP2: "Toque Abrir la lista (abre {0}). Si el navegador advierte sobre la conexión, continúe al sitio.", ecyP3: "Seleccione todo el texto y cópielo.", ecyP4: "Regrese aquí y toque Pegar.", ecyOpenList: "Abrir la lista", ecyPasteGo: "Pegar",ecyClear: "Borrar", ecyNone: "Ningún Eclypse revisado.", ecyWifi: "Primero conecte este teléfono al Wi-Fi del Eclypse: ECLYPSE-xxxxxx, contraseña eclypse1234.", ecyS0: "Asegúrese de que este teléfono esté en el Wi-Fi del Eclypse (ECLYPSE-xxxxxx).",
     ecyGot: "{0}: {1} en línea, {2} fuera de línea.", ecyBad: "Eso no es una lista de equipos de un Eclypse.", ecyPastePh: "Pegue aquí", ecyNoAns: "Sin respuesta de {0}.", ecyStdNote: "Todo Eclypse debe usar el inicio de sesión estándar: {0} / {1}.", ecyS1: "Inicie sesión con {0} / {1}.", ecyS2: "Cambie la contraseña a {0}. Escríbala en las dos casillas.", ecyS4: "Regrese aquí y toque \"{0}\" otra vez.", ecyCfg: "Ajustes de inicio de sesión del Eclypse", ecyCfgBtn: "Ajustes de inicio de sesión", ecyCfgSub: "Se guarda solo en este teléfono, nunca en el código de la app. Deje una casilla en blanco para el valor predeterminado (admin / admin, luego Eclypse1234).", ecyFacUser: "Usuario de fábrica", ecyFacPass: "Contraseña de fábrica", ecyStdPass: "Contraseña estándar (se usa y se establece)", save: "Guardar", ecyOpenEcy: "Abrir el Eclypse", ecyPwSet: "La contraseña de fábrica se cambió por la estándar.",
     lvOn: "EN LÍNEA", lvOff: "FUERA DE LÍNEA", lvBrOff: "BRIDGE FUERA DE LÍNEA", lvNf: "NO ENCONTRADO", lvWired: "conectado a {0}", lvSum: "Eclypse: {0} en línea · {1} fuera de línea · {2} no encontrados",
     gEcy: "Revisar el estado de los equipos con el Eclypse", onOf: "{0} de {1} en línea", lvOnK: "En línea:", lvOffK: "Fuera de línea:", lvNfK: "No encontrados:", lvNotChk: "{0} escaneados, Eclypse aún sin revisar", lvNotScan: "{0} sin escanear", lvNone: "Conéctese al Wi-Fi del Eclypse y toque el botón de Wi-Fi.",
     hTitle: "Conectarse al Eclypse", h1: "Busque el Eclypse en el tablero. La barra blanca es su Wi-Fi.", h2: "Ajustes del teléfono > Wi-Fi: únase a ECLYPSE-xxxxxx (xxxxxx = los últimos 6 de la dirección MAC en su etiqueta).", h3: "Contraseña del Wi-Fi: eclypse1234", h4: "Si el teléfono dice \"Sin internet\", siga conectado.", h5: "Vuelva aquí y toque el botón de Wi-Fi.", h6: "La primera vez, el teléfono puede decir que la conexión no es privada: toque Avanzado (o Mostrar detalles) y luego Continuar (o Visitar este sitio).",
-    punchName: "lista de pendientes", punchSub: "Revisión del Eclypse {0}", notScanN: "Sin escanear", noEcyN: "Eclypse sin revisar", wiredN: "Conectado a {0}"
+    punchName: "lista de pendientes", punchSub: "Revisión del Eclypse {0}", shTitle: "Compartir", shPunch: "Lista de pendientes", shDb: "Archivo de base de datos (.svdb)", shImp: "Importar archivo de base de datos", soon: "Llegará en una versión futura.", pkXl: "Excel", pkHtml: "Página web", dbMaking: "Haciendo el archivo de base de datos…", dbAgain: "Revise el Eclypse otra vez y vuelva a intentarlo.", dbPick: "¿Qué Eclypse?", dbBig: "Este Eclypse tiene más equipos de los que caben en el archivo de base de datos.", notScanN: "Sin escanear", noEcyN: "Eclypse sin revisar", wiredN: "Conectado a {0}"
   }
 };
 let LANG = localStorage.getItem("tasky-scan-lang") || (/^es/i.test(navigator.language || "") ? "es" : "en");
@@ -486,7 +486,7 @@ function drawFoot() { $("#whoTxt").textContent = by() || T("noName"); }
 $("#nameBtn").addEventListener("click", () => askName());
 // support: shows the address (the same one as Tasky lite's Options page); Email opens the phone's mail app
 const SUPPORT = "TaskyLite@proton.me";
-const APP_VER = "1.17.16"; // app/assemble.py writes the Tasky lite version this copy was made with (shown on the scan PDF cover)
+const APP_VER = "1.17.17"; // app/assemble.py writes the Tasky lite version this copy was made with (shown on the scan PDF cover)
 // what the support email starts with: the version running (asked of the service worker) and the phone
 function swVersion() {
   const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (!c) return Promise.resolve("");
@@ -982,9 +982,9 @@ function ecyHelp() {
   sheet(T("hTitle"), `<img class="helpimg" src="icons/eclypse-wifi.png" alt=""><ol class="hsteps">${["h1", "h2", "h3", "h4", "h5", "h6"].map(k => `<li>${k === "h3" ? `<b>${esc(T(k))}</b>` : esc(T(k))}</li>`).join("")}</ol>`, [["cancel", esc(T("close"))]]);
 }
 // the punch list web page (the same one as Tasky lite's): Eclypse -> bridge -> port, every device, problem ports only
-async function punchList() {
+async function punchList(fmt) {
   if (!job) return;
-  try { await lib("punchxl.js"); } catch (e) { say(String(e && e.message || e), "bad"); return; }
+  try { await lib("punchxl.js"); if (fmt === "xlsx") await lib("xl.js"); } catch (e) { say(String(e && e.message || e), "bad"); return; }
   const L = liveIx(), panels = [];
   for (const e of SJ.tree(job)) {
     const items = [], gw = L.ecyGw.get(e.key);
@@ -1001,14 +1001,60 @@ async function punchList() {
   }
   if (!panels.length) { say(T("lvNone"), "bad"); return; }
   const when = Object.values(L.gws).map(g => g.at).sort().pop();
-  const html = window.TaskyPunch.html({ title: job.job + " - " + T("punchName"), sub: T("punchSub", when ? SJ.fmtAt(when) : ""), panels, where: "the Eclypse", app: "Tasky Scan" });
-  ready(new Blob([html], { type: "text/html" }), `${safeName(job.job)} - ${T("punchName")} ${stamp()}.html`, "text/html");
+  const opts = { title: job.job + " - " + T("punchName"), sub: T("punchSub", when ? SJ.fmtAt(when) : ""), panels, where: "the Eclypse", app: "Tasky Scan" };
+  if (fmt === "xlsx") { const X = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"; ready(new Blob([window.TaskyPunch.blob(opts)], { type: X }), `${safeName(job.job)} - ${T("punchName")} ${stamp()}.xlsx`, X); return; }
+  ready(new Blob([window.TaskyPunch.html(opts)], { type: "text/html" }), `${safeName(job.job)} - ${T("punchName")} ${stamp()}.html`, "text/html");
+}
+// the Eclypse's own files from the last check (devices.xml, labels.json, network_topology.txt), per job and Eclypse, for the
+// database file. Kept in this phone's storage; only for Eclypses still in the job's list.
+let efsP = null;
+function efsDb() { return efsP || (efsP = new Promise((res, rej) => { const r = indexedDB.open("tasky-scan-ecy", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => res(r.result); r.onerror = () => { efsP = null; rej(r.error); }; })); }
+function efsTx(mode, fn) { return efsDb().then(d => new Promise((res, rej) => { const t = d.transaction("files", mode), q = fn(t.objectStore("files")); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); })); }
+async function efsPut(jid, gw, v) {
+  try {
+    await efsTx("readwrite", s => s.put(v, jid + "|" + String(gw).toUpperCase()));
+    const keep = new Set(Object.keys(liveAll())), keys = await efsTx("readonly", s => s.getAllKeys());
+    const old = (keys || []).filter(k => !keep.has(String(k).split("|")[0]));
+    if (old.length) await efsTx("readwrite", s => { old.forEach(k => s.delete(k)); });
+  } catch (e) { console.warn(e); }
+}
+const efsGet = (jid, gw) => efsTx("readonly", s => s.get(jid + "|" + String(gw).toUpperCase())).catch(() => null);
+// a SensorView database file (.svdb) made from one Eclypse's files: open it in SensorView, label and program, synchronize
+async function dbFile() {
+  if (!job) return;
+  const gws = liveOf(job.id), keys = Object.keys(gws);
+  if (!keys.length) { say(T("lvNone"), "bad"); return; }
+  let gw = keys[0];
+  if (keys.length > 1) {
+    const c = await sheet(T("dbPick"), "", keys.map(g => [g, `${esc(gws[g].label)} <span class="mono">${esc(g)}</span>`]).concat([["cancel", esc(T("close"))]]), { cls: "list" });
+    if (!gws[c]) return; gw = c;
+  }
+  const f = await efsGet(job.id, gw);
+  if (!f || !f.xml) { say(T("dbAgain"), "bad"); return; }
+  busy(T("dbMaking"));
+  try {
+    await lib("svdbtpl.js"); await lib("svdbmake.js");
+    let labels = null; try { labels = f.labels ? JSON.parse(f.labels) : null; } catch (e) {}
+    const r = await window.TaskySvdb.make({ xml: f.xml, labels, topology: f.topo || null, ip: String(f.host || ecyAddr()).replace(/:\d+$/, "") });
+    busy(null);
+    ready(new Blob([r.svdb], { type: "application/octet-stream" }), `${safeName(gws[gw].label || gw)} ${stamp()}.svdb`, "application/octet-stream");
+  } catch (e) { busy(null); console.error(e); say(/^FULL:/.test(e.message || "") ? T("dbBig") : String(e.message || e), "bad"); }
+}
+// the share button (status mode): punch list, database file, import (later)
+async function shareMenu() {
+  if (!job) return;
+  const c = await sheet(T("shTitle"), "", [["punch", ICO.share + esc(T("shPunch"))], ["db", ICO.share + esc(T("shDb"))], ["imp", esc(T("shImp"))], ["cancel", esc(T("close"))]], { cls: "acts" });
+  if (c === "punch") {
+    const f = await sheet(T("shPunch"), "", [["xlsx", esc(T("pkXl")), "pri"], ["html", esc(T("pkHtml"))], ["cancel", esc(T("close"))]]);
+    if (f === "xlsx" || f === "html") punchList(f);
+  } else if (c === "db") dbFile();
+  else if (c === "imp") toast(T("soon"));
 }
 $("#stCheck").addEventListener("click", () => ecyMenu());
 $("#stCheck2").addEventListener("click", () => ecyMenu());
 $("#stHelp").addEventListener("click", () => ecyHelp());
 $("#guideBtn").addEventListener("click", () => sheet(T("guideTitle"), `<ol class="hsteps">${((STR[LANG] && STR[LANG].guide) || STR.en.guide).map(x => `<li>${esc(x)}</li>`).join("")}</ol>`, [["cancel", esc(T("close"))]]));
-$("#stPunch").addEventListener("click", () => punchList());
+$("#stPunch").addEventListener("click", () => shareMenu());
 // a form to the Eclypse window (its login, the helper upload): a plain form post is allowed from another site
 function ecyPost(url, fields, enc) {
   const f = document.createElement("form"); f.method = "POST"; f.action = url; f.target = "taskylink"; if (enc) f.enctype = enc; f.style.display = "none";
@@ -1087,7 +1133,8 @@ function ecyGot(d, jid) {
 }
 addEventListener("message", e => {
   const m = e.data; if (!m || m.tasky !== "ngw" || !ecyWait || e.origin !== ecyWait.origin) return;
-  const w = ecyWait.w, jid = ecyWait.job; ecyStop();
+  const w = ecyWait.w, jid = ecyWait.job, host = ecyWait.ip; ecyStop();
+  if (m.files && m.files.xml && m.data && m.data.gw) efsPut(jid, m.data.gw.id, { at: m.data.at, host: m.data.host || host, xml: m.files.xml, labels: m.files.labels || null, topo: m.files.topo || null });
   if (ecyGot(m.data, jid)) try { w.close(); } catch (x) {}
   if (m.pw === "set") setTimeout(() => toast(T("ecyPwSet"), "good"), 2600);
 });// the tap on "Check an Eclypse" opens the window right in the tap (a phone blocks a window opened later)
@@ -1107,13 +1154,25 @@ async function ecyMenu() {
     if (a != null) ecyMenu();
   } else if (c === "cfg") { ecyCfgEdit();
   } else if (c === "help") { ecyHelp();
-  } else if (c === "paste") {
-    let t = ""; try { t = await navigator.clipboard.readText(); } catch (e) {}
-    if (!/TASKYNGW1|<Devices/.test(t || "")) t = await askText(T("ecyPaste"), "", T("ecyPastePh"), { max: 5e6 }) || "";
-    if (!t) return;
-    let d = null; try { d = /TASKYNGW1/.test(t) ? JSON.parse(t.slice(t.indexOf("TASKYNGW1") + 9)) : ngwFromXml(t); } catch (e) { d = null; }
-    if (!d || !ecyGot(d, job.id)) say(T("ecyBad"), "bad");
+  } else if (c === "paste") { ecyPasteMenu();
   } else if (c === "clear") { const all = liveAll(); delete all[job.id]; liveWrite(all); LV = null; refresh(); }
+}
+
+// Paste .xml: the steps, a button that opens the Eclypse's devices.xml (no sign-in needed), then paste it here
+const ecyXmlUrl = () => "https://" + ecyAddr() + "/ngw/devices.xml";
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest('#sheetBg button[data-v="xmlopen"]')) window.open(ecyXmlUrl(), "_blank"); }, true); // in the tap (a new window needs it)
+async function ecyPasteMenu() {
+  if (!job) return;
+  const body = `<p>${esc(T("ecyPasteWhy"))}</p><ol class="hsteps"><li>${esc(T("ecyS0"))}</li><li>${esc(T("ecyP2", ecyXmlUrl()))}</li><li>${esc(T("ecyP3"))}</li><li>${esc(T("ecyP4"))}</li></ol>`;
+  const c = await sheet(T("ecyPaste"), body, [["xmlopen", esc(T("ecyOpenList")), "pri"], ["go", esc(T("ecyPasteGo"))], ["cancel", esc(T("close"))]]);
+  if (c === "xmlopen") { ecyPasteMenu(); return; }
+  if (c !== "go") return;
+  let t = ""; try { t = await navigator.clipboard.readText(); } catch (e) {}
+  if (!/<Devices/.test(t || "")) t = await askText(T("ecyPaste"), "", T("ecyPastePh"), { max: 5e6 }) || "";
+  if (!t) return;
+  let d = null; try { d = ngwFromXml(t); } catch (e) { d = null; }
+  if (!d || !ecyGot(d, job.id)) { say(T("ecyBad"), "bad"); return; }
+  efsPut(job.id, d.gw.id, { at: d.at, host: ecyAddr(), xml: t, labels: null, topo: null });
 }
 
 /* ---------- More (rail) ---------- */
@@ -1339,7 +1398,7 @@ async function exportPdf() {
 function ready(blob, name, type) {
   closeSheet("cancel");
   const bg = document.createElement("div"); bg.id = "sheetBg";
-  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h3>${esc(T("fileReady"))}</h3><p class="sub" style="word-break:break-word">${esc(name)} · ${(blob.size / 1e6).toFixed(1)} MB</p><div class="row"><button type="button" class="btn pri" data-v="share">${ICO.share}${esc(T("share"))}</button><button type="button" class="btn" data-v="save">${esc(T("saveFile"))}</button><button type="button" class="btn" data-v="close">${esc(T("close"))}</button></div></div>`;
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h3>${esc(T("fileReady"))}</h3><p class="sub" style="word-break:break-word">${esc(name)} · ${blob.size < 1e6 ? Math.max(1, Math.round(blob.size / 1e3)) + " KB" : (blob.size / 1e6).toFixed(1) + " MB"}</p><div class="row"><button type="button" class="btn pri" data-v="share">${ICO.share}${esc(T("share"))}</button><button type="button" class="btn" data-v="save">${esc(T("saveFile"))}</button><button type="button" class="btn" data-v="close">${esc(T("close"))}</button></div></div>`;
   document.body.appendChild(bg); sheetOpen = { el: bg, done: () => {} };
   const jid = job && job.id, jat = job && job.updatedAt, done = () => { markShared(jid, jat); drawRecent(); }; // shared or saved: the job card loses its "Not shared" mark
   const file = new File([blob], name, { type }), canShare = !!(navigator.canShare && navigator.share && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
