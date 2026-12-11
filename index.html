@@ -170,6 +170,7 @@ body.dark .tsv{background:#0b0f17}
 /* sheets, busy, toast */
 #sheetBg{position:fixed;inset:0;background:var(--shade);z-index:60;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);color:var(--ink);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:10px calc(var(--sar) + 16px) calc(var(--sab) + 16px) calc(var(--sal) + 16px);max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.np{position:relative;background:#f2f2f7;color:#1c1c1e;border-radius:12px;padding:12px 12px 12px 42px;margin:8px 0;font:14px/1.35 -apple-system,system-ui,sans-serif;text-align:left}.np .t{font-weight:700;font-size:16px;margin-bottom:6px}.np .mut{color:#8e8e93}.np .dim{display:inline-block;background:#d1d1d6;color:#8e8e93;border-radius:8px;padding:6px 14px;margin:4px 0;text-decoration:line-through}.np .hi{display:inline-block;color:#0a64d6;font-weight:700;padding:5px 9px;border-radius:9px;outline:3px solid #ff9f0a;animation:nphi 1.1s ease-in-out infinite;margin:3px 0}.np .hl{color:#0a64d6;text-decoration:underline;font-weight:700;outline:3px solid #ff9f0a;border-radius:5px;padding:1px 4px;animation:nphi 1.1s ease-in-out infinite}.np .num{position:absolute;left:9px;top:12px;width:24px;height:24px;border-radius:50%;background:#ff9f0a;color:#000;font-weight:800;display:flex;align-items:center;justify-content:center}.np .pop{background:#fff;border-radius:12px;padding:8px;display:flex;gap:10px;justify-content:center;align-items:center}@keyframes nphi{50%{outline-color:#ffd60a;box-shadow:0 0 0 6px rgba(255,159,10,.25)}}
 .sheet::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 10px}
 @media (min-width:760px){#sheetBg{align-items:center}.sheet{border-radius:18px}.sheet::before{display:none}}
 .sheet h3{margin:4px 0 2px;font-size:18px}
@@ -191,7 +192,7 @@ body.dark .sheet .acts .btn svg{color:#7fa8ff}
 .sheet .txt:focus{outline:2px solid var(--blue);outline-offset:0}
 .lsd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;flex:none}
 #busy{position:fixed;inset:0;background:var(--shade);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
-#busy .box{background:var(--card);color:var(--ink);border-radius:14px;padding:18px;width:100%;max-width:420px;text-align:center}
+#busyTxt{white-space:pre-line}#busy .box{background:var(--card);color:var(--ink);border-radius:14px;padding:18px;width:100%;max-width:420px;text-align:center}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 80px);z-index:90;background:#18212b;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;font-size:15px;max-width:min(92vw,520px);text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25);pointer-events:none}
 #toast.good{background:var(--green)}#toast.bad{background:var(--bad)}body[data-scr=draw] #toast{bottom:calc(var(--sab) + 126px)}#toast.top{bottom:auto!important;top:calc(var(--sat) + 14px)}
 /* iPad / wide: ports list on the left, drawing on the right */
@@ -343,7 +344,7 @@ const STR = {
     readingPhoto: "Reading the photo…", noCode: "No device code in the photo. Get closer, or type the ID.", whichId: "Which sticker is it?",
     nameFirst: "Add your name: it is stamped on every scan.", updated: "Tasky Scan was updated.", updReady: "Update Tasky Scan", checkUpd: "check for updates", support: "support", supTitle: "Support", license: "license", licTitle: "License", copy: "Copy", copied: "Copied.", email: "Email", upToDate: "You have the latest version.", updOffline: "No connection: can't check for updates.", of: "{0} of {1}", bigFile: "Large file: this can take a minute.",
     ecyCheck: "Check Eclypse", ecyTitle: "Online / offline", ecyAddr: "Eclypse address", ecyOpen: "Check an Eclypse", ecyPaste: "Paste .xml", ecyPasteWhy: "Use this if Check an Eclypse does not work. The Eclypse's device list opens without signing in.", ecyP2: "Tap Open the list (it opens {0}). If the browser warns about the connection, continue to the site.", ecyP3: "Select all of the text and copy it.", ecyP4: "Come back here and tap Paste.", ecyOpenList: "Open the list", ecyPasteGo: "Paste",ecyClear: "Clear", ecyNone: "No Eclypse checked yet.", ecyWifi: "First connect this phone to the Eclypse's Wi-Fi: ECLYPSE-xxxxxx, password eclypse1234.", ecyS0: "Make sure this phone is on the Eclypse's Wi-Fi (ECLYPSE-xxxxxx).",
-    ecyGot: "{0}: {1} online, {2} offline.", ecyBad: "That is not an Eclypse device list.", ecyPastePh: "Paste here", ecyNoAns: "No answer from {0}.", ecyStdNote: "Every Eclypse should use the standard login: {0} / {1}.", ecyS1: "Sign in with {0} / {1}.", ecyS2: "Change the password to {0}. Type it in both boxes.", ecyS4: "Come back here and tap \"{0}\" again.", ecyCfg: "Eclypse login settings", ecyCfgBtn: "Login settings", ecyCfgSub: "Saved on this phone only, never in the app's code. Leave a box blank for the default (admin / admin, then Eclypse1234).", ecyFacUser: "Factory user name", ecyFacPass: "Factory password", ecyStdPass: "Standard password (used and set)", save: "Save", ecyOpenEcy: "Open the Eclypse", ecyPwSet: "Factory password changed to the standard one.",
+    ecyGot: "{0}: {1} online, {2} offline.", ecyBad: "That is not an Eclypse device list.", ecyPastePh: "Paste here", ecyNoAns: "No answer from {0}.", ecyStdNote: "Every Eclypse should use the standard login: {0} / {1}.", ecyS1: "Sign in with {0} / {1}.", ecyS2: "Change the password to {0}. Type it in both boxes.", ecyS4: "Come back here and tap \"{0}\" again.", ecyCfg: "Eclypse login settings", ecyCfgBtn: "Login settings", ecyCfgSub: "Saved on this phone only, never in the app's code. Leave a box blank for the default (admin / admin, then Eclypse1234).", ecyFacUser: "Factory user name", ecyFacPass: "Factory password", ecyStdPass: "Standard password (used and set)", save: "Save", ecyOpenEcy: "Open the Eclypse", ecyConn: "Connecting to the Eclypse at {0}", ecyStSign: "Signing in…", ecyStRead: "Reading devices…", ecyStCert: "Waiting for the warning page…", npTitle: "The Eclypse will show a warning. It is safe. Tap:", npBtn: "Not Private warning", npGo: "Got it, open the Eclypse", npSafT: "This Connection Is Not Private", npSafBack: "Go Back", npSafShow: "Show Details", npSafLink: "visit this website", npSafPre: "…you may", npSafVisit: "Visit Website", npSafCancel: "Cancel", npChrT: "Your connection is not private", npChrAdv: "Advanced", npChrBack: "Back to safety", npChrGo: "Proceed to {0} (unsafe)", ecyPwSet: "Factory password changed to the standard one.",
     lvOn: "ONLINE", lvOff: "OFFLINE", lvBrOff: "BRIDGE OFFLINE", lvNf: "NOT FOUND", lvWired: "wired to {0}", lvSum: "Eclypse: {0} online · {1} offline · {2} not found",
     gRename: "Rename", gEcy: "Check device status using Eclypse", onOf: "{0} of {1} online", lvOnK: "Online:", lvOffK: "Offline:", lvNfK: "Not found:", lvNotChk: "{0} scanned, Eclypse not checked yet", lvNotScan: "{0} not scanned", lvNone: "Connect to the Eclypse's Wi-Fi, then tap the Wi-Fi button.",
     hTitle: "Connect to the Eclypse", h1: "Find the Eclypse in the panel. The white stick on it is its Wi-Fi.", h2: "Phone Settings > Wi-Fi: join ECLYPSE-xxxxxx (xxxxxx = the last 6 of the MAC address on its label).", h3: "Wi-Fi password: eclypse1234", h4: "If the phone says \"No internet\", stay connected.", h5: "Come back here and tap the Wi-Fi button.", h6: "The first time, the phone may say the connection is not private: tap Advanced (or Show details), then Proceed (or Visit this website).",
@@ -394,7 +395,7 @@ const STR = {
     readingPhoto: "Leyendo la foto…", noCode: "No hay código de equipo en la foto. Acérquese o escriba el ID.", whichId: "¿Cuál etiqueta es?",
     nameFirst: "Agregue su nombre: se marca en cada escaneo.", updated: "Tasky Scan se actualizó.", updReady: "Actualizar Tasky Scan", checkUpd: "buscar actualizaciones", support: "soporte", supTitle: "Soporte", license: "licencia", licTitle: "Licencia", copy: "Copiar", copied: "Copiado.", email: "Correo", upToDate: "Ya tiene la versión más reciente.", updOffline: "Sin conexión: no se pueden buscar actualizaciones.", of: "{0} de {1}", bigFile: "Archivo grande: puede tardar un minuto.",
     ecyCheck: "Revisar Eclypse", ecyTitle: "En línea / fuera de línea", ecyAddr: "Dirección del Eclypse", ecyOpen: "Revisar un Eclypse", ecyPaste: "Pegar .xml", ecyPasteWhy: "Use esto si Revisar un Eclypse no funciona. La lista de equipos del Eclypse se abre sin iniciar sesión.", ecyP2: "Toque Abrir la lista (abre {0}). Si el navegador advierte sobre la conexión, continúe al sitio.", ecyP3: "Seleccione todo el texto y cópielo.", ecyP4: "Regrese aquí y toque Pegar.", ecyOpenList: "Abrir la lista", ecyPasteGo: "Pegar",ecyClear: "Borrar", ecyNone: "Ningún Eclypse revisado.", ecyWifi: "Primero conecte este teléfono al Wi-Fi del Eclypse: ECLYPSE-xxxxxx, contraseña eclypse1234.", ecyS0: "Asegúrese de que este teléfono esté en el Wi-Fi del Eclypse (ECLYPSE-xxxxxx).",
-    ecyGot: "{0}: {1} en línea, {2} fuera de línea.", ecyBad: "Eso no es una lista de equipos de un Eclypse.", ecyPastePh: "Pegue aquí", ecyNoAns: "Sin respuesta de {0}.", ecyStdNote: "Todo Eclypse debe usar el inicio de sesión estándar: {0} / {1}.", ecyS1: "Inicie sesión con {0} / {1}.", ecyS2: "Cambie la contraseña a {0}. Escríbala en las dos casillas.", ecyS4: "Regrese aquí y toque \"{0}\" otra vez.", ecyCfg: "Ajustes de inicio de sesión del Eclypse", ecyCfgBtn: "Ajustes de inicio de sesión", ecyCfgSub: "Se guarda solo en este teléfono, nunca en el código de la app. Deje una casilla en blanco para el valor predeterminado (admin / admin, luego Eclypse1234).", ecyFacUser: "Usuario de fábrica", ecyFacPass: "Contraseña de fábrica", ecyStdPass: "Contraseña estándar (se usa y se establece)", save: "Guardar", ecyOpenEcy: "Abrir el Eclypse", ecyPwSet: "La contraseña de fábrica se cambió por la estándar.",
+    ecyGot: "{0}: {1} en línea, {2} fuera de línea.", ecyBad: "Eso no es una lista de equipos de un Eclypse.", ecyPastePh: "Pegue aquí", ecyNoAns: "Sin respuesta de {0}.", ecyStdNote: "Todo Eclypse debe usar el inicio de sesión estándar: {0} / {1}.", ecyS1: "Inicie sesión con {0} / {1}.", ecyS2: "Cambie la contraseña a {0}. Escríbala en las dos casillas.", ecyS4: "Regrese aquí y toque \"{0}\" otra vez.", ecyCfg: "Ajustes de inicio de sesión del Eclypse", ecyCfgBtn: "Ajustes de inicio de sesión", ecyCfgSub: "Se guarda solo en este teléfono, nunca en el código de la app. Deje una casilla en blanco para el valor predeterminado (admin / admin, luego Eclypse1234).", ecyFacUser: "Usuario de fábrica", ecyFacPass: "Contraseña de fábrica", ecyStdPass: "Contraseña estándar (se usa y se establece)", save: "Guardar", ecyOpenEcy: "Abrir el Eclypse", ecyConn: "Conectando al Eclypse en {0}", ecyStSign: "Iniciando sesión…", ecyStRead: "Leyendo equipos…", ecyStCert: "Esperando la página de aviso…", npTitle: "El Eclypse mostrará un aviso. Es seguro. Toque:", npBtn: "Aviso de conexión no privada", npGo: "Entendido, abrir el Eclypse", npSafT: "Esta conexión no es privada", npSafBack: "Volver", npSafShow: "Mostrar detalles", npSafLink: "visitar este sitio web", npSafPre: "…puede", npSafVisit: "Visitar sitio web", npSafCancel: "Cancelar", npChrT: "La conexión no es privada", npChrAdv: "Configuración avanzada", npChrBack: "Volver a una página segura", npChrGo: "Acceder a {0} (sitio no seguro)", ecyPwSet: "La contraseña de fábrica se cambió por la estándar.",
     lvOn: "EN LÍNEA", lvOff: "FUERA DE LÍNEA", lvBrOff: "BRIDGE FUERA DE LÍNEA", lvNf: "NO ENCONTRADO", lvWired: "conectado a {0}", lvSum: "Eclypse: {0} en línea · {1} fuera de línea · {2} no encontrados",
     gRename: "Cambiar nombre", gEcy: "Revisar el estado de los equipos con el Eclypse", onOf: "{0} de {1} en línea", lvOnK: "En línea:", lvOffK: "Fuera de línea:", lvNfK: "No encontrados:", lvNotChk: "{0} escaneados, Eclypse aún sin revisar", lvNotScan: "{0} sin escanear", lvNone: "Conéctese al Wi-Fi del Eclypse y toque el botón de Wi-Fi.",
     hTitle: "Conectarse al Eclypse", h1: "Busque el Eclypse en el tablero. La barra blanca es su Wi-Fi.", h2: "Ajustes del teléfono > Wi-Fi: únase a ECLYPSE-xxxxxx (xxxxxx = los últimos 6 de la dirección MAC en su etiqueta).", h3: "Contraseña del Wi-Fi: eclypse1234", h4: "Si el teléfono dice \"Sin internet\", siga conectado.", h5: "Vuelva aquí y toque el botón de Wi-Fi.", h6: "La primera vez, el teléfono puede decir que la conexión no es privada: toque Avanzado (o Mostrar detalles) y luego Continuar (o Visitar este sitio).",
@@ -1256,37 +1257,75 @@ async function ecyUpload(base) {
   ecyPost(base + ECY_UP + "&crc=" + crc, { [txt.slice(0, i)]: txt.slice(i + 1) }, "text/plain");
 }
 function ecyStop() { if (ecyWait) ecyWait.timers.forEach(clearTimeout); ecyWait = null; }
-// In the tap (a new window needs it). Nothing on the Eclypse can be read from here, so each try is: sign in, put the helper there,
-// open it, and wait for the list. First: already signed in (helper there, or put it there). Then ONE try with the standard login
-// from Login settings. If nothing came back, show the steps and the Eclypse's own login (ecyFail). No other tries.
-function ecyStart() {
+// Eclypses this phone has read before (the "Not Private" warning was passed there): the guide is shown until the first one
+const ECY_OK = "tasky-scan-ecy-ok", ECY_HELPER = 4;
+const ecyOkList = () => { try { const a = JSON.parse(localStorage.getItem(ECY_OK) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const ecyKnown = ip => ecyOkList().includes(ip);
+function ecyMarkOk(ip) { const a = ecyOkList().filter(x => x !== ip); a.push(ip); try { localStorage.setItem(ECY_OK, JSON.stringify(a.slice(-30))); } catch (e) {} }
+// the new window shows this until the Eclypse's first page comes in (it is still this site's blank page then)
+function ecyStatusPage(w, ip) {
+  try { w.document.open(); w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tasky Scan</title><style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#15191e;color:#e8edf2;font:17px/1.4 -apple-system,system-ui,sans-serif;text-align:center;padding:20px;box-sizing:border-box}.sp{width:46px;height:46px;border:5px solid #33404d;border-top-color:#2f7de1;border-radius:50%;animation:r .9s linear infinite;margin-bottom:18px}@keyframes r{to{transform:rotate(360deg)}}b{font-size:19px}p{color:#9aa7b4;margin:6px 0 0}</style></head><body><div class="sp"></div><b>${esc(T("ecyConn", ip))}</b><p>${esc(T("ecyStSign"))}</p></body></html>`); w.document.close(); } catch (e) {}
+}
+// In the tap (a new window needs it). Nothing on the Eclypse can be read from here, so: open the helper page in a window of its
+// own (it asks for the Eclypse's login first, keeping the helper as the page to go to), sign in with the standard login from
+// Login settings (a good login goes straight on to the helper), put the helper there if it is missing, open it again. The helper
+// says "hello" as soon as it runs; with no hello after 10 seconds the Eclypse's own login stays up and the steps show (ecyGiveUp).
+// first = the first Eclypse on this phone: the "Not Private" warning comes first, so wait until the Eclypse answers (at most 30 s).
+function ecyStart(first) {
   if (!job) return;
   ecyStop();
   const ip = ecyAddr(), base = "https://" + ip, link = base + ECY_LINK + "#return=" + encodeURIComponent(location.origin + location.pathname);
   localStorage.setItem("tasky-scan-live-job", job.id);
   const w = window.open("about:blank", "taskylink");
   if (!w) { location.href = link; return; }
-  ecyWait = { origin: base, ip, w, job: job.id, timers: [], cur: null };
-  const C = ecyCfg();
-  const tries = [{ u: C.u, p: C.sp }];
-  let at = 0; const wait = ms => { at += ms; }, step = fn => { const W = ecyWait; W.timers.push(setTimeout(() => { if (ecyWait === W) try { fn(); } catch (e) { console.warn(e); } }, at)); };
-  const open = h => step(() => { try { w.location.href = link + (h || ""); } catch (e) {} });
-  open(); wait(4000);
-  step(() => ecyUpload(base)); wait(3000);
-  open(); wait(5000);
-  tries.forEach(c => {
-    step(() => { ecyWait.cur = c; ecyPost(base + "/j_security_check", { j_username: c.u, j_password: c.p }); }); wait(4500);
-    step(() => ecyUpload(base)); wait(3500);
-    open(); wait(6000);
-  });
-  step(() => { const w2 = ecyWait.w; ecyStop(); try { w2.close(); } catch (e) {} ecyFail(ip); });
+  ecyStatusPage(w, ip);
+  const W = ecyWait = { origin: base, ip, w, link, job: job.id, timers: [], hello: false, started: false };
+  const later = (ms, fn) => W.timers.push(setTimeout(() => { if (ecyWait === W) try { fn(); } catch (e) { console.warn(e); } }, ms));
+  const go = () => { try { w.location.href = link; } catch (e) {} }, C = ecyCfg(), st = k => busy(T("ecyConn", ip) + "\n" + T(k));
+  const run = () => {
+    if (W.started) return; W.started = true; st("ecyStSign");
+    later(1500, () => { if (!W.hello) ecyPost(base + "/j_security_check", { j_username: C.u, j_password: C.sp }); });
+    later(4500, () => { if (!W.hello) ecyUpload(base); });
+    later(6500, () => { if (!W.hello) go(); });
+    later(10000, () => { if (!W.hello) ecyGiveUp(W); });
+  };
+  setTimeout(go, 50);
+  if (!first) { run(); return; }
+  st("ecyStCert");
+  const probe = () => {
+    if (ecyWait !== W || W.started) return;
+    fetch(base + "/ngw/devices.xml?rand=" + Date.now(), { mode: "no-cors", cache: "no-store" })
+      .then(() => { if (ecyWait === W) run(); }, () => later(1000, probe));
+  };
+  later(1500, probe); later(30000, run); // the Eclypse answers once the warning is passed; after 30 s go on anyway
+}
+// no hello: leave the Eclypse's own login up in its window (a login there still goes on to the helper and back here) and show
+// the steps. Still listening for 5 minutes.
+function ecyGiveUp(W) {
+  W.timers.forEach(clearTimeout); W.timers = [];
+  try { W.w.location.href = W.link; } catch (e) {}
+  W.timers.push(setTimeout(() => { if (ecyWait === W) ecyStop(); }, 300000));
+  busy(null); ecyFail(W.ip);
 }
 // the standard login did not work: show the steps and open the Eclypse's own login (it asks for the new password on a new unit)
 async function ecyFail(ip) {
   const link = "https://" + ip + "/", C = ecyCfg();
   const body = `<ol class="hsteps"><li>${esc(T("ecyS0"))}</li><li>${esc(T("ecyS1", C.u, C.fp))}</li><li>${esc(T("ecyS2", C.sp))}</li><li>${esc(T("ecyS1", C.u, C.sp))}</li><li>${esc(T("ecyS4", T("ecyOpen")))}</li></ol><p>${esc(T("ecyStdNote", C.u, C.sp))}</p>`;
-  const c = await sheet(T("ecyNoAns", ip), body, [["open", esc(T("ecyOpenEcy")), "pri"], ["cancel", esc(T("close"))]]);
+  const c = await sheet(T("ecyNoAns", ip), body, [["open", esc(T("ecyOpenEcy")), "pri"], ["np", esc(T("npBtn"))], ["cancel", esc(T("close"))]], { cls: "list" });
   if (c === "open") { localStorage.setItem("tasky-scan-live-job", job.id); if (!window.open(link, "taskylink")) location.href = link; }
+  else if (c === "np") ecyGuide();
+}
+// what to tap on the browser's "Not Private" page (the browser's own page: nothing can be put on it, so this comes first)
+function ecyGuide() {
+  const ip = ecyAddr(), ua = navigator.userAgent || "", safari = /AppleWebKit/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|EdgA|Android/.test(ua);
+  const box = (n, h) => `<div class="np"><span class="num">${n}</span>${h}</div>`;
+  const html = `<p style="margin:0 0 4px">${esc(T("npTitle"))}</p>` + (safari
+    ? box(1, `<div class="t">${esc(T("npSafT"))}</div><span class="dim">${esc(T("npSafBack"))}</span><br><span class="hi">${esc(T("npSafShow"))}</span>`)
+      + box(2, `<span class="mut">${esc(T("npSafPre"))}</span> <span class="hl">${esc(T("npSafLink"))}</span>`)
+      + box(3, `<div class="pop"><span class="mut">${esc(T("npSafCancel"))}</span><span class="hi">${esc(T("npSafVisit"))}</span></div>`)
+    : box(1, `<div class="t">${esc(T("npChrT"))}</div><span class="dim">${esc(T("npChrBack"))}</span><br><span class="hi">${esc(T("npChrAdv"))}</span>`)
+      + box(2, `<span class="hl">${esc(T("npChrGo", ip))}</span>`));
+  sheet(T("npBtn"), html, [["ecygo2", `${ICO.wifi}&nbsp;${esc(T("npGo"))}`, "pri"], ["cancel", esc(T("close"))]], { cls: "list" });
 }
 // the login settings sheet (the gear in the Eclypse menu): factory login + standard password, kept on this phone only
 function ecyCfgEdit() {
@@ -1315,13 +1354,30 @@ function ecyGot(d, jid) {
   return true;
 }
 addEventListener("message", e => {
-  const m = e.data; if (!m || m.tasky !== "ngw" || !ecyWait || e.origin !== ecyWait.origin) return;
-  const w = ecyWait.w, jid = ecyWait.job, host = ecyWait.ip; ecyStop();
+  const m = e.data, W = ecyWait; if (!m || !W || e.origin !== W.origin) return;
+  if (m.tasky === "hello") { // the helper runs: signed in. Wait for the list (at most 20 s more)
+    if (W.hello) return; W.hello = true; W.timers.forEach(clearTimeout); W.timers = [];
+    W.timers.push(setTimeout(() => { if (ecyWait === W) ecyGiveUp(W); }, 20000));
+    busy(T("ecyConn", W.ip) + "\n" + T("ecyStRead")); return;
+  }
+  if (m.tasky !== "ngw") return;
+  const w = W.w, jid = W.job, host = W.ip; ecyStop(); busy(null); closeSheet("cancel");
   if (m.files && m.files.xml && m.data && m.data.gw) efsPut(jid, m.data.gw.id, { at: m.data.at, host: m.data.host || host, xml: m.files.xml, labels: m.files.labels || null, topo: m.files.topo || null, profiles: m.files.profiles || null, channels: m.files.channels || null, supers: m.files.supers || null });
-  if (ecyGot(m.data, jid)) try { w.close(); } catch (x) {}
+  if (ecyGot(m.data, jid)) {
+    ecyMarkOk(host);
+    // an older helper on the Eclypse: put this one there before closing (it says hello, so the next check is quicker)
+    if (!(m.data && m.data.v >= ECY_HELPER)) { try { ecyUpload(W.origin); } catch (x) {} setTimeout(() => { try { w.close(); } catch (x) {} }, 2500); }
+    else try { w.close(); } catch (x) {}
+  }
   if (m.pw === "set") setTimeout(() => toast(T("ecyPwSet"), "good"), 2600);
-});// the tap on "Check an Eclypse" opens the window right in the tap (a phone blocks a window opened later)
-document.addEventListener("click", e => { if (e.target.closest && e.target.closest('#sheetBg button[data-v="ecygo"]')) ecyStart(); }, true);
+});
+// the tap on "Check an Eclypse" opens the window right in the tap (a phone blocks a window opened later). The first Eclypse on
+// this phone shows what to tap on the "Not Private" page first (ecyMenu); its button opens the window.
+document.addEventListener("click", e => {
+  if (!e.target.closest) return;
+  if (e.target.closest('#sheetBg button[data-v="ecygo"]') && ecyKnown(ecyAddr())) ecyStart(false);
+  else if (e.target.closest('#sheetBg button[data-v="ecygo2"]')) ecyStart(true);
+}, true);
 async function ecyMenu() {
   if (!job) return;
   const gws = liveOf(job.id), keys = Object.keys(gws);
@@ -1331,7 +1387,8 @@ async function ecyMenu() {
   const wifi = `<p class="ecywifi">${ICO.wifi}<span>${esc(T("ecyWifi"))}</span></p>`;
   const c = await sheet(T("ecyTitle"), wifi + list, [["ecygo", `${ICO.wifi}&nbsp;${esc(T("ecyOpen"))}&nbsp;<span class="mono">${esc(ecyAddr())}</span>`, "pri"], ["help", esc(T("hTitle"))], ["addr", esc(T("ecyAddr"))], ["cfg", esc(T("ecyCfgBtn"))], ["paste", esc(T("ecyPaste"))]]
     .concat(keys.length ? [["clear", esc(T("ecyClear"))]] : []).concat([["cancel", esc(T("close"))]]), { cls: "list" });
-  if (c === "addr") {
+  if (c === "ecygo") { if (!ecyKnown(ecyAddr())) ecyGuide();
+  } else if (c === "addr") {
     const a = await askText(T("ecyAddr"), "", ECY_DEF, { single: true, value: ecyAddr(), max: 60 });
     if (a && /^[\w.-]+(:\d+)?$/.test(a)) localStorage.setItem("tasky-scan-ecy-ip", a);
     if (a != null) ecyMenu();
@@ -1586,11 +1643,11 @@ function ready(blob, name, type) {
   document.body.appendChild(bg); sheetOpen = { el: bg, done: () => {} };
   const jid = job && job.id, jat = job && job.updatedAt, done = () => { markShared(jid, jat); drawRecent(); }; // shared or saved: the job card loses its "Not shared" mark
   const file = new File([blob], name, { type }), canShare = !!(navigator.canShare && navigator.share && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
-  if (!canShare) bg.querySelector('[data-v="share"]').hidden = true;
+  bg.querySelector(canShare ? '[data-v="save"]' : '[data-v="share"]').hidden = true; // Share saves the file too: Save only where Share is missing
   bg.addEventListener("click", e => {
     const b = e.target.closest("button[data-v]");
     if (!b) { if (e.target === bg) closeSheet(); return; }
-    if (b.dataset.v === "share") navigator.share({ files: [file], title: name }).then(() => { done(); closeSheet(); }).catch(err => { if (err && err.name === "AbortError") return; download(blob, name); done(); });
+    if (b.dataset.v === "share") navigator.share({ files: [file] }).then(() => { done(); closeSheet(); }).catch(err => { if (err && err.name === "AbortError") return; download(blob, name); done(); });
     else if (b.dataset.v === "save") { download(blob, name); done(); }
     else closeSheet();
   });
