@@ -310,7 +310,9 @@
     }
     return out.concat(opts.extra || []);
   }
-  const blob = opts => window.TaskyXl.build(sheets(opts));
+  // opts.where (Tasky Scan: "the Eclypse"): the list came from somewhere else than SensorView, as in html()
+  const swapWhere = (x, w) => typeof x === "string" ? x.replace(/\bSensorView\b/g, w) : Array.isArray(x) ? x.map(y => swapWhere(y, w)) : x && Object.getPrototypeOf(x) === Object.prototype ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, swapWhere(v, w)])) : x;
+  const blob = opts => window.TaskyXl.build(opts.where ? swapWhere(sheets(opts), opts.where) : sheets(opts));
 
   // ----- the same tree as data: one Eclypse's items grouped by bridge and port (for screens and the web-page list) -----
   // all = every port; otherwise only ports with a problem. Returns { faults, ecyOwn, bridges: [{ key, name, label, bdev, down, nf,
