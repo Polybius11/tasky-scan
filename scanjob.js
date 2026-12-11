@@ -591,9 +591,15 @@
   function wrapText(s, n, maxLines) { var w = String(s || "").split(/\s+/), lines = [], cur = ""; w.forEach(function (x) { if (!cur) cur = x; else if ((cur + " " + x).length <= n) cur += " " + x; else { lines.push(cur); cur = x; } }); if (cur) lines.push(cur);
     lines = lines.map(function (l) { return clip(l, n); }); if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = clip(lines[maxLines - 1] + " ...", n); } return lines; }
   var COL = { scanned: ["#1d7a3e", "#e9f7ee"], conflict: ["#c62828", "#fdeaea"], skipped: ["#5f6b78", "#f0f2f4"], skipnote: ["#8a96a3", "#ffffff"], dup: ["#c25e00", "#fff1e0"], extra: ["#1565c0", "#e8f1fc"], // extras are blue: found on site, not on the drawing
-    on: ["#1d7a3e", "#e3f5e8"], off: ["#c62828", "#fde8e8"] }; // SensorView check (SV Plus): in the .svdb = online, not in it = offline
-  // SensorView check: ix.sv(id, d) -> {on, wired} | null. A conflict counts as online when any of its IDs is in SensorView.
-  function svOf(ix, d) { if (!ix || !ix.sv || !d.scan) return null; var rs = recsOf(d), hit = null; for (var i = 0; i < rs.length; i++) { var v = ix.sv(rs[i].id, d); if (v && v.on) { hit = v; hit.id = rs[i].id; break; } } return hit || { on: false }; }
+    on: ["#1d7a3e", "#e3f5e8"], off: ["#c62828", "#fde8e8"], nf: ["#9a5b00", "#fff4cc"] }; // SensorView check (SV Plus): in the .svdb = online, not in it = offline; Eclypse check (Tasky Scan): nf = in no Eclypse list
+  // SensorView check: ix.sv(id, d) -> {on, wired} | null (null = not in SensorView: offline). A conflict counts as online when any
+  // of its IDs is in SensorView. The Eclypse check (Tasky Scan) also answers {nf: true} (in no Eclypse list) and {none: true}
+  // (no Eclypse checked for it: no online / offline at all).
+  function svOf(ix, d) { if (!ix || !ix.sv || !d.scan) return null; var rs = recsOf(d), off = null, nf = false, any = false;
+    for (var i = 0; i < rs.length; i++) { var v = ix.sv(rs[i].id, d); if (v && v.none) continue; any = true;
+      if (v && v.on) { v.id = rs[i].id; return v; }
+      if (v && v.nf) nf = true; else if (!off) { off = v || { on: false }; off.id = rs[i].id; } }
+    if (!any) return null; return off || { on: false, nf: nf }; }
   // what an extra device is, in the PDF (its kind was picked when it was added)
   var EXTRA_KIND = { sensor: "SENSOR", "switch": "SWITCH", relay: "RELAY / PACK", other: "DEVICE" };
   var extraWord = function (d) { return EXTRA_KIND[d && d.kind] || "DEVICE"; };
@@ -602,14 +608,14 @@
     var s = status(d); if (s === "todo" || s === "removed") return null;
     var small = 0.5 * F, L = [], kind = s;
     var dupOf = d.scan ? (ix.byId.get(d.scan.id) || []).filter(function (k) { return k !== d.key; }) : [];
-    var sv = svOf(ix, d), onOff = function () { if (!sv) return; kind = sv.on ? "on" : "off";
-      L.push({ t: sv.on ? "ONLINE" : "OFFLINE", s: 0.8 * F, b: true }); if (sv.on) L.push({ t: "in SensorView", s: small });
-      if (sv.on && sv.wired) L.push({ t: clip("WIRED TO " + ascii(sv.wired).toUpperCase(), 30), s: small, b: true }); };
+    var sv = svOf(ix, d), onOff = function () { if (!sv) return; kind = sv.on ? "on" : sv.nf ? "nf" : "off";
+      L.push({ t: sv.on ? "ONLINE" : sv.nf ? "NOT FOUND" : "OFFLINE", s: 0.8 * F, b: true }); if (sv.on) L.push({ t: ix.svWhere || "in SensorView", s: small });
+      if (sv.wired) L.push({ t: clip("WIRED TO " + ascii(sv.wired).toUpperCase(), 30), s: small, b: true }); };
     if (s === "scanned" || s === "conflict") {
       if (s === "conflict") {
         var ids = [d.scan].concat(d.conflict); L.push({ t: ids.map(function (r) { return showId(r.id); }).join(" | "), s: F, b: true });
         L.push({ t: "CONFLICT - CHECK STICKER", s: small, b: true });
-        if (sv) { L.push({ t: sv.on ? "ONLINE: " + showId(sv.id) : "OFFLINE: NEITHER IN SV", s: 0.62 * F, b: true }); kind = "conflict"; }
+        if (sv) { L.push({ t: sv.on ? "ONLINE: " + showId(sv.id) : ix.svWhere ? (sv.nf ? "NOT FOUND" : "OFFLINE: " + showId(sv.id)) : "OFFLINE: NEITHER IN SV", s: 0.62 * F, b: true }); kind = "conflict"; }
         L.push({ t: clip(ids.map(function (r) { return ascii(r.by || "?"); }).join(" / "), 40), s: small });
       } else {
         L.push({ t: showId(d.scan.id), s: F, b: true });
@@ -1120,12 +1126,14 @@
     }
     function draw() {
       ovl.innerHTML = ""; var job = st.job, z = st.z; if (!job || !z) return;
-      var r = st.rect, ix = index(job), f = fsOf(job, z.page), lay = z.page ? layoutPage(job, z.page, ix) : new Map(), html = [];
+      var r = st.rect, ix = index(job), f = fsOf(job, z.page), html = [];
+      if (opt.sv) { ix.sv = opt.sv() || null; ix.svWhere = opt.svWhere || null; } // the online / offline check (Tasky Scan's Eclypse check), when it is on
+      var lay = z.page ? layoutPage(job, z.page, ix) : new Map();
       var pos = function (b) { return "left:" + (b[0] - r[0]) + "px;top:" + (b[1] - r[1]) + "px;width:" + (b[2] - b[0]) + "px;height:" + (b[3] - b[1]) + "px"; };
       job.zones.forEach(function (zz) { if (zz.page !== z.page || zz.net) return; zz.devices.forEach(function (d) {
         if (d.removed) return; var L = lay.get(d.key), a = d.box || (L && L.anchor); if (!a) return;
         if (a[2] < r[0] || a[0] > r[2] || a[3] < r[1] || a[1] > r[3]) return;
-        var s = status(d), cls = "tsv-dev s-" + s + (d.key === st.cur ? " cur" : "") + (zz !== z ? " other" : "") + (d.key === st.hover ? " hov" : "") + (L && L.virt ? " virt" : "");
+        var s = status(d), sv = ix.sv ? svOf(ix, d) : null, cls = "tsv-dev s-" + s + (sv ? (sv.on ? " v-on" : sv.nf ? " v-nf" : " v-off") : "") + (d.key === st.cur ? " cur" : "") + (zz !== z ? " other" : "") + (d.key === st.hover ? " hov" : "") + (L && L.virt ? " virt" : "");
         html.push('<div class="' + cls + '" data-k="' + esc(d.key) + '" style="' + pos(a) + ';border-width:' + Math.max(1.5, 0.3 * f) + 'px"></div>');
       }); });
       lay.forEach(function (L, key) {
@@ -1204,7 +1212,7 @@
     ".tsv-stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}.tsv-img{position:absolute;left:0;top:0;display:block;max-width:none;pointer-events:none}" +
     ".tsv-ov{position:absolute;left:0;top:0;width:100%;height:100%}.tsv-dev{position:absolute;box-sizing:border-box;border:2px solid rgba(31,122,184,.45);border-radius:2px}" +
     ".tsv-dev.s-scanned,.tsv-dev.s-dup{border-color:#1d7a3e}.tsv-dev.s-conflict{border-color:#c62828;background:rgba(198,40,40,.07)}.tsv-dev.s-skipped,.tsv-dev.s-skipnote{border-color:#8a96a3;border-style:dashed}" +
-    ".tsv-dev.other{opacity:.45}.tsv-dev.virt{border-style:dashed;border-color:#1565c0;background:rgba(21,101,192,.08)}.tsv-dev.cur{border-color:#f5b800!important;background:rgba(245,184,0,.18);box-shadow:0 0 0 4px rgba(245,184,0,.55);animation:tsvp 1.2s ease-in-out infinite}" +
+    ".tsv-dev.v-on{border-color:#1d7a3e}.tsv-dev.v-off{border-color:#c62828;background:rgba(198,40,40,.1)}.tsv-dev.v-nf{border-color:#c77700;background:rgba(199,119,0,.1)}.tsv-dev.other{opacity:.45}.tsv-dev.virt{border-style:dashed;border-color:#1565c0;background:rgba(21,101,192,.08)}.tsv-dev.cur{border-color:#f5b800!important;background:rgba(245,184,0,.18);box-shadow:0 0 0 4px rgba(245,184,0,.55);animation:tsvp 1.2s ease-in-out infinite}" +
     ".tsv-dev.hov{background:rgba(31,122,184,.18);border-color:#1f7ab8}@keyframes tsvp{50%{box-shadow:0 0 0 10px rgba(245,184,0,.25)}}" +
     ".tsv-stamp{position:absolute;box-sizing:border-box;font-family:'Courier New',Courier,monospace;white-space:pre;overflow:visible}.tsv-l{position:absolute;color:#282e36}.tsv-l.b{font-weight:700}.tsv-l.c{color:inherit}" +
     ".tsv-lead{position:absolute;transform-origin:0 0;height:0}.tsv-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:#5d6b7a;font:15px/1.4 system-ui,sans-serif}" +
