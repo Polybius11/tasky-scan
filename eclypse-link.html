@@ -38,7 +38,7 @@ button.sec { background: #33404d; }
    password (what the Eclypse asks for on a new unit). Any other password is never touched.
    This file is plain ASCII on purpose (Tasky Scan uploads it as a text form). */
 "use strict";
-var VER = 2;
+var VER = 3;
 var OK_RETURN = /^(https:\/\/polybius11\.github\.io\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/;
 var last = null, pw = "", files = null;
 var CFG = { u: "admin", fp: "admin", sp: "Eclypse1234" };
@@ -100,8 +100,11 @@ function load(first) {
     return r.text();
   }).then(function (t) {
     // the zone labels and the network map too (for the SensorView database file); either may be missing
-    function get(n) { return fetch("/ngw/" + n + "?rand=" + Date.now(), { cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; }); }
-    return Promise.all([get("labels.json"), get("network_topology.txt")]).then(function (x) { files = { xml: t, labels: x[0], topo: x[1] }; return t; });
+    // + SensorView's profiles and channel names (only there once SensorView has written them; a missing file comes back as the 404 page)
+    function get(n, root) { return fetch("/ngw/" + n + "?rand=" + Date.now(), { cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.ok && !r.redirected ? r.text() : null; })
+      .then(function (x) { return x != null && (!root || root.test(x)) ? x : null; }).catch(function () { return null; }); }
+    return Promise.all([get("labels.json"), get("network_topology.txt"), get("profiles.xml", /<Profiles\b/), get("control_channels.xml", /<Control-Channels\b/), get("super_channels.xml", /<Super-Channels\b/)])
+      .then(function (x) { files = { xml: t, labels: x[0], topo: x[1], profiles: x[2], channels: x[3], supers: x[4] }; return t; });
   }).then(function (t) {
     last = parse(t); show(last);
     var sent = send(last), ret = hashArg("return");
