@@ -1109,7 +1109,7 @@
     getPdf: function (id) { return tx("pdfs", "readonly", function (s) { return s.get(id); }).then(function (b) { return b && (b.size || b.byteLength) ? (b instanceof Blob ? b.arrayBuffer().then(function (a) { return new Uint8Array(a); }) : new Uint8Array(b)) : null; }); },
     hasPdf: function (id) { return tx("pdfs", "readonly", function (s) { return s.count(id); }).then(function (n) { return n > 0; }); },
     putImages: function (id, images) { return tx("imgs", "readwrite", function (s) { Object.keys(images).forEach(function (k) { if (images[k]) s.put(images[k], id + "|" + k); }); }); },
-    getImages: function (id) { return tx("imgs", "readonly", function (s) { var out = {}, r = s.openCursor(IDBKeyRange.bound(id + "|", id + "|￿")); r.onsuccess = function () { var c = r.result; if (c) { out[String(c.key).slice(id.length + 1)] = c.value; c.continue(); } }; return { get result() { return out; } }; }); },
+    getImages: function (id) { return tx("imgs", "readonly", function (s) { var out = {}, r = s.openCursor(IDBKeyRange.bound(id + "|", id + "|￿")); r.onsuccess = function () { var c = r.result; if (c) { out[String(c.key).slice(id.length + 1)] = c.value; c.continue(); } }; return out; }); }, // filled by the cursor before the transaction completes (tx gives back a plain value as is)
     persist: function () { try { if (navigator.storage && navigator.storage.persist) return navigator.storage.persist(); } catch (e) {} return Promise.resolve(false); }
   };
 
@@ -1264,6 +1264,14 @@
     job.zones.push({ key: zk, ecy: b.ecy, bid: bid, bridge: b.bridge, port: String(port), room: room || "", floor: "", at: at, devices: [] });
     addLog(job, { at: at, by: ctx.by || "", what: "add-port", key: zk }); zoneSort(job); return zk;
   }
+  // an Eclypse's own nLight port (devices wired straight to the Eclypse, no bridge): bridge "NECY" like a wiring diagram's
+  // "NECY Port 2", so every other Tasky tool files it under that Eclypse's ports
+  function handEcyPort(job, ecy, port, room, ctx) {
+    ctx = ctx || {}; if (!job.ecys.some(function (e) { return e.key === ecy && !e.gone; })) return null;
+    var at = now(), zk = "H:" + rid();
+    job.zones.push({ key: zk, ecy: ecy, bid: "NECY:" + ecy, bridge: "NECY", eport: 1, port: String(port), room: room || "", floor: "", at: at, devices: [] });
+    addLog(job, { at: at, by: ctx.by || "", what: "add-port", key: zk }); zoneSort(job); return zk;
+  }
   function handRoom(job, room, ctx) {
     ctx = ctx || {}; var at = now(), zk = "H:" + rid();
     job.zones.push({ key: zk, ecy: "", bridge: "", port: "", room: room || "", floor: "", standalone: true, at: at, devices: [] });
@@ -1328,7 +1336,8 @@
       var bx = 430, bw = 230, by0 = y0, bus = [];
       brs.forEach(function (b) {
         var ports = b.zones.filter(function (z) { return !z.net; }), bh = Math.max(90, 26 + ports.length * 36);
-        R_(R, bx, by0, bw, 90, { lw: 3, rad: 10 }); T_(R, "BRIDGE", bx + 14, by0 + 30, 18, { b: true, c: GREY }); T_(R, fitT(ascii(b.name), 28, bw - 28, true), bx + 14, by0 + 70, 28, { b: true });
+        var ep = ports.some(function (z) { return z.eport; });
+        R_(R, bx, by0, bw, 90, { lw: 3, rad: 10 }); T_(R, ep ? "ECLYPSE" : "BRIDGE", bx + 14, by0 + 30, 18, { b: true, c: GREY }); T_(R, fitT(ep ? "nECY PORTS" : ascii(b.name), 28, bw - 28, true), bx + 14, by0 + 70, 28, { b: true });
         bus.push(by0 + 45);
         var py = by0 + 30;
         ports.forEach(function (z) { var n = nDev(z); L_(R, [bx + bw, by0 + 45, bx + bw + 20, by0 + 45, bx + bw + 20, py - 8, bx + bw + 34, py - 8], { lw: 1.5 });
@@ -1378,8 +1387,9 @@
       e.bridges.forEach(function (b) {
         var ports = b.name ? b.zones.filter(function (z) { return !z.net; }) : []; if (!ports.length) return;
         var p = page(), ops = pages[p - 1].ops, yb = HL.head;
-        T_(ops, fitT(ascii((ecyName[e.key] || e.key) + "  >  " + b.name), 44, HL.pw - 2 * HL.m, true), HL.m, 100, 44, { b: true });
-        T_(ops, fitT(ascii("nBRG 8  -  " + job.job), 22, HL.pw - 2 * HL.m, false), HL.m, 138, 22, { c: GREY });
+        var ep = ports.some(function (z) { return z.eport; });
+        T_(ops, fitT(ascii((ecyName[e.key] || e.key) + "  >  " + (ep ? "nECY PORTS" : b.name)), 44, HL.pw - 2 * HL.m, true), HL.m, 100, 44, { b: true });
+        T_(ops, fitT(ascii((ep ? "nECY" : "nBRG 8") + "  -  " + job.job), 22, HL.pw - 2 * HL.m, false), HL.m, 138, 22, { c: GREY });
         ports.forEach(function (z) { yb += block(p, z, yb, "PORT " + z.port, z.room) + 24; });
         pages[p - 1].h = yb + HL.m - 24;
       });
@@ -1471,7 +1481,7 @@
     stickerRows: stickerRows, stickerJson: stickerJson, jobFromValue: jobFromValue, rowsFromValue: rowsFromValue, toRiserZones: toRiserZones,
     jobFromPdfBytes: jobFromPdfBytes, jpegsFromPdf: jpegsFromPdf, readFile: readFile,
     cropRect: cropRect, renderZone: renderZone, renderAll: renderAll, renderPage: renderPage, pagesToDraw: pagesToDraw, imageKeys: imageKeys, pageList: pageList, layoutPage: layoutPage, fsOf: fsOf, exportPdf: exportPdf, fmtAt: fmtAt,
-    handNew: handNew, handEcy: handEcy, handBridge: handBridge, handPort: handPort, handRoom: handRoom, handDevice: handDevice, handDelete: handDelete, handSet: handSet, handMove: handMove, handMoveEcy: handMoveEcy, handSort: zoneSort,
+    handNew: handNew, handEcy: handEcy, handBridge: handBridge, handPort: handPort, handEcyPort: handEcyPort, handRoom: handRoom, handDevice: handDevice, handDelete: handDelete, handSet: handSet, handMove: handMove, handMoveEcy: handMoveEcy, handSort: zoneSort,
     handPlan: handPlan, handStale: handStale, handImage: handImage, handDraw: handDraw, canvasPen: canvasPen,
     Sound: Sound, wedge: wedge, scanPhoto: scanPhoto, Camera: Camera, Saved: Saved, View: View, crc32: crc32, esc: esc
   };
