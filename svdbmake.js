@@ -342,10 +342,11 @@
         const at = a => { a = a || ""; const sr = attr(a, "SunriseOffset"), ss = attr(a, "SunsetOffset"), off = sr != null ? sr : ss;
           const m = /^(-?)PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(off || ""), min = m ? (m[1] ? -1 : 1) * ((+m[2] || 0) * 60 + (+m[3] || 0)) : 0;
           return { when: xmlDate(attr(a, "Date"), off != null ? "0:0" : attr(a, "Time")), type: sr != null ? 1 : ss != null ? 2 : 0, min }; };
+        // "only once" has no Recurrence line: SensorView's database says NONE
         const A = at(st && st.a), E = at(en && en.a), stop = attr(rec, "StopAfterDate"), cnt = attr(rec, "StopAfterCount");
         T.ProfileSchedules.push({ ProfileID: id, ScheduleID: k + 1, LegacyScheduleID: ++legacy,
           StartTime: A.when, StartTimeType: A.type, StartTimeOffsetMinutes: A.min, EndTime: E.when, EndTimeType: E.type, EndTimeOffsetMinutes: E.min,
-          RecurrenceString: attr(rec, "Value") || "", ExpirationDate: stop ? xmlDate(stop, "0:0") : new Date(1980, 0, 1),
+          RecurrenceString: attr(rec, "Value") || "NONE", ExpirationDate: stop ? xmlDate(stop, "0:0") : new Date(1980, 0, 1),
           RecurrenceCount: cnt ? parseInt(cnt, 10) || 0 : 0, TimeOfCreation: when });
       });
       for (const c of p.match(/<Command\b[^>]*>/g) || []) { // packet: A5, device (4), Eclypse (4), length, 4C, the command, CRC (2)
