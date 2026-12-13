@@ -26,7 +26,7 @@
      :TASKYSCAN1END (base64 UTF-8). The clean JPEG crops are found again by their CRC-32, so re-opening a scan PDF gives the clean
      drawings back without doubled stamps. Any Tasky tool can find the job by a plain byte search (no PDF library needed).
    - Sticker data .json: {format:"tasky-scan-stickers", v:1, rows:[standard Tasky sticker rows], scanJob:{the job}} - the Checklist,
-     Sticker Sheet Form, SensorView Plus and Diagnostic Reader read "rows"; the scanners read "scanJob".
+     Sticker Sheet Form, Database Labeler and Diagnostic Reader read "rows"; the scanners read "scanJob".
    Never invents device IDs: an ID only ever comes from a scan, a photo read, an accepted AI proposal or one typed by hand. */
 (function (root) {
   "use strict";
@@ -409,7 +409,7 @@
     }); });
     return rows;
   }
-  function stickerJson(job) { return { format: "tasky-scan-stickers", v: V, note: "Tasky Scan: rows = sticker data (Device Checklist, Sticker Sheet Form, SensorView Plus, Diagnostic Reader). scanJob = the scan job, opened by the Barcode scanner and Tasky Scan.", job: job.job, exportedAt: now(), rows: stickerRows(job), scanJob: slim(job) }; }
+  function stickerJson(job) { return { format: "tasky-scan-stickers", v: V, note: "Tasky Scan: rows = sticker data (Device Checklist, Sticker Sheet Form, Database Labeler, Diagnostic Reader). scanJob = the scan job, opened by the Barcode scanner and Tasky Scan.", job: job.job, exportedAt: now(), rows: stickerRows(job), scanJob: slim(job) }; }
   function slim(job) { var j = clone(job); return j; }
   // a scan job inside anything: the job itself, the sticker .json, or text of either
   function jobFromValue(v) {
@@ -596,7 +596,7 @@
   function wrapText(s, n, maxLines) { var w = String(s || "").split(/\s+/), lines = [], cur = ""; w.forEach(function (x) { if (!cur) cur = x; else if ((cur + " " + x).length <= n) cur += " " + x; else { lines.push(cur); cur = x; } }); if (cur) lines.push(cur);
     lines = lines.map(function (l) { return clip(l, n); }); if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = clip(lines[maxLines - 1] + " ...", n); } return lines; }
   var COL = { scanned: ["#1d7a3e", "#e9f7ee"], conflict: ["#c62828", "#fdeaea"], skipped: ["#5f6b78", "#f0f2f4"], skipnote: ["#8a96a3", "#ffffff"], dup: ["#c25e00", "#fff1e0"], extra: ["#1565c0", "#e8f1fc"], // extras are blue: found on site, not on the drawing
-    on: ["#1d7a3e", "#e3f5e8"], off: ["#c62828", "#fde8e8"], nf: ["#9a5b00", "#fff4cc"] }; // SensorView check (SV Plus): in the .svdb = online, not in it = offline; Eclypse check (Tasky Scan): nf = in no Eclypse list
+    on: ["#1d7a3e", "#e3f5e8"], off: ["#c62828", "#fde8e8"], nf: ["#9a5b00", "#fff4cc"] }; // SensorView check (Database Labeler): in the .svdb = online, not in it = offline; Eclypse check (Tasky Scan): nf = in no Eclypse list
   // SensorView check: ix.sv(id, d) -> {on, wired} | null (null = not in SensorView: offline). A conflict counts as online when any
   // of its IDs is in SensorView. The Eclypse check (Tasky Scan) also answers {nf: true} (in no Eclypse list) and {none: true}
   // (no Eclypse checked for it: no online / offline at all).
@@ -779,12 +779,12 @@
   }
   // SensorView check counts for some one-lines: scanned devices online / offline, devices not scanned (or skipped)
   function svCount(zs, ix) { var c = { on: 0, off: 0, todo: 0 }; zs.forEach(function (z) { liveDevs(z).forEach(function (d) { var v = svOf(ix, d); if (!v) { if (!d.extra) c.todo++; } else if (v.on) c.on++; else c.off++; }); }); return c; }
-  // job + clean crops -> the scan PDF (Blob). opt: {by, title, onProgress(text, fraction), sv(id, d) -> {on, wired} (SV Plus's online / offline copy)}
+  // job + clean crops -> the scan PDF (Blob). opt: {by, title, onProgress(text, fraction), sv(id, d) -> {on, wired} (Database Labeler's online / offline copy)}
   async function exportPdf(job, images, opt) {
     opt = opt || {}; var J = jsPDFCtor(); if (!J) throw new Error("The PDF writer (jsPDF) is not loaded.");
     var say = function (m, fr) { if (opt.onProgress) try { opt.onProgress(m, fr); } catch (e) {} };
     var ix = index(job), st = stats(job), stamp = fmtAt(now()), by = ascii(opt.by || "");
-    ix.sv = typeof opt.sv === "function" ? opt.sv : null; // SV Plus: every scanned ID marked ONLINE (in the .svdb) or OFFLINE
+    ix.sv = typeof opt.sv === "function" ? opt.sv : null; // Database Labeler: every scanned ID marked ONLINE (in the .svdb) or OFFLINE
     var pages = []; job.zones.forEach(function (z) { if (z.page && !z.net && pages.indexOf(z.page) < 0) pages.push(z.page); }); pages.sort(function (a, b) { return a - b; });
     var plan = job.hand ? handPlan(clone(job)) : null; // a hand-built job: its pages are drawn as vector (the riser first)
     if (plan) pages = plan.pages.map(function (x, i) { return i + 1; });
@@ -812,7 +812,7 @@
       var ink = null; try { ink = await inkMap(zs, images, pg, f, tl); } catch (e) { ink = null; }
       // the header line goes in a corner with no drawing under it (top left when it is blank, as before)
       var hs = 1.6 * f, ps = stats(job, zs), pc = ix.sv ? svCount(zs, ix) : null;
-      var txt = pc ? ascii(job.job) + "  -  page " + p + "  -  SensorView check: " + pc.on + " online, " + pc.off + " offline" + (pc.todo ? ", " + pc.todo + " not scanned" : "") + " on this page  -  " + stamp + (by ? " by " + by : "") + "  -  Tasky lite SV Plus"
+      var txt = pc ? ascii(job.job) + "  -  page " + p + "  -  SensorView check: " + pc.on + " online, " + pc.off + " offline" + (pc.todo ? ", " + pc.todo + " not scanned" : "") + " on this page  -  " + stamp + (by ? " by " + by : "") + "  -  Tasky lite Database Labeler"
         : ascii(job.job) + "  -  page " + p + "  -  " + ps.done + " of " + ps.total + " done on this page  -  job " + st.pct + "% done  -  exported " + stamp + (by ? " by " + by : "") + "  -  " + ascii(opt.app || "Tasky Scan");
       doc.setFont("helvetica", "bold"); doc.setFontSize(hs); var tw = doc.getTextWidth(txt), hw = tw * 1.05 + hs, hh = hs * 1.6; // a little spare: viewers' bold fonts run wider
       var corners = [[4, 4], [4, pg.h - hh - 4], [pg.w - hw - 4, 4], [pg.w - hw - 4, pg.h - hh - 4]], hb = null;
@@ -904,7 +904,7 @@
     line(job.job + (ix.sv ? " - online / offline (SensorView check)" : " - barcode scan summary"), 18, true);
     line("Exported " + stamp + (by ? " by " + by : "") + " - wiring diagram: " + (job.source.name || "?") + " - job started " + fmtAt(job.createdAt), 9, false, [93, 107, 122]);
     y += 4;
-    if (ix.sv) { // SV Plus: the scanned IDs checked against the SensorView database(s)
+    if (ix.sv) { // Database Labeler: the scanned IDs checked against the SensorView database(s)
       var tc = svCount(job.zones, ix);
       line(tc.on + " online, " + tc.off + " offline (" + (tc.on + tc.off) + " scanned devices checked against SensorView)", 13, true, tc.off ? [198, 40, 40] : [29, 122, 62]);
       line("Online = the scanned ID is in the SensorView database (.svdb). Offline = it is not. " + (tc.todo ? tc.todo + " device" + (tc.todo > 1 ? "s on the drawing were" : " on the drawing was") + " not scanned (or skipped), so they could not be checked." : ""), 9.5);
@@ -926,7 +926,7 @@
     if (conf.length) { y += 4; line("CONFLICTS: " + conf.length + " device" + (conf.length > 1 ? "s were" : " was") + " scanned with two different IDs. Check the sticker on site and keep the right one.", 11, true, [198, 40, 40]); conf.slice(0, 18).forEach(function (c) { line("  " + c, 8.5, false, [198, 40, 40]); }); if (conf.length > 18) line("  ... and " + (conf.length - 18) + " more (see the table)", 8.5, false, [198, 40, 40]); }
     if (dup.length) { y += 4; line("SAME ID ON TWO DEVICES: " + dup.length, 11, true, [194, 94, 0]); dup.slice(0, 10).forEach(function (c) { line("  " + c, 8.5, false, [194, 94, 0]); }); }
     var wk = Object.keys(who); if (wk.length) { y += 4; line("Scanned by: " + wk.map(function (k) { return k + " (" + who[k] + ")"; }).join(", "), 9); }
-    y += 4; if (ix.sv) line("How to read the drawings: green box = ONLINE (the scanned ID is in SensorView), red box = OFFLINE (it is not), each with the date, time and who scanned it; \"WIRED TO\" = SensorView has the device on another bridge / port than drawn; red CONFLICT = two different IDs were scanned for one device (the one SensorView has is named); grey = skipped (with the note); devices with no box were not scanned. The scan job is inside this PDF too: it opens in the Barcode scanner, Tasky Scan and SV Plus.", 8.5, false, [93, 107, 122]);
+    y += 4; if (ix.sv) line("How to read the drawings: green box = ONLINE (the scanned ID is in SensorView), red box = OFFLINE (it is not), each with the date, time and who scanned it; \"WIRED TO\" = SensorView has the device on another bridge / port than drawn; red CONFLICT = two different IDs were scanned for one device (the one SensorView has is named); grey = skipped (with the note); devices with no box were not scanned. The scan job is inside this PDF too: it opens in the Barcode scanner, Tasky Scan and Database Labeler.", 8.5, false, [93, 107, 122]);
     else line("How to read the drawings: green box = scanned ID with date, time and who scanned it; red box = CONFLICT (two different IDs for one device, both shown); orange = the same ID is also on another device; grey = skipped (with the note). The whole scan job is inside this PDF: open it in the Tasky lite Barcode scanner or Tasky Scan to continue.", 8.5, false, [93, 107, 122]);
     // the device table
     var cols = [["Eclypse", 44], ["Bridge", 40], ["Port", 26], ["Room", 112], ["Model", 92], ["Tag", 34], ["#", 26], ["ID", 52], ["Scanned by", 70], ["Date / time", 62], ["Status / notes", 174]];
