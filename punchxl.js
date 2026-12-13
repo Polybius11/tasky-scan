@@ -1,4 +1,4 @@
-// Tasky lite: the Eclypse -> bridge -> port device list shared by the Device Checklist Builder and SensorView Plus
+// Tasky lite: the Eclypse -> bridge -> port device list shared by the Device Checklist Builder and Database Labeler
 // (both punch lists and the checklist Excel). One tab per Eclypse in floor order; inside it every bridge in number
 // order (big banner), every port in order (port banner), and ONE ROW PER DEVICE with Online / Offline tick boxes.
 // All devices on a port are listed together, online and offline. Punch lists show only the ports that have a
