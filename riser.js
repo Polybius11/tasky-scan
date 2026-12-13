@@ -369,7 +369,7 @@ const Riser = (() => {
     const t = " " + String(s || "").toUpperCase().replace(/\$/g, "WS") + " ";
     if (fx) return "FX";
     if (/\b(N?WSXA?|WSX)\b|\bNWSX|\bRWSX|\bWSXA\b/.test(t)) return "WS";
-    if (/\bN?POD|\bRPOD|\bPOD\b/.test(t)) return "POD";
+    if (/\bN?POD|\bRPOD|\bPOD\b|\bN?TCH\b/.test(t)) return "POD"; // nPOD TCH touch screen: "nTCH" on plans
     if (/\bN?CM\b|\bNCM|\bN?CP\b|\bCMR\b|\bRCM|\bNCMR|\bOS\d/.test(t)) return "OS";
     if (/\bN?IO\b|\bNIO/.test(t)) return "IO";
     if (/\bARP\b|\bNLTAIR|\bPANEL\b/.test(t)) return "ARP";
@@ -487,12 +487,20 @@ const Riser = (() => {
       info.ports++;
       const nodes = [...new Set(rs.flatMap(r => r.order))].filter(n => symOf.has(n) && !used.has(n.slice(2)));
       if (nodes.some(n => owner.get(n).some(r => !rs.includes(r)))) { info.skipped.push(`${z.bridge} Port ${z.port}: the plan cable runs into another port's cable`); continue; }
-      const fxTags = new Set(z.devices.filter(d => d.fixture).map(d => norm(d.tag)).filter(Boolean));
-      const P = nodes.map(n => { const S = symOf.get(n), tk = S.text.split(/\s+/).map(norm), fx = fam(S.text) === "?" && tk.find(t => fxTags.has(t)); return { n: n.slice(2), S, f: fx ? "FX:" + fx : fam(S.text) }; });
+      // a fixture is either an "x5" group or one fixture written by its type tag ("2VTL4 EZB N100 / A2", "FIXTURE L01 / L01"):
+      // a tagged riser device that is no known control device is taken as a fixture of that tag
+      const fxLike = d => d.fixture || (!!norm(d.tag || "") && fam(d.model + " " + d.tag) === "?");
+      const fxTags = new Set(z.devices.filter(fxLike).map(d => norm(d.tag)).filter(Boolean));
+      // "L04" and "L04(EM)" are one kind here: plans and risers were seen to disagree on which fixtures are the emergency ones
+      const fxK = t => "FX:" + (t.length > 3 ? t.replace(/EM$/, "") : t);
+      const P = nodes.map(n => { const S = symOf.get(n), tk = S.text.split(/\s+/).map(norm), fx = fam(S.text) === "?" && tk.find(t => fxTags.has(t)); return { n: n.slice(2), S, f: fx ? fxK(fx) : fam(S.text) }; });
       if (P.length !== R0.length) { info.skipped.push(`${z.bridge} Port ${z.port}: the floor plan shows ${P.length} device${P.length === 1 ? "" : "s"} on this cable, the riser ${R0.length}`); continue; }
       const cnt = a => a.reduce((m, x) => (m[x] = (m[x] || 0) + 1, m), {});
-      const kindR = d => d.fixture ? "FX:" + norm(d.tag) : fam(d.model + " " + d.tag);
+      const kindR = d => fxLike(d) ? fxK(norm(d.tag)) : fam(d.model + " " + d.tag);
       const fr = cnt(R0.map(kindR)), fp = cnt(P.map(x => x.f));
+      // one device on the port and one symbol on its cable: the same device, even when one side's kind is not known
+      // (a panel written "HLK SM / PL1" on the riser, "ARP" on the plan)
+      if (P.length === 1 && (kindR(R0[0]) === "?" || P[0].f === "?")) { const d = R0[0], x = P[0]; d.n = x.n; d.planPage = x.S.p; d.planBox = x.S.box; d.fromPlan = true; info.filled++; continue; }
       if (JSON.stringify(Object.entries(fr).sort()) !== JSON.stringify(Object.entries(fp).sort())) { info.skipped.push(`${z.bridge} Port ${z.port}: the device kinds on the plan and the riser do not match`); continue; }
       // Pair kind by kind. Riser devices drawn as one symbol ("x5" fixtures) are one unit: their numbers are a set.
       // One unit of a kind: it gets that kind's numbers. Several units of a kind: only the words written next to the symbols
@@ -502,7 +510,7 @@ const Riser = (() => {
       const toks = s => String(s || "").toUpperCase().replace(/\$/g, "WS").split(/[^A-Z0-9]+/).filter(t => t && !GEN.test(t));
       for (const f of Object.keys(fr)) {
         const Rf = R0.filter(d => kindR(d) === f), Pf = P.filter(x => x.f === f);
-        const units = []; for (const d of Rf) { const k = d.box ? d.box.join() : "u" + units.length; let u = units.find(u => u.k === k); if (!u) units.push(u = { k, ds: [], t: new Set() }); u.ds.push(d); toks(d.sl).concat(d.fixture ? toks(d.tag) : []).forEach(t => u.t.add(t)); }
+        const units = []; for (const d of Rf) { const k = d.box ? d.box.join() : "u" + units.length; let u = units.find(u => u.k === k); if (!u) units.push(u = { k, ds: [], t: new Set() }); u.ds.push(d); toks(d.sl).concat(fxLike(d) ? toks(d.tag) : []).forEach(t => u.t.add(t)); }
         let plan = null;
         if (units.length === 1) plan = [[units[0], Pf]];
         else {
