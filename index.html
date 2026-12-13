@@ -104,6 +104,9 @@ body:not(.stmode) .st{display:none!important}body.stmode .scanonly{display:none!
 .hrow{display:flex;align-items:stretch;background:var(--card);border-top:1px solid var(--line)}.hrow .tz{flex:1;width:auto;border-top:0;min-width:0}
 .hd{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:0;text-align:left;padding:8px 6px 8px calc(var(--sal) + 40px);min-height:46px;color:var(--ink);font-size:14px}
 .hrow.d2 .hd{padding-left:calc(var(--sal) + 64px)}.hrow.d3 .hd{padding-left:calc(var(--sal) + 88px)}
+.hd .lvp{flex:none;font-size:11px;font-weight:700;letter-spacing:.3px;padding:3px 7px;border-radius:5px;color:#fff;line-height:1.2}.hd .lvp.on{background:var(--green)}.hd .lvp.off{background:var(--bad)}.hd .lvp.scan{background:var(--blue)}.hd .c .ns{color:var(--mut);font-size:12px;white-space:nowrap}
+.nsk{flex:none;display:inline-block;margin-left:8px;padding:1px 8px;border-radius:9px;background:#fff0cc;color:#8a5a00;font-size:12px;font-weight:700;white-space:nowrap}body.dark .nsk{background:#3d2e0a;color:#ffd277}
+.hrow.nsp .hd{min-height:34px;font-weight:700;color:var(--mut)}.hrow.nost .hd{cursor:default}.hrow.nost .nm{white-space:normal;overflow-wrap:anywhere}
 .hd .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hd .c{display:flex;color:var(--green)}.hd .c svg{width:16px;height:16px}
 .hrow.on{background:var(--hi);box-shadow:inset 4px 0 0 var(--hiB)}.hrow.on .hd{background:none}
 .hpen{flex:none;width:48px;background:none;border:0;color:var(--mut);display:flex;align-items:center;justify-content:center;padding:0}.hpen svg{width:20px;height:20px}
@@ -183,12 +186,13 @@ body.dark .tsv{background:#0b0f17}
 .sheet .list .btn,.sheet .acts .btn{justify-content:flex-start;text-align:left;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;font-weight:500;min-height:52px;padding:8px 4px}
 .sheet .acts{display:flex;flex-direction:column;margin-top:6px}
 .sheet .acts .btn svg{color:var(--blue)}
-.sheet .list .btn.pri,.sheet .acts .btn.pri{color:var(--blue);font-weight:700}body.dark .sheet .list .btn.pri,body.dark .sheet .acts .btn.pri{color:#7fa8ff}
+.sheet .list .btn.pri,.sheet .acts .btn.pri{color:var(--blue);font-weight:700}.sheet .list .btn.pri.conn{color:var(--green)}.pwbox{position:relative}.pwbox input.txt{padding-right:52px}.pwbox .eye{position:absolute;right:4px;top:calc(50% + 3px);transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--mut);padding:10px;display:flex;align-items:center;justify-content:center}.pwbox .eye svg{width:22px;height:22px}.pwst{min-height:20px;margin:8px 0 2px;font-size:14px;color:var(--mut)}.pwst.ok{color:var(--green)}.pwst.bad{color:var(--bad)}.iprog{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;margin:12px 0 6px}.iprog i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}.implist{font-size:13px;max-height:30vh;overflow:auto;margin:6px 0;color:var(--mut)}body.dark .sheet .list .btn.pri,body.dark .sheet .acts .btn.pri{color:#7fa8ff}
 body.dark .sheet .acts .btn svg{color:#7fa8ff}
 .sheet .acts .btn.bad,.sheet .acts .btn.bad svg{color:var(--bad)}
 .sheet .err{background:var(--badBg);border:1px solid var(--bad);border-radius:10px;padding:10px;color:var(--bad)}
 .sheet .id{font:700 22px ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px}
-.sheet input.txt,.sheet textarea.txt{width:100%;font:inherit;font-size:17px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:6px}
+.sheet .flab{display:block;font-size:13px;color:var(--mut);margin-top:12px}.sheet label.sw{display:flex;align-items:center;gap:12px;margin:14px 0 2px;font-size:17px;color:var(--ink)}.sheet label.sw input{width:22px;height:22px;accent-color:var(--blue)}.sheet .txt:disabled{opacity:.5}
+.sheet input.txt,.sheet select.txt,.sheet textarea.txt{width:100%;font:inherit;font-size:17px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:6px}
 .sheet .txt:focus{outline:2px solid var(--blue);outline-offset:0}
 .lsd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;flex:none}
 #busy{position:fixed;inset:0;background:var(--shade);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
@@ -222,7 +226,7 @@ body.dark .sheet .acts .btn svg{color:#7fa8ff}
     <div id="recent"></div>
     <div id="tip" class="tip" hidden><span data-t="homeTip"></span><button id="tipX" type="button" aria-label="Close">&times;</button></div>
   </div></div>
-  <div class="jfoot"><span id="whoTxt"></span> · <button id="nameBtn" type="button" data-t="changeName"></button> · <button id="chkUpd" type="button" data-t="checkUpd"></button> · <button id="supBtn" type="button" data-t="support"></button> · <button id="licBtn" type="button" data-t="license"></button></div>
+  <div class="jfoot"><span id="whoTxt"></span> · <button id="nameBtn" type="button" data-t="changeName"></button> · <button id="logoBtn" type="button" data-t="logoBtn"></button> · <button id="chkUpd" type="button" data-t="checkUpd"></button> · <button id="supBtn" type="button" data-t="support"></button> · <button id="licBtn" type="button" data-t="license"></button></div>
 </div>
 
 <!-- ======== ports ======== -->
@@ -300,7 +304,7 @@ document.addEventListener("touchmove", e => { if (e.scale !== undefined && e.sca
 /* ---------- words (English / Spanish). Device names, models, tags and rooms stay exactly as drawn. ---------- */
 const STR = {
   en: {
-    guideBtn: "How to use", guideTitle: "How to use Tasky Scan", guide: ["Add your name at the bottom of this screen (change name). It is stamped on every scan.", "Tap \"Open drawing or scan file\" and pick the nLight wiring diagram PDF.", "No wiring diagram? Tap + at the top: add an Eclypse or a standalone room, then bridges, ports and devices. The riser is drawn as you add them.", "Tap a port, then tap a device on the drawing.", "Tap the scan button and hold the sticker's barcode or QR code in the box. It beeps when it reads it.", "Can't scan it? Tap the ... button: type the ID, use a photo, skip it with a note, add an extra device, or undo.", "To see what is online: join the Eclypse's Wi-Fi (ECLYPSE-xxxxxx, password eclypse1234), tap the Wi-Fi button, then \"Check an Eclypse\".", "After the check, the share button next to the Wi-Fi button saves the punch list (Excel or web page) or the SensorView database file (.svdb) to email.", "When you are done, tap the gear on the job: export the scan PDF or share the sticker data with the office.", "To add a coworker's scans to your job, use the gear > Import and merge."],
+    guideBtn: "How to use", guideTitle: "How to use Tasky Scan", guide: ["Add your name at the bottom of this screen (change name). It is stamped on every scan.", "Tap \"Open drawing or scan file\" and pick the nLight wiring diagram PDF.", "No wiring diagram? Tap + at the top: add an Eclypse or a standalone room, then bridges, ports and devices. The riser is drawn as you add them.", "Tap a port, then tap a device on the drawing.", "Tap the scan button and hold the sticker's barcode or QR code in the box. It beeps when it reads it.", "Can't scan it? Tap the ... button: type the ID, use a photo, skip it with a note, add an extra device, or undo.", "To see what is online: join the Eclypse's Wi-Fi (ECLYPSE-xxxxxx, password eclypse1234), tap the Wi-Fi button, then \"Connect to Eclypse\".", "After the check, the share button next to the Wi-Fi button saves the punch list (Excel or web page) or the SensorView database file (.svdb) to email.", "When you are done, tap the gear on the job: export the scan PDF or share the sticker data with the office.", "To add a coworker's scans to your job, use the gear > Import and merge."],
     openFile: "Open drawing or scan file", noRecent: "No jobs yet.", changeName: "change name", noName: "Add your name",
     homeTip: "Tip: Share > Add to Home Screen (full screen, scans kept safer).", homeTipA: "Tip: ⋮ > Add to Home screen (full screen, scans kept safer).", notShared: "Not shared", clashTitle: "Check this device", clashNla: "{0} is an nLight AIR number, but {1} is a wired device.", clashWired: "{0} is a wired device ID, but {1} is an nLight AIR device.", useAnyway: "Use it anyway", clashNo: "{0} not written.",
     yourName: "Your name / company", namePh: "e.g. Juan - ABC Electric", nameWhy: "Stamped on every scan.", nameTitle: "Who is scanning?",
@@ -328,7 +332,7 @@ const STR = {
     readWd: "{0} devices on {1} one-lines.", opened: "{0} of {1} done.", wdErr: "Couldn't read that PDF: {0}",
     merged: "Merged {0}: {1} new scans.", mergedConf: " {0} conflict(s).", diffJob: "{0} matches only {1}% of {2}. Merge anyway?",
     mergeAnyway: "Merge anyway", usedWd: "Drawings added. Your scans are kept.", otherWd: "{0} is a different drawing. Start a new job?",
-    hNew: "New job", hjPh: "Job name", hEcy: "Eclypse", hRoom: "Standalone room", hBridge: "Bridge", hDev: "Device", hPort: "Port",
+    hNew: "New job", hjPh: "Job name", hEcy: "Eclypse", hRoom: "Standalone room", hBridge: "Bridge", hDev: "Device", hPort: "Port", hEcyPorts: "nECY ports", hEcyPort: "nECY port {0}",
     hEcyName: "Eclypse name", hRoomName: "Room name", hBridgeName: "Bridge name", hPortNo: "Port number", hPortRoom: "Port {0} room name",
     hDevType: "Device type", hSensor: "Sensor", hSwitch: "Switch", hRelay: "Relay / power pack", hOther: "Other", hModel: "Model", hTypeIt: "Type it in",
     hDevName: "Device name", hOpt: "Optional", hAir: "nLight AIR gateway", hHub: "Bridge hub (nBRG 8 hub)", hRp: "Relay panel (nRP)", hTs: "Touchscreen (nTS)",
@@ -342,16 +346,16 @@ const STR = {
     camDenied: "The camera is blocked. Allow it in the phone's settings, or use More > Photo.",
     camNone: "No camera here. Use More > Photo from storage.", camPaused: "Camera paused.",
     readingPhoto: "Reading the photo…", noCode: "No device code in the photo. Get closer, or type the ID.", whichId: "Which sticker is it?",
-    nameFirst: "Add your name: it is stamped on every scan.", updated: "Tasky Scan was updated.", updReady: "Update Tasky Scan", checkUpd: "check for updates", support: "support", supTitle: "Support", license: "license", licTitle: "License", copy: "Copy", copied: "Copied.", email: "Email", upToDate: "You have the latest version.", updOffline: "No connection: can't check for updates.", of: "{0} of {1}", bigFile: "Large file: this can take a minute.",
-    ecyCheck: "Check Eclypse", ecyTitle: "Online / offline", ecyAddr: "Eclypse address", ecyOpen: "Check an Eclypse", ecyPaste: "Paste .xml", ecyPasteWhy: "Use this if Check an Eclypse does not work. The Eclypse's device list opens without signing in.", ecyP2: "Tap Open the list (it opens {0}). If the browser warns about the connection, continue to the site.", ecyP3: "Select all of the text and copy it.", ecyP4: "Come back here and tap Paste.", ecyOpenList: "Open the list", ecyPasteGo: "Paste",ecyClear: "Clear", ecyNone: "No Eclypse checked yet.", ecyWifi: "First connect this phone to the Eclypse's Wi-Fi: ECLYPSE-xxxxxx, password eclypse1234.", ecyS0: "Make sure this phone is on the Eclypse's Wi-Fi (ECLYPSE-xxxxxx).",
-    ecyGot: "{0}: {1} online, {2} offline.", ecyBad: "That is not an Eclypse device list.", ecyPastePh: "Paste here", ecyNoAns: "No answer from {0}.", ecyStdNote: "Every Eclypse should use the standard login: {0} / {1}.", ecyS1: "Sign in with {0} / {1}.", ecyS2: "Change the password to {0}. Type it in both boxes.", ecyS4: "Come back here and tap \"{0}\" again.", ecyCfg: "Eclypse login settings", ecyCfgBtn: "Login settings", ecyCfgSub: "Saved on this phone only, never in the app's code. Leave a box blank for the default (admin / admin, then Eclypse1234).", ecyFacUser: "Factory user name", ecyFacPass: "Factory password", ecyStdPass: "Standard password (used and set)", save: "Save", ecyOpenEcy: "Open the Eclypse", ecyConn: "Connecting to the Eclypse at {0}", ecyStSign: "Signing in…", ecyStRead: "Reading devices…", ecyStCert: "Waiting for the warning page…", npTitle: "The Eclypse will show a warning. It is safe. Tap:", npBtn: "Not Private warning", npGo: "Got it, open the Eclypse", npSafT: "This Connection Is Not Private", npSafBack: "Go Back", npSafShow: "Show Details", npSafLink: "visit this website", npSafPre: "…you may", npSafVisit: "Visit Website", npSafCancel: "Cancel", npChrT: "Your connection is not private", npChrAdv: "Advanced", npChrBack: "Back to safety", npChrGo: "Proceed to {0} (unsafe)", ecyPwSet: "Factory password changed to the standard one.",
+    nameFirst: "Add your name: it is stamped on every scan.", updated: "Tasky Scan was updated.", updReady: "Update Tasky Scan", checkUpd: "check for updates", support: "support", supTitle: "Support", license: "license", licTitle: "License", copy: "Copy", supLog: "Send log", copied: "Copied.", email: "Email", upToDate: "You have the latest version.", updOffline: "No connection: can't check for updates.", of: "{0} of {1}", bigFile: "Large file: this can take a minute.",
+    ecyCheck: "Check Eclypse", ecyTitle: "Online / offline", ecyAddr: "Eclypse address", ecyOpen: "Connect to Eclypse", ecyPaste: "Paste .xml", ecyPasteWhy: "Use this if Connect to Eclypse does not work. The Eclypse's device list opens without signing in.", ecyP2: "Tap Open the list (it opens {0}). If the browser warns about the connection, continue to the site.", ecyP3: "Select all of the text and copy it.", ecyP4: "Come back here and tap Paste.", ecyOpenList: "Open the list", ecyPasteGo: "Paste",ecyClear: "Refresh online/offline check", ecyAdv: "Advanced settings", ecyConnd: "Connected to Eclypse", ecyNone: "No Eclypse checked yet.", ecyWifi: "First connect this phone to the Eclypse's Wi-Fi: ECLYPSE-xxxxxx, password eclypse1234.", ecyS0: "Make sure this phone is on the Eclypse's Wi-Fi (ECLYPSE-xxxxxx).",
+    ecyGot: "{0}: {1} online, {2} offline.", ecyBad: "That is not an Eclypse device list.", ecyPastePh: "Paste here", ecyNoAns: "No answer from {0}.", ecyStdNote: "Every Eclypse should use the standard login: {0} / {1}.", ecyS1: "Sign in with {0} / {1}.", ecyS2: "Change the password to {0}. Type it in both boxes.", ecyS4: "Come back here and tap \"{0}\" again.", ecyCfg: "Eclypse login settings", ecyCfgBtn: "Login settings", ecyCfgSub: "Saved on this phone only, never in the app's code. Leave a box blank for the default (admin / admin, then Eclypse1234).", ecyFacUser: "Factory user name", ecyFacPass: "Factory password", ecyStdPass: "Standard password (used and set)", save: "Save", ecyOpenEcy: "Open the Eclypse", ecyConn: "Connecting to the Eclypse at {0}", ecyStSign: "Signing in…", ecyStRead: "Reading devices…", ecyStCert: "Waiting for the warning page…", npTitle: "The Eclypse will show a warning. It is safe. Tap:", npBtn: "Not Private warning", npGo: "Got it, open the Eclypse", npSafT: "This Connection Is Not Private", npSafBack: "Go Back", npSafShow: "Show Details", npSafLink: "visit this website", npSafPre: "…you may", npSafVisit: "Visit Website", npSafCancel: "Cancel", npChrT: "Your connection is not private", npChrAdv: "Advanced", npChrBack: "Back to safety", npChrGo: "Proceed to {0} (unsafe)", ecyPwSet: "Factory password changed to the standard one.", ecyNoLoginT: "The login did not work", ecyNoLogin: "The device list was read, but the login did not work, so the labels and SensorView files were not read.", ecyNewCert: "A different Eclypse answered at {0} than the last time this phone checked there.", ecyUseNew: "Check this Eclypse", savedTo: "Saved in {0}.", impApp: "Import works in the Tasky Scan app.", impRead: "Reading the file…", impWarn: "This can take several minutes depending on device count, please wait for the file to properly send and synchronize to the Eclypse.", impCount: "{0} changes to send", impNone: "Everything in the file already matches this Eclypse.", impOther: "This file has no devices of the Eclypse at {0} ({1}).", impMissing: "{0} devices in the file are not on this Eclypse: skipped.", impUp: "Upload", impSend: "Sending to the Eclypse… {0} of {1}", impCheck: "Checking the Eclypse…", impDone: "{0} of {1} changes are on the Eclypse (read back).", impNotCh: "Not changed:", impUnch: "Sent, but could not be read back:", impNotSent: "Not sent:", impStop: "The connection to the Eclypse was lost.", impK_gwlabel: "Eclypse label", impK_label: "Labels", impK_loc: "Eclypse location", impK_set: "Settings", impK_glob: "Global channels", impK_chan: "Channel names", impK_ports: "Port names", impK_prof: "Profiles", impPole: "pole {0}", impChans: "{0} local, {1} global", impW_air: "nLight AIR: not checked yet", impW_model: "model differs from the Eclypse", impW_noSet: "the Eclypse shows no settings for it", impW_shape: "does not fit this device", impW_local: "its Local settings are not sent", impW_tzUnknown: "unknown time zone", impK_tz: "Eclypse time zone", impW_super: "super channels", impW_sub: "subzones", impW_conn: "not a wired port", impW_login: "the Eclypse sign-in (Login settings) did not work", impW_state: "profile state not checked yet", impW_empty: "profile with no schedule or no device", impW_offset: "sunrise / sunset offset outside -180 to +180 minutes", impW_recur: "repeat not recognized", impW_noAck: "no answer", impW_readDiff: "read back different", impW_noFile: "file not accepted", impW_noInstall: "file not put in place", impW_stopped: "not sent (stopped)", impPw: "The Eclypse did not accept the messages. Check the Eclypse password (Advanced settings).", tzBtn: "Time zone", clkBtn: "Date and time", clkDate: "Date", clkTime: "Time", clkAuto: "Set time automatically", clkNtp: "Time server (NTP)", clkNtpOff: "Time server not reachable", clkSet: "Set", clkRead: "Reading the Eclypse", clkSend: "Sending to the Eclypse", clkBack: "Reading back", clkOk: "Saved. On the Eclypse (read back): {0}", clkDiff: "The Eclypse shows: {0}", clkNoBack: "Sent, but the Eclypse did not answer the read-back. Open this again to check.", clkLogin: "The Eclypse did not accept the login. Check Login settings (Advanced settings).", clkNoPage: "This Eclypse has no date and time page.", clkNeed: "Enter a date and a time.", clkAutoOn: "automatic", clkAutoOff: "manual", tzPhone: "Use the phone's time zone", clkPhone: "Use the phone's time", impNoPort: "The Eclypse did not answer on port 5551.", gwPw: "Eclypse password", gwPwSub: "The password set for this Eclypse in SensorView. Saved on this phone only.", gwChecking: "Checking with the Eclypse…", gwOk: "Password correct.", gwBad: "The Eclypse did not accept this password.", gwNone: "Saved. Not checked: no answer from {0}.", gwShow: "Show password", gwHide: "Hide password",
     lvOn: "ONLINE", lvOff: "OFFLINE", lvBrOff: "BRIDGE OFFLINE", lvNf: "NOT FOUND", lvWired: "wired to {0}", lvSum: "Eclypse: {0} online · {1} offline · {2} not found",
     gRename: "Rename", gEcy: "Check device status using Eclypse", onOf: "{0} of {1} online", lvOnK: "Online:", lvOffK: "Offline:", lvNfK: "Not found:", lvNotChk: "{0} scanned, Eclypse not checked yet", lvNotScan: "{0} not scanned", lvNone: "Connect to the Eclypse's Wi-Fi, then tap the Wi-Fi button.",
     hTitle: "Connect to the Eclypse", h1: "Find the Eclypse in the panel. The white stick on it is its Wi-Fi.", h2: "Phone Settings > Wi-Fi: join ECLYPSE-xxxxxx (xxxxxx = the last 6 of the MAC address on its label).", h3: "Wi-Fi password: eclypse1234", h4: "If the phone says \"No internet\", stay connected.", h5: "Come back here and tap the Wi-Fi button.", h6: "The first time, the phone may say the connection is not private: tap Advanced (or Show details), then Proceed (or Visit this website).",
-    punchName: "punch list", punchSub: "Eclypse check {0}", shTitle: "Share", shPunch: "Punch list", shDb: "Database file (.svdb)", shImp: "Import database file", soon: "Coming in a later version.", pkXl: "Excel", pkHtml: "Web page", dbMaking: "Making the database file…", dbAgain: "Check the Eclypse again, then try again.", dbPick: "Which Eclypse?", dbBig: "This Eclypse has more devices than the database file can hold.", notScanN: "Not scanned", noEcyN: "Eclypse not checked", wiredN: "Wired to {0}"
+    punchName: "punch list", punchSub: "Eclypse check {0}", shTitle: "Share", shPunch: "Export Punch list", shDb: "Export Database file (.svdb)", shImp: "Import Database file (.svdb)", lvScan: "SCAN DEVICE", lvNotScan: "Device not scanned", ecyNoWifiT: "Not on the Eclypse's Wi-Fi", soon: "Coming in a later version.", pkXl: "Excel", pkHtml: "Web page", dbMaking: "Making the database file…", dbAgain: "Check the Eclypse again, then try again.", dbPick: "Which Eclypse?", dbBig: "This Eclypse has more devices than the database file can hold.", notScanN: "Not scanned", noEcyN: "Eclypse not checked", wiredN: "Wired to {0}", noSt: "no sticker", noStN: "{0} no sticker", noStNote: "No sticker", lvNoSt: "{0} online with no sticker", logoBtn: "company logo", logoT: "Company logo", logoSub: "Use a PNG or JPEG image. It is shown on the punch lists you make.", logoPick: "Choose logo", logoChange: "Change logo", logoDel: "Remove logo", logoOk: "Logo saved. It goes on your punch lists.", logoGone: "Logo removed.", logoBad: "Use a PNG or JPEG image.", clkSame: "Saved. Nothing needed changing: the Eclypse shows {0}"
   },
   es: {
-    guideBtn: "Cómo usar", guideTitle: "Cómo usar Tasky Scan", guide: ["Agregue su nombre abajo en esta pantalla (cambiar nombre). Se marca en cada escaneo.", "Toque \"Abrir plano o archivo de escaneo\" y elija el PDF del diagrama de cableado nLight.", "¿No hay diagrama de cableado? Toque + arriba: agregue un Eclypse o un cuarto independiente, luego puentes, puertos y equipos. El riser se dibuja mientras los agrega.", "Toque un puerto y luego toque un equipo en el plano.", "Toque el botón de escanear y ponga el código de barras o QR de la etiqueta en el recuadro. Suena un pitido al leerlo.", "¿No se puede escanear? Toque el botón ...: escriba el ID, use una foto, sáltelo con una nota, agregue un equipo extra o deshaga.", "Para ver qué está en línea: conéctese al Wi-Fi del Eclypse (ECLYPSE-xxxxxx, contraseña eclypse1234), toque el botón de Wi-Fi y luego \"Revisar un Eclypse\".", "Después de revisar, el botón de compartir junto al de Wi-Fi guarda la lista de pendientes (Excel o página web) o el archivo de base de datos de SensorView (.svdb) para enviarlo por correo.", "Al terminar, toque el engrane del trabajo: exporte el PDF de escaneo o comparta los datos de etiquetas con la oficina.", "Para agregar los escaneos de un compañero a su trabajo, use el engrane > Importar y combinar."],
+    guideBtn: "Cómo usar", guideTitle: "Cómo usar Tasky Scan", guide: ["Agregue su nombre abajo en esta pantalla (cambiar nombre). Se marca en cada escaneo.", "Toque \"Abrir plano o archivo de escaneo\" y elija el PDF del diagrama de cableado nLight.", "¿No hay diagrama de cableado? Toque + arriba: agregue un Eclypse o un cuarto independiente, luego puentes, puertos y equipos. El riser se dibuja mientras los agrega.", "Toque un puerto y luego toque un equipo en el plano.", "Toque el botón de escanear y ponga el código de barras o QR de la etiqueta en el recuadro. Suena un pitido al leerlo.", "¿No se puede escanear? Toque el botón ...: escriba el ID, use una foto, sáltelo con una nota, agregue un equipo extra o deshaga.", "Para ver qué está en línea: conéctese al Wi-Fi del Eclypse (ECLYPSE-xxxxxx, contraseña eclypse1234), toque el botón de Wi-Fi y luego \"Conectar al Eclypse\".", "Después de revisar, el botón de compartir junto al de Wi-Fi guarda la lista de pendientes (Excel o página web) o el archivo de base de datos de SensorView (.svdb) para enviarlo por correo.", "Al terminar, toque el engrane del trabajo: exporte el PDF de escaneo o comparta los datos de etiquetas con la oficina.", "Para agregar los escaneos de un compañero a su trabajo, use el engrane > Importar y combinar."],
     openFile: "Abrir plano o archivo de escaneo", noRecent: "Todavía no hay trabajos.", changeName: "cambiar nombre", noName: "Agregue su nombre",
     homeTip: "Consejo: Compartir > Agregar a inicio (pantalla completa, escaneos más seguros).", homeTipA: "Consejo: ⋮ > Agregar a la pantalla principal (pantalla completa, escaneos más seguros).", notShared: "Sin compartir", clashTitle: "Revise este dispositivo", clashNla: "{0} es un número de nLight AIR, pero {1} es un dispositivo cableado.", clashWired: "{0} es un ID de dispositivo cableado, pero {1} es un dispositivo nLight AIR.", useAnyway: "Usarlo igual", clashNo: "{0} no se escribió.",
     yourName: "Su nombre / empresa", namePh: "ej. Juan - ABC Electric", nameWhy: "Se marca en cada escaneo.", nameTitle: "¿Quién escanea?",
@@ -379,7 +383,7 @@ const STR = {
     readWd: "{0} equipos en {1} unifilares.", opened: "{0} de {1} hechos.", wdErr: "No se pudo leer ese PDF: {0}",
     merged: "Combinado {0}: {1} escaneos nuevos.", mergedConf: " {0} conflicto(s).", diffJob: "{0} coincide solo un {1}% con {2}. ¿Combinar de todos modos?",
     mergeAnyway: "Combinar de todos modos", usedWd: "Planos agregados. Sus escaneos se conservan.", otherWd: "{0} es un plano diferente. ¿Empezar un trabajo nuevo?",
-    hNew: "Trabajo nuevo", hjPh: "Nombre del trabajo", hEcy: "Eclypse", hRoom: "Cuarto independiente", hBridge: "Puente", hDev: "Equipo", hPort: "Puerto",
+    hNew: "Trabajo nuevo", hjPh: "Nombre del trabajo", hEcy: "Eclypse", hRoom: "Cuarto independiente", hBridge: "Puente", hDev: "Equipo", hPort: "Puerto", hEcyPorts: "Puertos del nECY", hEcyPort: "Puerto {0} del nECY",
     hEcyName: "Nombre del Eclypse", hRoomName: "Nombre del cuarto", hBridgeName: "Nombre del puente", hPortNo: "Número de puerto", hPortRoom: "Nombre del cuarto del puerto {0}",
     hDevType: "Tipo de equipo", hSensor: "Sensor", hSwitch: "Interruptor", hRelay: "Relé / power pack", hOther: "Otro", hModel: "Modelo", hTypeIt: "Escribirlo",
     hDevName: "Nombre del equipo", hOpt: "Opcional", hAir: "Gateway nLight AIR", hHub: "Hub de puentes (nBRG 8 hub)", hRp: "Panel de relés (nRP)", hTs: "Pantalla táctil (nTS)",
@@ -393,13 +397,13 @@ const STR = {
     camDenied: "La cámara está bloqueada. Permítala en los ajustes del teléfono, o use Más > Foto.",
     camNone: "Aquí no hay cámara. Use Más > Foto de la galería.", camPaused: "Cámara en pausa.",
     readingPhoto: "Leyendo la foto…", noCode: "No hay código de equipo en la foto. Acérquese o escriba el ID.", whichId: "¿Cuál etiqueta es?",
-    nameFirst: "Agregue su nombre: se marca en cada escaneo.", updated: "Tasky Scan se actualizó.", updReady: "Actualizar Tasky Scan", checkUpd: "buscar actualizaciones", support: "soporte", supTitle: "Soporte", license: "licencia", licTitle: "Licencia", copy: "Copiar", copied: "Copiado.", email: "Correo", upToDate: "Ya tiene la versión más reciente.", updOffline: "Sin conexión: no se pueden buscar actualizaciones.", of: "{0} de {1}", bigFile: "Archivo grande: puede tardar un minuto.",
-    ecyCheck: "Revisar Eclypse", ecyTitle: "En línea / fuera de línea", ecyAddr: "Dirección del Eclypse", ecyOpen: "Revisar un Eclypse", ecyPaste: "Pegar .xml", ecyPasteWhy: "Use esto si Revisar un Eclypse no funciona. La lista de equipos del Eclypse se abre sin iniciar sesión.", ecyP2: "Toque Abrir la lista (abre {0}). Si el navegador advierte sobre la conexión, continúe al sitio.", ecyP3: "Seleccione todo el texto y cópielo.", ecyP4: "Regrese aquí y toque Pegar.", ecyOpenList: "Abrir la lista", ecyPasteGo: "Pegar",ecyClear: "Borrar", ecyNone: "Ningún Eclypse revisado.", ecyWifi: "Primero conecte este teléfono al Wi-Fi del Eclypse: ECLYPSE-xxxxxx, contraseña eclypse1234.", ecyS0: "Asegúrese de que este teléfono esté en el Wi-Fi del Eclypse (ECLYPSE-xxxxxx).",
-    ecyGot: "{0}: {1} en línea, {2} fuera de línea.", ecyBad: "Eso no es una lista de equipos de un Eclypse.", ecyPastePh: "Pegue aquí", ecyNoAns: "Sin respuesta de {0}.", ecyStdNote: "Todo Eclypse debe usar el inicio de sesión estándar: {0} / {1}.", ecyS1: "Inicie sesión con {0} / {1}.", ecyS2: "Cambie la contraseña a {0}. Escríbala en las dos casillas.", ecyS4: "Regrese aquí y toque \"{0}\" otra vez.", ecyCfg: "Ajustes de inicio de sesión del Eclypse", ecyCfgBtn: "Ajustes de inicio de sesión", ecyCfgSub: "Se guarda solo en este teléfono, nunca en el código de la app. Deje una casilla en blanco para el valor predeterminado (admin / admin, luego Eclypse1234).", ecyFacUser: "Usuario de fábrica", ecyFacPass: "Contraseña de fábrica", ecyStdPass: "Contraseña estándar (se usa y se establece)", save: "Guardar", ecyOpenEcy: "Abrir el Eclypse", ecyConn: "Conectando al Eclypse en {0}", ecyStSign: "Iniciando sesión…", ecyStRead: "Leyendo equipos…", ecyStCert: "Esperando la página de aviso…", npTitle: "El Eclypse mostrará un aviso. Es seguro. Toque:", npBtn: "Aviso de conexión no privada", npGo: "Entendido, abrir el Eclypse", npSafT: "Esta conexión no es privada", npSafBack: "Volver", npSafShow: "Mostrar detalles", npSafLink: "visitar este sitio web", npSafPre: "…puede", npSafVisit: "Visitar sitio web", npSafCancel: "Cancelar", npChrT: "La conexión no es privada", npChrAdv: "Configuración avanzada", npChrBack: "Volver a una página segura", npChrGo: "Acceder a {0} (sitio no seguro)", ecyPwSet: "La contraseña de fábrica se cambió por la estándar.",
+    nameFirst: "Agregue su nombre: se marca en cada escaneo.", updated: "Tasky Scan se actualizó.", updReady: "Actualizar Tasky Scan", checkUpd: "buscar actualizaciones", support: "soporte", supTitle: "Soporte", license: "licencia", licTitle: "Licencia", copy: "Copiar", supLog: "Enviar registro", copied: "Copiado.", email: "Correo", upToDate: "Ya tiene la versión más reciente.", updOffline: "Sin conexión: no se pueden buscar actualizaciones.", of: "{0} de {1}", bigFile: "Archivo grande: puede tardar un minuto.",
+    ecyCheck: "Revisar Eclypse", ecyTitle: "En línea / fuera de línea", ecyAddr: "Dirección del Eclypse", ecyOpen: "Conectar al Eclypse", ecyPaste: "Pegar .xml", ecyPasteWhy: "Use esto si Conectar al Eclypse no funciona. La lista de equipos del Eclypse se abre sin iniciar sesión.", ecyP2: "Toque Abrir la lista (abre {0}). Si el navegador advierte sobre la conexión, continúe al sitio.", ecyP3: "Seleccione todo el texto y cópielo.", ecyP4: "Regrese aquí y toque Pegar.", ecyOpenList: "Abrir la lista", ecyPasteGo: "Pegar",ecyClear: "Actualizar revisión en línea / fuera de línea", ecyAdv: "Ajustes avanzados", ecyConnd: "Conectado al Eclypse", ecyNone: "Ningún Eclypse revisado.", ecyWifi: "Primero conecte este teléfono al Wi-Fi del Eclypse: ECLYPSE-xxxxxx, contraseña eclypse1234.", ecyS0: "Asegúrese de que este teléfono esté en el Wi-Fi del Eclypse (ECLYPSE-xxxxxx).",
+    ecyGot: "{0}: {1} en línea, {2} fuera de línea.", ecyBad: "Eso no es una lista de equipos de un Eclypse.", ecyPastePh: "Pegue aquí", ecyNoAns: "Sin respuesta de {0}.", ecyStdNote: "Todo Eclypse debe usar el inicio de sesión estándar: {0} / {1}.", ecyS1: "Inicie sesión con {0} / {1}.", ecyS2: "Cambie la contraseña a {0}. Escríbala en las dos casillas.", ecyS4: "Regrese aquí y toque \"{0}\" otra vez.", ecyCfg: "Ajustes de inicio de sesión del Eclypse", ecyCfgBtn: "Ajustes de inicio de sesión", ecyCfgSub: "Se guarda solo en este teléfono, nunca en el código de la app. Deje una casilla en blanco para el valor predeterminado (admin / admin, luego Eclypse1234).", ecyFacUser: "Usuario de fábrica", ecyFacPass: "Contraseña de fábrica", ecyStdPass: "Contraseña estándar (se usa y se establece)", save: "Guardar", ecyOpenEcy: "Abrir el Eclypse", ecyConn: "Conectando al Eclypse en {0}", ecyStSign: "Iniciando sesión…", ecyStRead: "Leyendo equipos…", ecyStCert: "Esperando la página de aviso…", npTitle: "El Eclypse mostrará un aviso. Es seguro. Toque:", npBtn: "Aviso de conexión no privada", npGo: "Entendido, abrir el Eclypse", npSafT: "Esta conexión no es privada", npSafBack: "Volver", npSafShow: "Mostrar detalles", npSafLink: "visitar este sitio web", npSafPre: "…puede", npSafVisit: "Visitar sitio web", npSafCancel: "Cancelar", npChrT: "La conexión no es privada", npChrAdv: "Configuración avanzada", npChrBack: "Volver a una página segura", npChrGo: "Acceder a {0} (sitio no seguro)", ecyPwSet: "La contraseña de fábrica se cambió por la estándar.", ecyNoLoginT: "El inicio de sesión no funcionó", ecyNoLogin: "Se leyó la lista de equipos, pero el inicio de sesión no funcionó, así que no se leyeron las etiquetas ni los archivos de SensorView.", ecyNewCert: "Respondió un Eclypse distinto en {0} que la última vez que este teléfono revisó allí.", ecyUseNew: "Revisar este Eclypse", savedTo: "Guardado en {0}.", impApp: "La importación funciona en la app Tasky Scan.", impRead: "Leyendo el archivo…", impWarn: "Esto puede tardar varios minutos según la cantidad de equipos; espere a que el archivo se envíe y se sincronice correctamente con el Eclypse.", impCount: "{0} cambios por enviar", impNone: "Todo lo del archivo ya coincide con este Eclypse.", impOther: "Este archivo no tiene equipos del Eclypse en {0} ({1}).", impMissing: "{0} equipos del archivo no están en este Eclypse: se omiten.", impUp: "Subir", impSend: "Enviando al Eclypse… {0} de {1}", impCheck: "Revisando el Eclypse…", impDone: "{0} de {1} cambios están en el Eclypse (leídos de vuelta).", impNotCh: "Sin cambiar:", impUnch: "Enviado, pero no se pudo leer de vuelta:", impNotSent: "No enviado:", impStop: "Se perdió la conexión con el Eclypse.", impK_gwlabel: "Etiqueta del Eclypse", impK_label: "Etiquetas", impK_loc: "Ubicación del Eclypse", impK_set: "Ajustes", impK_glob: "Canales globales", impK_chan: "Nombres de canales", impK_ports: "Nombres de puertos", impK_prof: "Perfiles", impPole: "polo {0}", impChans: "{0} locales, {1} globales", impW_air: "nLight AIR: aún no comprobado", impW_model: "el modelo no coincide con el del Eclypse", impW_noSet: "el Eclypse no muestra ajustes para él", impW_shape: "no corresponde a este equipo", impW_local: "sus ajustes Local no se envían", impW_tzUnknown: "zona horaria desconocida", impK_tz: "Zona horaria del Eclypse", impW_super: "supercanales", impW_sub: "subzonas", impW_conn: "no es un puerto cableado", impW_login: "no funcionó el inicio de sesión del Eclypse (Ajustes de inicio de sesión)", impW_state: "estado del perfil aún no comprobado", impW_empty: "perfil sin horario o sin equipo", impW_offset: "desfase de amanecer / atardecer fuera de -180 a +180 minutos", impW_recur: "repetición no reconocida", impW_noAck: "sin respuesta", impW_readDiff: "se leyó distinto", impW_noFile: "archivo no aceptado", impW_noInstall: "archivo no colocado", impW_stopped: "no enviado (se detuvo)", impPw: "El Eclypse no aceptó los mensajes. Revise la contraseña del Eclypse (Ajustes avanzados).", tzBtn: "Zona horaria", clkBtn: "Fecha y hora", clkDate: "Fecha", clkTime: "Hora", clkAuto: "Poner la hora automáticamente", clkNtp: "Servidor de hora (NTP)", clkNtpOff: "No se alcanza el servidor de hora", clkSet: "Poner", clkRead: "Leyendo el Eclypse", clkSend: "Enviando al Eclypse", clkBack: "Leyendo de vuelta", clkOk: "Guardado. En el Eclypse (leído de vuelta): {0}", clkDiff: "El Eclypse muestra: {0}", clkNoBack: "Enviado, pero el Eclypse no respondió a la lectura. Ábralo otra vez para revisar.", clkLogin: "El Eclypse no aceptó el inicio de sesión. Revise Ajustes de inicio de sesión (Ajustes avanzados).", clkNoPage: "Este Eclypse no tiene página de fecha y hora.", clkNeed: "Ponga una fecha y una hora.", clkAutoOn: "automática", clkAutoOff: "manual", tzPhone: "Usar la zona horaria del teléfono", clkPhone: "Usar la hora del teléfono", impNoPort: "El Eclypse no respondió en el puerto 5551.", gwPw: "Contraseña del Eclypse", gwPwSub: "La contraseña puesta para este Eclypse en SensorView. Se guarda solo en este teléfono.", gwChecking: "Revisando con el Eclypse…", gwOk: "Contraseña correcta.", gwBad: "El Eclypse no aceptó esta contraseña.", gwNone: "Guardada. Sin revisar: sin respuesta de {0}.", gwShow: "Mostrar contraseña", gwHide: "Ocultar contraseña",
     lvOn: "EN LÍNEA", lvOff: "FUERA DE LÍNEA", lvBrOff: "BRIDGE FUERA DE LÍNEA", lvNf: "NO ENCONTRADO", lvWired: "conectado a {0}", lvSum: "Eclypse: {0} en línea · {1} fuera de línea · {2} no encontrados",
     gRename: "Cambiar nombre", gEcy: "Revisar el estado de los equipos con el Eclypse", onOf: "{0} de {1} en línea", lvOnK: "En línea:", lvOffK: "Fuera de línea:", lvNfK: "No encontrados:", lvNotChk: "{0} escaneados, Eclypse aún sin revisar", lvNotScan: "{0} sin escanear", lvNone: "Conéctese al Wi-Fi del Eclypse y toque el botón de Wi-Fi.",
     hTitle: "Conectarse al Eclypse", h1: "Busque el Eclypse en el tablero. La barra blanca es su Wi-Fi.", h2: "Ajustes del teléfono > Wi-Fi: únase a ECLYPSE-xxxxxx (xxxxxx = los últimos 6 de la dirección MAC en su etiqueta).", h3: "Contraseña del Wi-Fi: eclypse1234", h4: "Si el teléfono dice \"Sin internet\", siga conectado.", h5: "Vuelva aquí y toque el botón de Wi-Fi.", h6: "La primera vez, el teléfono puede decir que la conexión no es privada: toque Avanzado (o Mostrar detalles) y luego Continuar (o Visitar este sitio).",
-    punchName: "lista de pendientes", punchSub: "Revisión del Eclypse {0}", shTitle: "Compartir", shPunch: "Lista de pendientes", shDb: "Archivo de base de datos (.svdb)", shImp: "Importar archivo de base de datos", soon: "Llegará en una versión futura.", pkXl: "Excel", pkHtml: "Página web", dbMaking: "Haciendo el archivo de base de datos…", dbAgain: "Revise el Eclypse otra vez y vuelva a intentarlo.", dbPick: "¿Qué Eclypse?", dbBig: "Este Eclypse tiene más equipos de los que caben en el archivo de base de datos.", notScanN: "Sin escanear", noEcyN: "Eclypse sin revisar", wiredN: "Conectado a {0}"
+    punchName: "lista de pendientes", punchSub: "Revisión del Eclypse {0}", shTitle: "Compartir", shPunch: "Exportar lista de pendientes", shDb: "Exportar archivo de base de datos (.svdb)", shImp: "Importar archivo de base de datos (.svdb)", lvScan: "ESCANEAR EQUIPO", lvNotScan: "Equipo sin escanear", ecyNoWifiT: "No está en el Wi-Fi del Eclypse", soon: "Llegará en una versión futura.", pkXl: "Excel", pkHtml: "Página web", dbMaking: "Haciendo el archivo de base de datos…", dbAgain: "Revise el Eclypse otra vez y vuelva a intentarlo.", dbPick: "¿Qué Eclypse?", dbBig: "Este Eclypse tiene más equipos de los que caben en el archivo de base de datos.", notScanN: "Sin escanear", noEcyN: "Eclypse sin revisar", wiredN: "Conectado a {0}", noSt: "sin etiqueta", noStN: "{0} sin etiqueta", noStNote: "Sin etiqueta", lvNoSt: "{0} en línea sin etiqueta", logoBtn: "logo de la empresa", logoT: "Logo de la empresa", logoSub: "Use una imagen PNG o JPEG. Se muestra en las listas de pendientes que genere.", logoPick: "Elegir logo", logoChange: "Cambiar logo", logoDel: "Quitar logo", logoOk: "Logo guardado. Va en sus listas de pendientes.", logoGone: "Logo quitado.", logoBad: "Use una imagen PNG o JPEG.", clkSame: "Guardado. No había nada que cambiar: el Eclypse muestra {0}"
   }
 };
 let LANG = localStorage.getItem("tasky-scan-lang") || (/^es/i.test(navigator.language || "") ? "es" : "en");
@@ -445,6 +449,13 @@ function go(scr, push) {
   if (scr === "draw" || (scr === "ports" && WIDE())) drawZone(false);
   if (push !== false) { const rank = { jobs: 0, ports: 1, draw: 2 }; if (rank[scr] > rank[was]) history.pushState({ scr }, ""); }
 }
+// the app's Android Back key (MainActivity asks this first): the same steps as Back in a browser; "exit" = leave the app.
+// A locked pop-up (an upload to the Eclypse) keeps Back from doing anything.
+window.taskyBack = () => {
+  if (sheetOpen) { closeSheet("cancel"); return "stay"; }
+  const s = document.body.dataset.scr; if (s === "draw") { go("ports", false); return "stay"; } if (s === "ports") { showJobs(); return "stay"; }
+  return "exit";
+};
 addEventListener("popstate", () => { const s = document.body.dataset.scr; if (sheetOpen) { closeSheet("cancel"); history.pushState({ scr: s }, ""); return; } if (s === "draw") go("ports", false); else if (s === "ports") showJobs(); });
 $("#toPorts").addEventListener("click", () => history.length > 1 && history.state && history.state.scr === "draw" ? history.back() : go("ports", false));
 $("#toJobs").addEventListener("click", () => showJobs());
@@ -470,6 +481,9 @@ const ICO = {
   scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
+  imp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 11l4 4 4-4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.9M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>',
   wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.9-3.3 2.4-2.4 1 .6 2.3.1 2.6-1z"/><circle cx="12" cy="12" r="3"/></svg>'
@@ -488,11 +502,11 @@ function sheet(title, html, buttons, o) {
     const bg = document.createElement("div"); bg.id = "sheetBg";
     bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${title ? `<h3>${esc(title)}</h3>` : ""}${html || ""}<div class="${o.cls || "row"}">${buttons.map(b => `<button type="button" class="btn ${b[2] || ""}" data-v="${esc(b[0])}">${b[1]}</button>`).join("")}</div></div>`;
     document.body.appendChild(bg);
-    sheetOpen = { el: bg, done, onScan: o.onScan || null };
+    sheetOpen = { el: bg, done, onScan: o.onScan || null, lock: !!o.lock }; // lock: nothing closes it but the code that opened it
     bg.addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) closeSheet(b.dataset.v); else if (e.target === bg) closeSheet("cancel"); });
   });
 }
-function closeSheet(v) { if (!sheetOpen) return; const s = sheetOpen; sheetOpen = null; s.el.remove(); s.done(v); }
+function closeSheet(v) { if (!sheetOpen || sheetOpen.lock) return; const s = sheetOpen; sheetOpen = null; s.el.remove(); s.done(v); }
 function askText(title, html, ph, o) {
   o = o || {}; closeSheet("cancel");
   return new Promise(done => {
@@ -510,8 +524,39 @@ function askText(title, html, ph, o) {
 /* ---------- jobs screen ---------- */
 function drawFoot() { $("#whoTxt").textContent = by() || T("noName"); }
 $("#nameBtn").addEventListener("click", () => askName());
+// the company logo (the same one Tasky lite puts on its files): shown on the punch lists (Excel and web page)
+async function logoMenu() {
+  try { await lib("logo.js"); } catch (e) { say(String(e.message || e), "bad"); return; }
+  const L = window.TaskyLogo, l = L.get();
+  const c = await sheet(T("logoT"), `<p>${esc(T("logoSub"))}</p>` + (l ? `<p style="text-align:center"><img src="${esc(l.url)}" alt="" style="max-width:220px;max-height:90px;background:#fff;border-radius:6px;padding:4px"></p>` : ""),
+    [["pick", esc(T(l ? "logoChange" : "logoPick")), "pri"]].concat(l ? [["del", ICO.trash + esc(T("logoDel")), "bad"]] : [], [["cancel", esc(T("close"))]]));
+  if (c === "del") { L.clear(); toast(T("logoGone"), "good"); return; }
+  if (c !== "pick") return;
+  const f = await new Promise(done => { const i = document.createElement("input"); i.type = "file"; i.accept = "image/png,image/jpeg,.png,.jpg,.jpeg"; i.style.display = "none"; document.body.appendChild(i);
+    i.addEventListener("change", () => { const x = i.files && i.files[0]; i.remove(); done(x || null); }); i.addEventListener("cancel", () => { i.remove(); done(null); }); i.click(); });
+  if (!f) return;
+  try { if (!L.set(await L.fromFile(f))) throw new Error(T("logoBad")); toast(T("logoOk"), "good"); }
+  catch (e) { console.warn(e); say(/PNG or JPEG/.test(e && e.message || "") ? T("logoBad") : String((e && e.message) || T("logoBad")), "bad"); }
+}
+$("#logoBtn").addEventListener("click", () => logoMenu());
 // support: shows the address (the same one as Tasky lite's Options page); Email opens the phone's mail app
 const SUPPORT = "TaskyLite@proton.me";
+// the installed app (Android or iPhone, Capacitor): its own Eclypse reader and file share / save. null in a browser.
+const NAT = window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.nativePromise ? (() => {
+  const c = (pl, m) => o => Capacitor.nativePromise(pl, m, o || {}); // (the native bridge alone: no Capacitor JS bundle here)
+  return { http: { request: c("EclypseHttp", "request"), trust: c("EclypseHttp", "trust") },
+    nl: { open: c("EclypseHttp", "nlOpen"), send: c("EclypseHttp", "nlSend"), close: c("EclypseHttp", "nlClose") },
+      files: { share: c("TaskyFiles", "share"), save: c("TaskyFiles", "save"), canSave: c("TaskyFiles", "canSave"), pick: c("TaskyFiles", "pick") } };
+})() : null;
+// the app: the last 150 console lines (log / warn / error, page errors), sent with Support > Send log (no passwords are logged)
+const LOG = [];
+if (NAT) {
+  const keep = (k, a) => { try { LOG.push(new Date().toISOString().slice(11, 19) + " " + k + " " + a.map(x => x instanceof Error ? x.message + (x.stack ? " @ " + String(x.stack).split("\n")[1] : "")
+    : x && typeof x === "object" ? JSON.stringify(x) : String(x)).join(" ").slice(0, 600)); if (LOG.length > 150) LOG.shift(); } catch (e) {} };
+  ["log", "warn", "error"].forEach(k => { const o = console[k].bind(console); console[k] = (...a) => { keep(k, a); o(...a); }; });
+  window.addEventListener("error", e => keep("page", [e.message + " " + (e.filename || "").split("/").pop() + ":" + e.lineno]));
+  window.addEventListener("unhandledrejection", e => keep("page", [e.reason]));
+}
 const APP_VER = "1.17.18"; // app/assemble.py writes the Tasky lite version this copy was made with (shown on the scan PDF cover)
 // what the support email starts with: the version running (asked of the service worker) and the phone
 function swVersion() {
@@ -527,11 +572,13 @@ async function phoneInfo() {
   else dev = (navigator.userAgentData && navigator.userAgentData.platform) || (/Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : "other");
   try { if (/^Android/.test(dev) && !/,/.test(dev) && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) { const h = await navigator.userAgentData.getHighEntropyValues(["model"]); if (h.model) dev += ", " + h.model; } } catch (e) {}
   br = /CriOS|Chrome\//.test(ua) && !/Edg/.test(ua) ? "Chrome" : /FxiOS|Firefox/.test(ua) ? "Firefox" : /Edg/.test(ua) ? "Edge" : /Safari/.test(ua) ? "Safari" : "browser";
-  return dev + " · " + br + " · " + (standalone() ? "home screen app" : "browser tab");
+  return dev + " · " + (NAT ? "Tasky Scan app" : br + " · " + (standalone() ? "home screen app" : "browser tab"));
 }
 $("#supBtn").addEventListener("click", async () => {
   const info = await Promise.all([swVersion(), phoneInfo()]); // ready before the sheet, so Email opens straight from the tap
-  const v = await sheet(T("supTitle"), `<p style="text-align:center;font:600 17px/1.4 ui-monospace, Menlo, Consolas, monospace;word-break:break-all;user-select:all;-webkit-user-select:all">${esc(SUPPORT)}</p>`, [["copy", esc(T("copy"))], ["mail", esc(T("email")), "pri"], ["cancel", esc(T("close"))]]);
+  const v = await sheet(T("supTitle"), `<p style="text-align:center;font:600 17px/1.4 ui-monospace, Menlo, Consolas, monospace;word-break:break-all;user-select:all;-webkit-user-select:all">${esc(SUPPORT)}</p>`, [["copy", esc(T("copy"))], ["mail", esc(T("email")), "pri"]].concat(NAT ? [["log", esc(T("supLog"))]] : [], [["cancel", esc(T("close"))]]));
+  if (v === "log") { const txt = "Tasky Scan " + APP_VER + "\n" + info[1] + "\n" + new Date().toString() + "\n\n" + LOG.join("\n") + "\n";
+    natFile("share", new Blob([txt], { type: "text/plain" }), "Tasky Scan log " + stamp() + ".txt", "text/plain").catch(e => toast(String((e && e.message) || e), "bad")); return; }
   if (v === "copy") { try { await navigator.clipboard.writeText(SUPPORT); toast(T("copied"), "good"); } catch (e) { toast(SUPPORT, ""); } }
   else if (v === "mail") location.href = "mailto:" + SUPPORT + "?subject=" + encodeURIComponent("Tasky Scan") + "&body=" + encodeURIComponent("Tasky Scan version: " + APP_VER + (info[0] ? " (" + info[0] + ")" : "") +"\nPhone: " + info[1] + "\n\n");
 });
@@ -558,7 +605,7 @@ async function askName() {
   return v;
 }
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-$("#tip").hidden = standalone() || !PHONE || localStorage.getItem("tasky-scan-tip") === "x";
+$("#tip").hidden = !!NAT || standalone() || !PHONE || localStorage.getItem("tasky-scan-tip") === "x";
 { const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), s = $("#tip span"); s.dataset.t = ios ? "homeTip" : "homeTipA"; s.textContent = T(s.dataset.t); }
 // Ask the browser to keep the saved jobs for good (it may otherwise clear a site's storage when the phone is short of space, and
 // Safari clears a website's storage after 7 days without a visit; the home-screen app is not cleared that way). No prompt on most phones.
@@ -743,7 +790,8 @@ function startQueue() {
           if (job !== myJob) break;
           fails.delete("PG:" + p); saveImages(keys); save();
         } catch (e) {
-          console.error("page drawing failed", p, e); if (job !== myJob) break;
+          if (job !== myJob || pdfDoc !== myDoc) break; // the job or its PDF changed mid-drawing (pdf.js cancels it): not a failure
+          console.error("page drawing failed", p, e);
           fails.set("PG:" + p, (fails.get("PG:" + p) || 0) + 1);
           if (pg) try { pg.p.cleanup(); } catch (e2) {} pg = null;
           try { await myDoc.cleanup(); } catch (e3) {}
@@ -763,7 +811,8 @@ function startQueue() {
         if (job !== myJob) break;
         if (blob) { images[z.key] = blob; fails.delete(z.key); saveImages([z.key]); } else fails.set(z.key, MAX_TRIES);
       } catch (e) {
-        console.error("drawing failed", z.key, e); if (job !== myJob) break;
+        if (job !== myJob || pdfDoc !== myDoc) break; // the job or its PDF changed mid-drawing (pdf.js cancels it): not a failure
+        console.error("drawing failed", z.key, e);
         fails.set(z.key, (fails.get(z.key) || 0) + 1);
         if (pg) try { pg.p.cleanup(); } catch (e2) {} pg = null;
         try { await myDoc.cleanup(); } catch (e3) {} // free pdf.js caches (phones run short of memory)
@@ -815,6 +864,7 @@ function drawTree() {
       const bOpen = bf != null ? bf : !(bs.total && bs.done === bs.total) || b.zones.some(z => z.key === curZone);
       bh.push(`<details class="tb" data-f="${esc(bid)}" data-o="${bOpen ? 1 : 0}"${bOpen ? " open" : ""}><summary>${esc(b.name)}<span class="n${bs.total && bs.done === bs.total ? " ok" : ""}">${stMode && !bs.total ? "–" : `${bs.done}/${bs.total}`}</span></summary>${rows}</details>`);
     }
+    const nh = nostHtml(e.key); if (nh) bh.push(nh);
     const eid = "E:" + e.key, ef = foldOf(eid), eOpen = ef != null ? ef : true;
     if (bh.length) html.push(`<details class="te" data-f="${esc(eid)}" data-o="${eOpen ? 1 : 0}"${eOpen ? " open" : ""}><summary>${esc(e.name)}${stMode && liveIx().ecyGw.has(e.key) ? ` · ${esc(liveIx().gws[liveIx().ecyGw.get(e.key)].label)}` : ""}<span class="n">${stMode && !es.total ? "–" : `${es.done}/${es.total}`}</span></summary>${bh.join("")}</details>`);
   }
@@ -837,7 +887,7 @@ $("#tree").addEventListener("click", e => { const b = e.target.closest(".tz"); i
    picture per port for this screen, and the scan PDF draws the pages. Everything else (scanning, Eclypse check, share) is as usual. */
 const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';
 const HMODELS = { sensor: ["nCM 9", "nCM 10", "nCM PDT 9", "nCM PDT 10", "nCMR 9", "nWSXA", "nCM ADCX"], switch: ["nPODM", "nPODM DX", "nPODM 2P", "nPODM 2P DX", "nPODM 4S", "nPOD KEY", "nPOD TOUCH"],
-  relay: ["nPP16", "nPP16 D", "nPP16 D ER", "nPP16 ER", "nPP20 PL", "nPP PCD", "nSP5 PCD"], other: ["nIO 1S", "nPS 80", "Fixture"] };
+  relay: ["nPP16", "nPP16 D", "nPP16 D ER", "nPP16 ER", "nPP20 PL", "nPP PCD", "nSP5 PCD", "nRP"], other: ["nIO 1S", "nPS 80", "Fixture"] };
 const HECY = [["air", "nLight AIR gateway", "hAir", "other"], ["hub", "nBRG 8 (hub)", "hHub", "other"], ["rp", "nRP", "hRp", "relay"], ["ts", "nTS", "hTs", "switch"]];
 const hk = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 let lastModel = null;
@@ -885,7 +935,10 @@ function drawHandTree() {
   const devRows = (z, d) => SJ.liveDevs(z).map((x, i) => {
     const st = SJ.status(x), done = SJ.isDone(x), bad = st === "conflict" || (x.scan && ix.byId.get(x.scan.id).length > 1), sticker = /\/(ECY|BRG)$/.test(x.key);
     const nm = z.net ? (sticker ? T(z.net === "ecy" ? "ecySticker" : "bridgeSticker") : x.model + (x.tag && x.tag !== x.model ? " · " + x.tag : "")) : `${i + 1}. ${x.model || "?"}${x.room ? " · " + x.room : ""}`;
-    return `<div class="hrow d${d}${x.key === curDev ? " on" : ""}"><button type="button" class="hd" data-h="dev" data-k="${esc(x.key)}"><span class="nm">${esc(nm)}${bad ? '<i class="dot"></i>' : ""}</span><span class="c">${done ? ICO.check : ""}</span></button>${sticker ? "" : pen("edDev", x.key)}</div>`;
+    // the status check: green ONLINE, red OFFLINE (offline, or not found on the Eclypse that was checked)
+    const lv = stMode && x.scan ? liveState(x, z) : null, pill = stMode && !x.scan ? `<span class="lvp scan">${esc(T("lvScan"))}</span>` : lv ? `<span class="lvp ${lv.st === "on" ? "on" : "off"}">${esc(T(lv.st === "on" ? "lvOn" : lv.bridge ? "lvBrOff" : "lvOff"))}</span>` : "";
+    const right = stMode ? (x.scan ? "" : `<span class="ns">${esc(T("lvNotScan"))}</span>`) : done ? ICO.check : "";
+    return `<div class="hrow d${d}${x.key === curDev ? " on" : ""}"><button type="button" class="hd" data-h="dev" data-k="${esc(x.key)}">${pill}<span class="nm">${esc(nm)}${bad ? '<i class="dot"></i>' : ""}</span><span class="c">${right}</span></button>${sticker ? "" : pen("edDev", x.key)}</div>`;
   }).join("");
   const zoneRow = z => { const s = tstat([z]), done = s.total && s.done === s.total, lc = stMode && liveIx().n ? liveCount([z]) : null, lvd = lc ? (lc.off ? '<i class="dot off"></i>' : lc.nf ? '<i class="dot nf"></i>' : "") : "";
     const nm = z.standalone ? (z.room || "Room") : `${SJ.t("port")} ${z.port}${z.room ? " · " + z.room : ""}`;
@@ -901,25 +954,26 @@ function drawHandTree() {
       if (!b.name) continue;
       const netB = b.zones.find(z => z.net === "bridge"), ports = b.zones.filter(z => !z.net);
       const bi = (netB ? devRows(netB, 2) : "") + ports.map(z => zoneRow(z) + devRows(z, 3) + add("addDev", z.key, T("hDev"), 3)).join("") + (netB ? add("addPort", netB.bid, T("hPort"), 2) : "");
-      inner += grp("tb", "B:" + e.key + ":" + b.key, b.name, netB ? pen("edBridge", netB.bid) : "", b.zones, bi);
+      inner += grp("tb", "B:" + e.key + ":" + b.key, ports.some(z => z.eport) ? T("hEcyPorts") : b.name, netB ? pen("edBridge", netB.bid) : "", b.zones, bi);
     }
-    inner += add("addBridge", e.key, T("hBridge"), 1) + (netE ? add("addDev", netE.key, T("hDev"), 1) : "");
+    inner += nostHtml(e.key) + add("addBridge", e.key, T("hBridge"), 1) + (netE ? add("addDev", netE.key, T("hDev"), 1) : "");
     h.push(grp("te", "E:" + e.key, e.name, pen("edEcy", e.key), all, inner));
   }
   const tr = $("#tree"), top = tr.scrollTop; tr.innerHTML = h.join(""); tr.scrollTop = top;
 }
 $("#tree").addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b || !job || !job.hand) return; e.preventDefault(); e.stopPropagation(); handAct(b.dataset.h, b.dataset.k); });
-async function freePort(bid, except) {
-  const used = new Set(hPorts(bid).filter(z => z.key !== except).map(z => String(z.port))), free = [1, 2, 3, 4, 5, 6, 7, 8].map(String).filter(n => !used.has(n));
+async function freePort(bid, except, max) {
+  const used = new Set(hPorts(bid).filter(z => z.key !== except).map(z => String(z.port))), free = [1, 2, 3, 4, 5, 6, 7, 8].slice(0, max || 8).map(String).filter(n => !used.has(n));
   if (!free.length) { toast(T("hNoPorts"), "bad"); return null; }
   const c = await sheet(T("hPortNo"), "", free.map(n => [n, esc(n)]).concat([["cancel", esc(T("cancel"))]]), { cls: "pgrid" });
   return c && c !== "cancel" ? c : null;
 }
 // type + model (or a model wired to the Eclypse); null when cancelled
-async function pickModel(z, again) {
+async function pickModel(z, again, ports) {
   if (z.net === "ecy") {
-    const c = await sheet(T("hDevType"), "", HECY.map(x => [x[0], esc(T(x[2]))]).concat([["type", esc(T("hTypeIt"))], ["cancel", esc(T("cancel"))]]), { cls: "acts" });
+    const c = await sheet(T("hDevType"), "", (ports ? [["p1", esc(T("hEcyPort", 1))], ["p2", esc(T("hEcyPort", 2))]] : []).concat(HECY.map(x => [x[0], esc(T(x[2]))]), [["type", esc(T("hTypeIt"))], ["cancel", esc(T("cancel"))]]), { cls: "acts" });
     if (!c || c === "cancel") return null;
+    if (c === "p1" || c === "p2") return { port: c.slice(1) };
     if (c !== "type") { const x = HECY.find(y => y[0] === c); return { kind: x[3], model: x[1] }; }
     const m = await askText(T("hModel"), "", "", { single: true, max: 30 }); return m ? { kind: SJ.kindOf(m), model: m } : null;
   }
@@ -939,9 +993,16 @@ async function handAct(a, k) {
   if (a === "addBridge") { const used = new Set(hBridges().map(z => hk(z.bridge))); let n = 1; while (used.has("B" + n)) n++; SJ.handBridge(job, k, "B" + n, ctx); return edited(); }
   if (a === "addPort") { const c = await freePort(k); if (!c) return; const room = await askText(T("hPortRoom", c), "", "", { single: true, caps: true, max: 40 }); if (room == null) return; curZone = SJ.handPort(job, k, c, room, ctx); curDev = null; return edited(); }
   if (a === "addDev") {
-    const z = ix.zone.get(k); if (!z) return; const m = await pickModel(z, true); if (!m) return;
+    let z = ix.zone.get(k); if (!z) return; let m = await pickModel(z, true, true); if (!m) return;
+    let newPort = null; // a device on one of the Eclypse's own ports: that port's row (made after the device is picked)
+    if (m.port) {
+      const pz = job.zones.find(x => x.eport && !x.gone && x.ecy === z.ecy && String(x.port) === m.port);
+      if (pz) z = pz; else { const room = await askText(T("hPortRoom", m.port), "", "", { single: true, caps: true, max: 40 }); if (room == null) return; newPort = { port: m.port, room }; z = { devices: [] }; }
+      m = await pickModel(z, true); if (!m) return;
+    }
     const name = await askText(T("hDevName"), "", T("hOpt"), { single: true, caps: true, max: 40 }); if (name == null) return;
     if (!z.net) lastModel = { kind: m.kind, model: m.model };
+    if (newPort) k = SJ.handEcyPort(job, ix.zone.get(k).ecy, newPort.port, newPort.room, ctx); else k = z.key;
     curDev = SJ.handDevice(job, k, m.kind, m.model, name, ctx); curZone = k; return edited();
   }
   if (a === "edDev") {
@@ -954,10 +1015,10 @@ async function handAct(a, k) {
     return;
   }
   if (a === "edZone") {
-    const z = ix.zone.get(k); if (!z) return; const title = z.standalone ? (z.room || "Room") : `${z.bridge} ${SJ.t("port")} ${z.port}`;
+    const z = ix.zone.get(k); if (!z) return; const title = z.standalone ? (z.room || "Room") : z.eport ? T("hEcyPort", z.port) : `${z.bridge} ${SJ.t("port")} ${z.port}`;
     const c = await sheet(title, "", [["name", esc(T("hRename"))]].concat(z.standalone ? [] : [["port", esc(T("hPortCh"))]]).concat([["del", ICO.trash + esc(T("hDel")), "bad"], ["cancel", esc(T("cancel"))]]), { cls: "acts" });
     if (c === "name") { const v = await askText(z.standalone ? T("hRoomName") : T("hPortRoom", z.port), "", "", { single: true, caps: true, value: z.room, max: 40 }); if (v == null || (z.standalone && !v)) return; SJ.handSet(job, z, { room: v }); return edited(); }
-    if (c === "port") { const p = await freePort(z.bid, z.key); if (!p) return; SJ.handSet(job, z, { port: p }); SJ.handSort(job); return edited(); }
+    if (c === "port") { const p = await freePort(z.bid, z.key, z.eport ? 2 : 8); if (!p) return; SJ.handSet(job, z, { port: p }); SJ.handSort(job); return edited(); }
     if (c === "del") { if (!(await delAsk(title, [z]))) return; SJ.handDelete(job, { zones: [k] }, ctx); if (curZone === k) { curZone = null; curDev = null; } toast(T("hDeleted", title)); return edited(); }
     return;
   }
@@ -1079,27 +1140,65 @@ function liveIx() {
   if (LV && LV.job === job) return LV;
   const gws = liveOf(job && job.id), gids = Object.keys(gws), map = new Map();
   gids.forEach(g => { map.set(g, { on: 1, parent: "", port: "", model: "nECY", gw: g }); Object.entries(gws[g].devs).forEach(([id, v]) => map.set(id, { on: v[0], parent: v[1], port: v[2], model: v[3], label: v[4], gw: g })); });
-  LV = { job, n: gids.length, gws, map, covered: new Set(), ecyOf: new Map(), ecyGw: new Map(), brName: new Map(), zoneOf: new Map() };
+  LV = { job, n: gids.length, gws, map, covered: new Set(), ecyOf: new Map(), ecyGw: new Map(), brName: new Map(), zoneOf: new Map(), nost: new Map() };
   if (!job) return LV;
-  for (const e of SJ.tree(job)) for (const b of e.bridges) for (const z of b.zones) {
+  const tr = SJ.tree(job), seen = new Set();
+  for (const e of tr) for (const b of e.bridges) for (const z of b.zones) {
     LV.ecyOf.set(z.key, e.key);
     for (const d of z.devices) {
       LV.zoneOf.set(d.key, z); if (d.removed) continue;
       for (const id of scanIds(d)) {
+        seen.add(id);
         if (map.has(id)) { LV.covered.add(e.key); if (!LV.ecyGw.has(e.key)) LV.ecyGw.set(e.key, map.get(id).gw); }
         if (z.net === "bridge" && z.bridge) LV.brName.set(id, z.bridge);
       }
     }
   }
+  // one Eclypse of the job that no scanned ID ties to a list, and one list tied to none: they go together (a new job where only
+  // the Eclypse is added). Only for the "no sticker" devices and the punch list: scans are still checked against their own list.
+  const used = new Set(LV.ecyGw.values()), freeE = tr.filter(e => (e.key || !job.hand) && !LV.ecyGw.has(e.key)), freeG = gids.filter(g => !used.has(g));
+  if (freeE.length === 1 && freeG.length === 1) LV.ecyGw.set(freeE[0].key, freeG[0]);
+  // "no sticker": online on that Eclypse, but no device of the job has its ID scanned
+  for (const [ek, g] of LV.ecyGw) {
+    const l = Object.entries(gws[g].devs).filter(([id, v]) => v[0] && !seen.has(id)).map(([id, v]) => ({ id, parent: v[1], port: v[2], model: v[3], label: v[4] }));
+    if (l.length) LV.nost.set(ek, l);
+  }
   return LV;
 }
+// the "no sticker" devices of one Eclypse of the job, in the tree's order: the Eclypse's own ports, then each bridge
+// [{ k, name, ecy, own (the bridge itself when it has no sticker either), ports: [{ p, list }] }]
+function nostGroups(ek) {
+  const L = liveIx(), l = L.nost.get(ek); if (!l) return [];
+  const g = L.ecyGw.get(ek), devs = L.gws[g].devs, by = new Map(), rk = { relay: 0, switch: 1, sensor: 2 }, num = x => isNaN(+x) || x === "" ? 1e9 : +x;
+  const nameOf = b => b === g ? T("hEcyPorts") : L.brName.get(b) || (devs[b] && devs[b][4]) || ((devs[b] && devs[b][3]) || "nBRG 8") + " " + b;
+  const grp = b => { if (!by.has(b)) by.set(b, { k: b, name: nameOf(b), ecy: b === g, own: null, ports: new Map() }); return by.get(b); };
+  for (const x of l) {
+    if (/^nBRG/i.test(x.model) && x.parent === g) { grp(x.id).own = x; continue; }
+    const b = grp(x.parent || "?"), p = String(x.port == null ? "" : x.port); if (!b.ports.has(p)) b.ports.set(p, []); b.ports.get(p).push(x);
+  }
+  const kr = x => { const r = rk[SJ.kindOf(x.model)]; return r == null ? 3 : r; };
+  return [...by.values()].sort((a, b) => (b.ecy - a.ecy) || String(a.name).localeCompare(String(b.name), undefined, { numeric: true }))
+    .map(b => Object.assign(b, { ports: [...b.ports.entries()].sort((x, y) => num(x[0]) - num(y[0])).map(([p, list]) => ({ p, list: list.sort((x, y) => kr(x) - kr(y) || x.id.localeCompare(y.id)) })) }));
+}
+const nostCount = b => (b.own ? 1 : 0) + b.ports.reduce((a, p) => a + p.list.length, 0);
+// the status mode's tree: the "no sticker" devices under their Eclypse (bridge, port, device), read only
+function nostHtml(ek) {
+  if (!stMode) return "";
+  const gs = nostGroups(ek); if (!gs.length) return "";
+  const row = (x, d) => `<div class="hrow d${d} nost"><div class="hd"><span class="lvp on">${esc(T("lvOn"))}</span><span class="nm"><span class="mono">${esc(x.id)}</span> · ${esc(x.model || "?")}${x.label ? " · " + esc(x.label) : ""}</span><span class="nsk">${esc(T("noSt"))}</span></div></div>`;
+  return gs.map(b => { const fid = "N:" + ek + ":" + b.k, f = foldOf(fid), open = f != null ? f : true;
+    return `<details class="tb nostg" data-f="${esc(fid)}" data-o="${open ? 1 : 0}"${open ? " open" : ""}><summary>${esc(b.name)}<span class="nsk">${esc(T("noStN", nostCount(b)))}</span></summary>` +
+      (b.own ? row(b.own, 2) : "") + b.ports.map(p => `<div class="hrow d2 nsp"><div class="hd">${p.p !== "" ? esc(SJ.t("port") + " " + p.p) : esc(T("noSt"))}</div></div>` + p.list.map(x => row(x, 3)).join("")).join("") + `</details>`; }).join("");
+}
+// a port wired straight to the Eclypse: a hand job's Eclypse port, or a wiring diagram's "NECY" / "NECY1" ports
+const ecyPortZ = z => !!(z && (z.eport || /^N?ECY[A-Z]?\d*$/i.test(String(z.bridge || "").replace(/\s+/g, ""))));
 // one ID on one port: {st: "on" | "off", bridge, wired} when an Eclypse list has it, else null
 function liveOne(id, z) {
   const L = liveIx(), v = L.map.get(String(id || "").toUpperCase()); if (!v) return null;
   let wired = "";
   if (z && z.bridge && !z.net && v.parent) {
-    const bn = L.map.has(v.parent) && L.map.get(v.parent).model === "nECY" ? "Eclypse" : L.brName.get(v.parent);
-    if (bn && (bn !== z.bridge || String(v.port) !== String(z.port))) wired = bn + " " + SJ.t("port") + " " + v.port;
+    const toEcy = L.map.has(v.parent) && L.map.get(v.parent).model === "nECY", bn = toEcy ? "Eclypse" : L.brName.get(v.parent);
+    if (bn && (toEcy !== ecyPortZ(z) || (!toEcy && bn !== z.bridge) || String(v.port) !== String(z.port))) wired = bn + " " + SJ.t("port") + " " + v.port;
   }
   return { st: v.on ? "on" : "off", bridge: /^nBRG/i.test(v.model), wired };
 }
@@ -1145,7 +1244,10 @@ function setMode(on) {
   if (job) refresh(true);
 }
 function drawLiveProgress() {
-  const c = liveCount(job.zones), tot = c.on + c.off + c.nf, pct = tot ? Math.floor(1000 * c.on / tot) / 10 : 0;
+  const c = liveCount(job.zones);
+  // online devices with no sticker count as online too (they are on the screen as ONLINE)
+  const nsl = [...liveIx().nost.values()].flat(); nsl.forEach(x => { c.on++; const k = SJ.kindOf(x.model) || "other"; c.kind.on[k] = (c.kind.on[k] || 0) + 1; });
+  const tot = c.on + c.off + c.nf, pct = tot ? Math.floor(1000 * c.on / tot) / 10 : 0;
   $("#pct").textContent = pct + "%"; $("#pof").textContent = T("onOf", c.on, tot);
   const a = tot ? 100 * c.on / tot : 0, b = tot ? 100 * (c.on + c.off) / tot : 0;
   $("#pbar").style.width = tot ? "100%" : "0"; $("#pbar").style.background = `linear-gradient(to right,var(--green) 0 ${a}%,var(--bad) ${a}% ${b}%,var(--warn) ${b}% 100%)`;
@@ -1157,6 +1259,8 @@ function drawLiveProgress() {
     if (c.off) L.push(`<span class="badc">${esc(T("lvOffK"))}</span> ${kinds(c.kind.off)}`);
     if (c.nf) L.push(`<span class="warnc">${esc(T("lvNfK"))}</span> ${kinds(c.kind.nf)}`);
   }
+  const ns = nsl.length;
+  if (ns) L.push(`<span class="okc">${esc(T("lvNoSt", ns))}</span>`);
   if (c.chk) L.push(esc(T("lvNotChk", c.chk)));
   if (c.todo) L.push(esc(T("lvNotScan", c.todo)));
   $("#pleft").innerHTML = L.join("<br>");
@@ -1174,19 +1278,29 @@ async function punchList(fmt) {
     const items = [], gw = L.ecyGw.get(e.key);
     if (!gw) continue; // an Eclypse not checked yet stays out (nothing to compare)
     for (const b of e.bridges) for (const z of b.zones) for (const d of SJ.liveDevs(z)) {
-      const s = d.scan ? liveState(d, z) : null, bk = z.net === "ecy" ? "" : String(z.bridge || "").toUpperCase().replace(/\s+/g, "");
+      const s = d.scan ? liveState(d, z) : null, bk = z.net === "ecy" ? "" : ecyPortZ(z) ? "ECY" : String(z.bridge || "").toUpperCase().replace(/\s+/g, "");
       const it = { bk, port: z.net ? "" : z.port === "" || isNaN(+z.port) ? z.port : +z.port, room: z.room || z.floor || "", n: d.n || "", model: d.model || "", dev: [d.model, d.tag].filter(Boolean).join(" · "), id: d.scan ? d.scan.id : "", src: "sticker" };
       if (z.net === "bridge") it.bridge = true;
       if (s) { it.on = s.st === "on"; it.st = s.st === "on" ? (s.wired ? "MOVED" : "") : s.st === "off" ? (s.bridge ? "BRIDGE DOWN" : "OFFLINE") : "NOT FOUND"; if (s.wired) it.note = T("wiredN", s.wired); }
       else { it.on = "?"; it.st = ""; it.note = !d.scan ? (d.skip && d.skip.note ? d.skip.note : T("notScanN")) : T("noEcyN"); }
       items.push(it);
     }
+    for (const b of nostGroups(e.key)) { // online, never scanned: listed as ONLINE with "No sticker"
+      const bk = b.ecy ? "ECY" : String(b.name).toUpperCase().replace(/\s+/g, ""), base = x => ({ bk, bname: b.ecy ? undefined : b.name, room: "", n: "", model: x.model || "", dev: x.model || "", id: x.id, label: x.label || "", on: true, st: "", note: T("noStNote"), nost: true, src: "sticker" });
+      if (b.own) items.push(Object.assign(base(b.own), { port: "", bridge: true, bnote: T("noStNote") })); // (a bridge shows in its banner: the note goes there)
+      for (const p of b.ports) for (const x of p.list) items.push(Object.assign(base(x), { port: p.p === "" || isNaN(+p.p) ? p.p : +p.p }));
+    }
     panels.push({ name: gw && L.gws[gw] ? L.gws[gw].label : e.name, items });
   }
   if (!panels.length) { say(T("lvNone"), "bad"); return; }
   const when = Object.values(L.gws).map(g => g.at).sort().pop();
-  const opts = { title: job.job + " - " + T("punchName"), sub: T("punchSub", when ? SJ.fmtAt(when) : ""), panels, where: "the Eclypse", app: "Tasky Scan" };
-  if (fmt === "xlsx") { const X = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"; ready(new Blob([window.TaskyPunch.blob(opts)], { type: X }), `${safeName(job.job)} - ${T("punchName")} ${stamp()}.xlsx`, X); return; }
+  let logo = null; try { await lib("logo.js"); logo = window.TaskyLogo.get(); } catch (e) { console.warn(e); }
+  const opts = { title: job.job + " - " + T("punchName"), sub: T("punchSub", when ? SJ.fmtAt(when) : ""), panels, where: "the Eclypse", app: "Tasky Scan", logo };
+  if (fmt === "xlsx") {
+    const X = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"; let b = new Blob([window.TaskyPunch.blob(opts)], { type: X });
+    if (logo) { busy(T("pkXl") + "…"); try { b = await window.TaskyLogo.stamp(b); } catch (e) { console.warn(e); } busy(null); }
+    ready(b, `${safeName(job.job)} - ${T("punchName")} ${stamp()}.xlsx`, X); return;
+  }
   ready(new Blob([window.TaskyPunch.html(opts)], { type: "text/html" }), `${safeName(job.job)} - ${T("punchName")} ${stamp()}.html`, "text/html");
 }
 // the Eclypse's own files from the last check (devices.xml, labels.json, network_topology.txt), per job and Eclypse, for the
@@ -1205,7 +1319,7 @@ async function efsPut(jid, gw, v) {
 const efsGet = (jid, gw) => efsTx("readonly", s => s.get(jid + "|" + String(gw).toUpperCase())).catch(() => null);
 // a SensorView database file (.svdb) made from one Eclypse's files: open it in SensorView, label and program, synchronize
 async function dbFile() {
-  if (!job) return;
+  if (!job || !NAT) return;
   const gws = liveOf(job.id), keys = Object.keys(gws);
   if (!keys.length) { say(T("lvNone"), "bad"); return; }
   let gw = keys[0];
@@ -1227,17 +1341,213 @@ async function dbFile() {
 // the share button (status mode): punch list, database file, import (later)
 async function shareMenu() {
   if (!job) return;
-  const c = await sheet(T("shTitle"), "", [["punch", ICO.share + esc(T("shPunch"))], ["db", ICO.share + esc(T("shDb"))], ["imp", esc(T("shImp"))], ["cancel", esc(T("close"))]], { cls: "acts" });
+  // the database file (.svdb), export and import, is in the app only: a browser goes straight to the punch list
+  const c = !NAT ? "punch" : await sheet(T("shTitle"), "", [["punch", ICO.share + esc(T("shPunch"))], ["db", ICO.share + esc(T("shDb"))], ["imp", ICO.imp + esc(T("shImp"))], ["cancel", esc(T("close"))]], { cls: "acts" });
   if (c === "punch") {
-    const f = await sheet(T("shPunch"), "", [["xlsx", esc(T("pkXl")), "pri"], ["html", esc(T("pkHtml"))], ["cancel", esc(T("close"))]]);
+    const f = await sheet(T("shPunch"), "", [["xlsx", esc(T("pkXl"))], ["html", esc(T("pkHtml"))], ["cancel", esc(T("close"))]]);
     if (f === "xlsx" || f === "html") punchList(f);
   } else if (c === "db") dbFile();
-  else if (c === "imp") toast(T("soon"));
+  else if (c === "imp") importDb();
+}
+/* ---------- Import Database file (.svdb), the app only: the file's wanted state goes to the Eclypse ----------
+   tools/svdbpush.js (TaskyPush) compares the file with the Eclypse (its devices.xml + files over https) and sends only what
+   differs, over port 5551 (EclypseHttp.nl*, encrypted with the Eclypse password), with SensorView's own messages: labels,
+   location, device settings ("Save Defaults and Apply Now"), global channels, channel names, port names, profiles. Every
+   write is read back; what was never seen sent by SensorView is not sent and is listed. A blank in the file = left alone. */
+const GWPW_KEY = "tasky-scan-gwpw";
+const hx2 = s => Uint8Array.from(String(s).match(/../g) || [], h => parseInt(h, 16));
+function nlPacket(dst, src, subj, data) { // A5, to, from, length, subject, data, checksum (NOT xor of the even / odd bytes)
+  const b = [0xA5, ...hx2(dst), ...hx2(src), 0, subj, ...data]; b[9] = b.length + 2;
+  let e = 0, o = 0; b.forEach((v, i) => { if (i % 2) o ^= v; else e ^= v; }); b.push(~e & 255, ~o & 255);
+  return b.map(v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+function nlPackets(hex) { // the whole, checksum-good packets in a decrypted reply
+  const b = hx2(hex), out = [];
+  for (let i = 0; i + 13 <= b.length; ) {
+    if (b[i] !== 0xA5) { i++; continue; }
+    const n = b[i + 9]; if (n < 13 || i + n > b.length) { i++; continue; }
+    let e = 0, o = 0; for (let k = 0; k < n - 2; k++) { if (k % 2) o ^= b[i + k]; else e ^= b[i + k]; }
+    if ((~e & 255) !== b[i + n - 2] || (~o & 255) !== b[i + n - 1]) { i++; continue; }
+    const hexOf = (a, z) => Array.from(b.slice(a, z), v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+    out.push({ dst: hexOf(i + 1, i + 5), src: hexOf(i + 5, i + 9), subj: b[i + 10], data: b.slice(i + 11, i + n - 2) }); i += n;
+  }
+  return out;
+}
+// Is this the password the Eclypse uses on port 5551? One label READ (subject 10, changes nothing) to an online device, or to
+// the Eclypse itself when it has none: a readable answer = right. "ok" / "bad" / "none" (no answer: not on its Wi-Fi).
+async function gwPwCheck(pw) {
+  const ip = ecyAddr(); let d;
+  try { d = await ecyListNow(ip, 6000); } catch (e) { return "none"; }
+  const gw = String(d.gw.id).toUpperCase(), on = d.devs.find(v => v[1] && /^[0-9A-F]{8}$/i.test(v[0])), dst = on ? String(on[0]).toUpperCase() : gw;
+  try { await NAT.nl.open({ host: ip, password: pw }); } catch (e) { return "none"; }
+  try {
+    const r = await NAT.nl.send({ packets: nlPacket(dst, gw, 0x10, []), waitMs: 4000 });
+    console.log("5551 check", dst, JSON.stringify(r.replies || [])); // the Eclypse's answer, for decoding (no password in it)
+    return (r.replies || []).some(y => nlPackets(y.hex).length) ? "ok" : "bad";
+  } catch (e) { console.warn("5551 check:", e && e.code, e && e.message); return "bad"; }
+  finally { try { await NAT.nl.close(); } catch (e) {} }
+}
+async function gwPwEdit() {
+  closeSheet("cancel");
+  return new Promise(done => {
+    const bg = document.createElement("div"); bg.id = "sheetBg";
+    bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h3>${esc(T("gwPw"))}</h3><p class="sub">${esc(T("gwPwSub"))}</p><div class="pwbox"><input class="txt" type="password" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(localStorage.getItem(GWPW_KEY) || "")}"><button type="button" class="eye" aria-label="${esc(T("gwShow"))}">${ICO.eye}</button></div><p class="pwst"></p><div class="row two"><button type="button" class="btn" data-v="cancel">${esc(T("cancel"))}</button><button type="button" class="btn pri" data-v="ok">${esc(T("save"))}</button></div></div>`;
+    document.body.appendChild(bg);
+    const inp = bg.querySelector("input"), eye = bg.querySelector(".eye"), st = bg.querySelector(".pwst"), btns = bg.querySelectorAll("button[data-v]");
+    let checking = false;
+    const fin = ok => { if (checking) return; if (sheetOpen && sheetOpen.el === bg) sheetOpen = null; bg.remove(); done(ok ? localStorage.getItem(GWPW_KEY) : null); };
+    const status = (cls, txt) => { st.className = "pwst" + (cls ? " " + cls : ""); st.textContent = txt; };
+    sheetOpen = { el: bg, done: () => fin(false), onScan: null };
+    eye.addEventListener("click", () => { const show = inp.type === "password"; inp.type = show ? "text" : "password"; eye.innerHTML = show ? ICO.eyeOff : ICO.eye; eye.setAttribute("aria-label", T(show ? "gwHide" : "gwShow")); inp.focus(); });
+    inp.addEventListener("input", () => status("", ""));
+    bg.addEventListener("click", async e => {
+      const b = e.target.closest("button[data-v]");
+      if (!b) { if (e.target === bg) fin(false); return; }
+      if (b.dataset.v !== "ok") { fin(false); return; }
+      const pw = inp.value; if (!pw || checking) return;
+      localStorage.setItem(GWPW_KEY, pw);
+      const lock = v => { checking = v; btns.forEach(x => x.disabled = v); if (sheetOpen && sheetOpen.el === bg) sheetOpen.lock = v; };
+      lock(true); status("", T("gwChecking"));
+      const r = await gwPwCheck(pw);
+      lock(false);
+      if (!bg.isConnected) return;
+      if (r === "ok") { status("ok", T("gwOk")); setTimeout(() => { if (bg.isConnected) fin(true); }, 1200); }
+      else if (r === "bad") status("bad", T("gwBad"));
+      else status("", T("gwNone", ecyAddr()));
+    });
+  });
+}
+// the iPhone app opens the Files app straight away (a file box there first offers Photo Library / Take Photo)
+const IOS_APP = !!NAT && ((window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === "ios") || /iPhone|iPad|iPod/.test(navigator.userAgent));
+async function pickFile() {
+  if (IOS_APP) {
+    let r; try { r = await NAT.files.pick(); } catch (e) { console.warn(e); say(String((e && e.message) || e), "bad"); return null; }
+    if (!r || r.cancelled || !r.data) return null;
+    const buf = await (await fetch("data:application/octet-stream;base64," + r.data)).arrayBuffer();
+    return new File([buf], r.name || "file", { type: "application/octet-stream" });
+  }
+  return new Promise(done => { const i = document.createElement("input"); i.type = "file"; i.style.display = "none"; document.body.appendChild(i);
+    i.addEventListener("change", () => { const f = i.files && i.files[0]; i.remove(); done(f || null); });
+    i.addEventListener("cancel", () => { i.remove(); done(null); }); i.click(); });
+}
+async function ecyListNow(ip, to) { // the Eclypse's device list (it opens without signing in)
+  const r = await NAT.http.request({ url: "https://" + ip + "/ngw/devices.xml?rand=" + Date.now(), timeout: to || 30000 });
+  const d = r.status === 200 && /<Devices\b/.test(r.text) ? ngwFromXml(r.text) : null;
+  if (!d) throw Object.assign(new Error(T("ecyBad")), { code: "NO_LIST" });
+  return d;
+}
+// the Eclypse read over https: its device list (settings, labels, location) + the files SensorView keeps on it. The web
+// sign-in (Login settings) is only needed for labels.json (port names); the rest opens without it.
+async function ecyReadAll(ip, signIn) {
+  const base = "https://" + ip, C = ecyCfg(), rq = (p, o) => NAT.http.request(Object.assign({ url: base + p }, o || {}));
+  if (signIn) { try { await rq("/j_security_check", { method: "POST", follow: false, timeout: 6000, contentType: "application/x-www-form-urlencoded", body: "j_username=" + encodeURIComponent(C.u) + "&j_password=" + encodeURIComponent(C.sp) }); } catch (e) { if (e && (e.code === "NO_ANSWER" || e.code === "CERT_CHANGED")) throw e; } }
+  const r = await rq("/ngw/devices.xml?rand=" + Date.now(), { timeout: 30000 });
+  const xml = r.status === 200 && /<Devices\b/.test(r.text) ? r.text : null, d = xml ? ngwFromXml(xml) : null, ecy = xml ? TaskyPush.readDevicesXml(xml) : null;
+  if (!d || !ecy) throw Object.assign(new Error(T("ecyBad")), { code: "NO_LIST" });
+  const get = (n, root) => rq("/ngw/" + n + "?rand=" + Date.now(), { timeout: 30000 }).then(x => x.status === 200 && !x.redirected && (!root || root.test(x.text)) ? x.text : null, () => null);
+  const f = await Promise.all([get("labels.json", /^\s*\{/), get("profiles.xml", /<Profiles\b/), get("control_channels.xml", /<Control-Channels\b/), get("super_channels.xml", /<Super-Channels\b/)]);
+  return { d, ecy, files: { labels: f[0], profiles: f[1], channels: f[2], supers: f[3] } };
+}
+const IMP_ORDER = ["gwlabel", "label", "loc", "tz", "set", "glob", "chan", "ports", "prof"];
+function impRow(it, ecy) { // one line of the change list
+  const dev = x => `<span class="mono">${esc(x.id)}</span> ${esc(x.model || "")}`;
+  if (it.k === "label" || it.k === "gwlabel") return `${dev(it)}: ${esc(it.from || "-")} → <b style="color:var(--ink)">${esc(it.to)}</b>`;
+  if (it.k === "tz") return `${esc(tzName(it.from) || "-")} → <b style="color:var(--ink)">${esc(tzName(it.to))}</b>`;
+  if (it.k === "loc") return `${esc(it.from || "-")} → <b style="color:var(--ink)">${esc(it.lat + ", " + it.long)}</b>`;
+  if (it.k === "set") return dev(it);
+  if (it.k === "glob") return `${dev(it)}: ${esc(it.poles.map(v => T("impPole", v.p + 1)).join(", "))}`;
+  if (it.k === "chan") return esc(T("impChans", it.local, it.global));
+  if (it.k === "ports") return it.changes.map(c => `<span class="mono">${esc(c.bridge)}</span> ${esc("port " + c.port)}: ${esc(c.from || "-")} → <b style="color:var(--ink)">${esc(c.to)}</b>`).join("<br>");
+  if (it.k === "prof") return esc(it.names.join(", "));
+  return "";
+}
+function impList(items, ecy, why) { // grouped by kind; devices in tree order (Eclypse, bridge, port)
+  const pos = id => { const e = ecy && ecy.devs.get(id); return e ? [e.parent, String(e.port).padStart(3, "0"), id].join(" ") : "~" + id; };
+  return IMP_ORDER.map(k => {
+    const g = items.filter(it => it.k === k).sort((a, b) => pos(a.id).localeCompare(pos(b.id))); if (!g.length) return "";
+    return `<div style="color:var(--ink);margin-top:6px"><b>${esc(T("impK_" + k))}</b>${g.length > 1 ? " (" + g.length + ")" : ""}</div>` +
+      g.map(it => `<div>${impRow(it, ecy)}${why && it.why ? ` <i>(${esc(T("impW_" + it.why))})</i>` : ""}</div>`).join("");
+  }).join("");
+}
+function impSkipped(P) {
+  if (!P.skipped.length) return "";
+  return `<p>${esc(T("impNotSent"))}</p><div class="implist">` + P.skipped.map(s => `<div><b style="color:var(--ink)">${esc(T("impK_" + s.cat))}</b>` +
+    (s.id && s.cat !== "chan" && s.cat !== "ports" && s.cat !== "prof" && s.cat !== "loc" && s.cat !== "tz" ? ` <span class="mono">${esc(s.id)}</span>` : "") +
+    (s.detail ? " " + esc(s.detail) : "") + `: ${esc(T("impW_" + s.why))}</div>`).join("") + `</div>`;
+}
+async function importDb() {
+  if (!job) return;
+  if (!NAT) { say(T("impApp")); return; }
+  const f = await pickFile(); if (!f) return;
+  busy(T("impRead"));
+  let db;
+  try { await lib("lib/svdb.js"); await lib("svdbpush.js"); db = await window.SVDB.load(new Uint8Array(await f.arrayBuffer())); }
+  catch (e) { busy(null); console.error(e); say(String(e.message || e), "bad"); return; }
+  const ip = ecyAddr(); busy(T("ecyConn", ip) + "\n" + T("ecyStRead"));
+  let A;
+  try { A = await ecyReadAll(ip, true); }
+  catch (e) {
+    busy(null); console.warn("Eclypse:", e && e.code, e && e.message);
+    if (e && e.code === "NO_ANSWER") { await sheet(T("ecyNoWifiT"), `<p class="ecywifi">${ICO.wifi}<span>${esc(T("ecyWifi"))}</span></p><p style="color:var(--mut)">${esc(T("ecyNoAns", ip))}</p>`, [["cancel", esc(T("close"))]]); return; }
+    if (e && e.code === "CERT_CHANGED") { say(T("ecyNewCert", ip), "bad"); return; }
+    say(String(e.message || e), "bad"); return;
+  }
+  busy(null);
+  const gw = A.ecy.gw.id, gl = A.ecy.gw.label || gw;
+  if (!db.devices.some(x => x.gateway === gw || x.id === gw)) { await sheet(T("shImp"), `<p>${esc(T("impOther", ip, gl + " " + gw))}</p>`, [["cancel", esc(T("close"))]]); return; }
+  let P;
+  try { P = TaskyPush.plan(db, A.ecy, A.files); } catch (e) { console.error(e); say(String(e.message || e), "bad"); return; }
+  const head = `<p style="overflow-wrap:anywhere">${esc(f.name || "")}</p><p><b>${esc(gl)}</b> <span class="mono" style="color:var(--mut)">${esc(gw)}</span></p>` + (P.missing ? `<p style="color:var(--mut)">${esc(T("impMissing", P.missing))}</p>` : "");
+  if (!P.items.length) { await sheet(T("shImp"), head + `<p>${esc(T("impNone"))}</p>` + impSkipped(P), [["cancel", esc(T("close"))]]); return; }
+  const go = await sheet(T("shImp"), `<p>${esc(T("impWarn"))}</p>` + head + `<p><b>${esc(T("impCount", P.items.length))}</b></p>` + impSkipped(P),
+    [["up", ICO.share + esc(T("impUp")), "pri"], ["cancel", esc(T("cancel"))]], { cls: "acts" });
+  if (go !== "up") return;
+  let pw = localStorage.getItem(GWPW_KEY); if (!pw) pw = await gwPwEdit(); if (!pw) return;
+  // the progress sheet: sending (to 90 %), then the read-back; no way to stop or close it while it runs (the user: no
+  // interruptions during an upload)
+  sheet(T("shImp"), `<div class="iprog"><i></i></div><p class="pst"></p>`, [], { lock: true });
+  const pel = sheetOpen.el;
+  const show = (fr, t) => { const i = pel.querySelector(".iprog i"), p = pel.querySelector(".pst"); if (i) i.style.width = Math.round(fr * 100) + "%"; if (p) p.textContent = t; };
+  const finish = async (body) => { if (sheetOpen && sheetOpen.el === pel) sheetOpen.lock = false; closeSheet("cancel"); await sheet(T("shImp"), body, [["cancel", esc(T("close"))]]); };
+  show(0, T("impSend", 0, P.items.length));
+  try { await NAT.nl.open({ host: ip, password: pw }); }
+  catch (e) { console.warn("5551:", e && e.code, e && e.message); return finish(`<p>${esc(T(e && e.code === "NOT_LOCAL" ? "ecyBad" : "impNoPort"))}</p>`); }
+  // one message to the Eclypse and its answers (only the answers to this message); an answer with nothing readable =
+  // the wrong password; a lost connection stops the import
+  const io = {
+    async send(hex, o) {
+      o = o || {}; let r;
+      try { r = await NAT.nl.send({ packets: hex, waitMs: o.waitMs || 4000, idleMs: o.idleMs || 700, expect: o.expect || 0 }); }
+      catch (e) { console.warn("5551:", e && e.code, e && e.message); throw { stop: true, why: "lost" }; }
+      const reps = (r.replies || []).filter(y => y.batch === r.batch), pk = reps.flatMap(y => TaskyPush.packets(y.hex));
+      if (reps.length && !pk.length) throw { stop: true, why: "badKey" };
+      return pk;
+    }
+  };
+  let items = P.items, stop = "";
+  try { items = await TaskyPush.run(P, io, (n, t, it) => show(0.9 * n / t, T("impSend", items.filter(x => x.state).length, items.length))); }
+  catch (e) { stop = (e && e.why) || "lost"; console.warn("5551 stopped:", stop); }
+  try { await NAT.nl.close(); } catch (e) {}
+  const doneSome = items.some(x => x.state);
+  if (stop === "badKey" && !doneSome) return finish(`<p>${esc(T("impPw"))}</p>`);
+  show(0.95, T("impCheck"));
+  let B = null; try { B = await ecyReadAll(ip, false); } catch (e) { console.warn("Eclypse:", e && e.code, e && e.message); }
+  TaskyPush.verify(items, B && B.ecy, B ? B.files : {});
+  items.forEach(it => { if (it.state === "sent") it.state = "unchecked"; });
+  if (B) { B.d.host = ip; liveSave(job.id, B.d); LV = null; refresh(); }
+  show(1, "");
+  const ok = items.filter(x => x.state === "ok"), bad = items.filter(x => x.state === "bad" || !x.state), unc = items.filter(x => x.state === "unchecked");
+  bad.forEach(x => { if (!x.state) x.why = "stopped"; }); // not reached (or cut off) when the connection stopped
+  finish(`<p><b>${esc(T("impDone", ok.length, items.length))}</b></p>`
+    + (stop ? `<p>${esc(T(stop === "badKey" ? "impPw" : "impStop"))}</p>` : "")
+    + (bad.length ? `<p>${esc(T("impNotCh"))}</p><div class="implist">${impList(bad, B ? B.ecy : A.ecy, true)}</div>` : "")
+    + (unc.length ? `<p>${esc(T("impUnch"))}</p><div class="implist">${impList(unc, B ? B.ecy : A.ecy)}</div>` : "")
+    + impSkipped(P));
 }
 $("#stCheck").addEventListener("click", () => ecyMenu());
 $("#stCheck2").addEventListener("click", () => ecyMenu());
 $("#stHelp").addEventListener("click", () => ecyHelp());
-$("#guideBtn").addEventListener("click", () => sheet(T("guideTitle"), `<ol class="hsteps">${((STR[LANG] && STR[LANG].guide) || STR.en.guide).map(x => `<li>${esc(x)}</li>`).join("")}</ol>`, [["cancel", esc(T("close"))]]));
+$("#guideBtn").addEventListener("click", () => sheet(T("guideTitle"), `<ol class="hsteps">${((STR[LANG] && STR[LANG].guide) || STR.en.guide).map(x => NAT ? x : x.replace(/ or the SensorView database file \(\.svdb\)| o el archivo de base de datos de SensorView \(\.svdb\)/, "")).map(x => `<li>${esc(x)}</li>`).join("")}</ol>`, [["cancel", esc(T("close"))]]));
 $("#stPunch").addEventListener("click", () => shareMenu());
 // a form to the Eclypse window (its login, the helper upload): a plain form post is allowed from another site
 function ecyPost(url, fields, enc) {
@@ -1346,6 +1656,58 @@ function ecyCfgEdit() {
   sheetOpen = { el: bg, done: () => {} };
   bg.addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) fin(b.dataset.v === "ok"); else if (e.target === bg) fin(false); });
 }
+// The installed app reads the Eclypse straight from here (EclypseHttp: local network addresses only; the Eclypse's own
+// certificate is remembered per address). Sign in with the standard login, read the device list (it opens without a login),
+// then the labels, network map and SensorView files. Nothing is written to the Eclypse.
+async function ecyNative(again) {
+  if (!job) return;
+  const ip = ecyAddr(), base = "https://" + ip, C = ecyCfg(), jid = job.id, st = k => busy(T("ecyConn", ip) + "\n" + T(k));
+  const rq = (p, o) => NAT.http.request(Object.assign({ url: base + p }, o || {}));
+  localStorage.setItem("tasky-scan-live-job", jid);
+  st("ecyStSign");
+  let login = false;
+  try {
+    const r = await rq("/j_security_check", { method: "POST", follow: false, timeout: 6000, contentType: "application/x-www-form-urlencoded",
+      body: "j_username=" + encodeURIComponent(C.u) + "&j_password=" + encodeURIComponent(C.sp) });
+    login = r.status >= 300 && r.status < 400 && !/log=error/.test(r.location || "");
+    if (login) { try { const s = await rq("/session?rand=" + Date.now()); if (s.status === 200 && /^\s*\{/.test(s.text)) login = JSON.parse(s.text).userId != null; } catch (e) {} }
+  } catch (e) {
+    busy(null);
+    if (e && e.code === "CERT_CHANGED" && !again) {
+      const c = await sheet(T("ecyTitle"), `<p>${esc(T("ecyNewCert", ip))}</p>`, [["go", esc(T("ecyUseNew")), "pri"], ["cancel", esc(T("close"))]]);
+      if (c === "go") { try { await NAT.http.trust({ host: (e.data && e.data.host) || "" }); } catch (x) {} return ecyNative(true); }
+      return;
+    }
+    console.warn("Eclypse:", e && e.code, e && e.message);
+    if (e && e.code === "NO_ANSWER") { // nothing at the address: this phone is not on the Eclypse's network
+      if (await sheet(T("ecyNoWifiT"), `<p class="ecywifi">${ICO.wifi}<span>${esc(T("ecyWifi"))}</span></p><p style="color:var(--mut)">${esc(T("ecyNoAns", ip))}</p>`, [["again", esc(T("ecyOpen")), "pri"], ["cancel", esc(T("close"))]]) === "again") ecyNative();
+      return;
+    }
+    ecyNativeFail(ip, false); return;
+  }
+  st("ecyStRead");
+  let xml = null, d = null;
+  try { const r = await rq("/ngw/devices.xml?rand=" + Date.now(), { timeout: 30000 }); if (r.status === 200 && /<Devices\b/.test(r.text)) xml = r.text; } catch (e) { console.warn("Eclypse list:", e && e.code, e && e.message); }
+  try { d = xml && ngwFromXml(xml); } catch (e) { d = null; }
+  if (!d) { busy(null); ecyNativeFail(ip, false); return; }
+  // the zone labels and the network map (for the SensorView database file) + SensorView's profiles and channel names (only
+  // there once SensorView has written them; a missing one comes back as the login or 404 page)
+  const get = (n, root) => rq("/ngw/" + n + "?rand=" + Date.now(), { timeout: 30000 })
+    .then(r => r.status === 200 && !r.redirected && (!root || root.test(r.text)) ? r.text : null, () => null);
+  const x = await Promise.all([get("labels.json"), get("network_topology.txt"), get("profiles.xml", /<Profiles\b/), get("control_channels.xml", /<Control-Channels\b/), get("super_channels.xml", /<Super-Channels\b/)]);
+  busy(null); closeSheet("cancel");
+  d.v = ECY_HELPER; d.host = ip;
+  efsPut(jid, d.gw.id, { at: d.at, host: ip, xml, labels: x[0], topo: x[1], profiles: x[2], channels: x[3], supers: x[4] });
+  if (ecyGot(d, jid)) ecyMarkOk(ip);
+  if (!login && x[0] == null) setTimeout(() => ecyNativeFail(ip, true), 1800); // (a sign-in kept from before still reads them)
+}
+// no answer (readOk false) or the list came but the standard login did not work: the steps, and the Eclypse in the browser
+async function ecyNativeFail(ip, readOk) {
+  const C = ecyCfg();
+  const body = (readOk ? `<p>${esc(T("ecyNoLogin"))}</p>` : "") + `<ol class="hsteps">${readOk ? "" : `<li>${esc(T("ecyS0"))}</li>`}<li>${esc(T("ecyS1", C.u, C.fp))}</li><li>${esc(T("ecyS2", C.sp))}</li><li>${esc(T("ecyS1", C.u, C.sp))}</li><li>${esc(T("ecyS4", T("ecyOpen")))}</li></ol><p>${esc(T("ecyStdNote", C.u, C.sp))}</p>`;
+  const c = await sheet(readOk ? T("ecyNoLoginT") : T("ecyNoAns", ip), body, [["open", esc(T("ecyOpenEcy")), "pri"], ["cancel", esc(T("close"))]], { cls: "list" });
+  if (c === "open") location.href = "https://" + ip + "/";
+}
 function ecyGot(d, jid) {
   const rec = liveSave(jid, d); if (!rec) { say(T("ecyBad"), "bad"); return false; }
   const v = Object.values(rec.devs), on = v.filter(x => x[0]).length;
@@ -1371,31 +1733,169 @@ addEventListener("message", e => {
   }
   if (m.pw === "set") setTimeout(() => toast(T("ecyPwSet"), "good"), 2600);
 });
-// the tap on "Check an Eclypse" opens the window right in the tap (a phone blocks a window opened later). The first Eclypse on
+// the tap on "Connect to Eclypse" opens the window right in the tap (a phone blocks a window opened later). The first Eclypse on
 // this phone shows what to tap on the "Not Private" page first (ecyMenu); its button opens the window.
 document.addEventListener("click", e => {
-  if (!e.target.closest) return;
+  if (!e.target.closest || NAT) return; // (the app reads the Eclypse itself: ecyMenu)
   if (e.target.closest('#sheetBg button[data-v="ecygo"]') && ecyKnown(ecyAddr())) ecyStart(false);
   else if (e.target.closest('#sheetBg button[data-v="ecygo2"]')) ecyStart(true);
 }, true);
 async function ecyMenu() {
   if (!job) return;
-  const gws = liveOf(job.id), keys = Object.keys(gws);
+  const gws = liveOf(job.id), keys = Object.keys(gws), ip = ecyAddr();
   const list = keys.length ? keys.map(g => { const G = gws[g], v = Object.values(G.devs), on = v.filter(x => x[0]).length;
     return `<div style="margin:6px 0 10px"><b>${esc(G.label)}</b> <span class="mono" style="color:var(--mut)">${esc(g)}</span><br><span style="font-size:14px">${esc(SJ.fmtAt(G.at))} · <span class="okc">${on} ${esc(T("lvOn"))}</span> · <span class="badc">${v.length - on} ${esc(T("lvOff"))}</span></span></div>`; }).join("")
     : `<p style="color:var(--mut)">${esc(T("ecyNone"))}</p>`;
-  const wifi = `<p class="ecywifi">${ICO.wifi}<span>${esc(T("ecyWifi"))}</span></p>`;
-  const c = await sheet(T("ecyTitle"), wifi + list, [["ecygo", `${ICO.wifi}&nbsp;${esc(T("ecyOpen"))}&nbsp;<span class="mono">${esc(ecyAddr())}</span>`, "pri"], ["help", esc(T("hTitle"))], ["addr", esc(T("ecyAddr"))], ["cfg", esc(T("ecyCfgBtn"))], ["paste", esc(T("ecyPaste"))]]
-    .concat(keys.length ? [["clear", esc(T("ecyClear"))]] : []).concat([["cancel", esc(T("close"))]]), { cls: "list" });
-  if (c === "ecygo") { if (!ecyKnown(ecyAddr())) ecyGuide();
-  } else if (c === "addr") {
+  const wifi = NAT ? "" : `<p class="ecywifi">${ICO.wifi}<span>${esc(T("ecyWifi"))}</span></p>`; // (a browser cannot tell which network it is on)
+  const goTxt = k => `${ICO.wifi}&nbsp;${esc(T(k))}&nbsp;&nbsp;&nbsp;<span class="mono">${esc(ip)}</span>`;
+  const p = sheet("", wifi + list, [["ecygo", goTxt("ecyOpen"), "pri"]].concat(keys.length ? [["ecygo", esc(T("ecyClear"))]] : [], [["adv", esc(T("ecyAdv"))], ["cancel", esc(T("close"))]]), { cls: "list" });
+  // the app: green "Connected to Eclypse" while the Eclypse at the address answers and this phone is signed in to it
+  if (NAT) NAT.http.request({ url: "https://" + ip + "/session?rand=" + Date.now(), timeout: 2500 }).then(r => {
+    let ok = false; try { ok = r.status === 200 && JSON.parse(r.text).userId != null; } catch (e) {}
+    const b = ok && sheetOpen && sheetOpen.el.querySelector('button[data-v="ecygo"].pri'); if (b) { b.classList.add("conn"); b.innerHTML = goTxt("ecyConnd"); }
+  }, () => {});
+  const c = await p;
+  if (c === "ecygo") { if (NAT) ecyNative(); else if (!ecyKnown(ip)) ecyGuide(); }
+  else if (c === "adv") ecyAdvMenu();
+}
+// Advanced settings: the address, the login, the Eclypse password, time zone, date and time, the pasted list
+async function ecyAdvMenu() {
+  const c = await sheet(T("ecyAdv"), "", [["addr", esc(T("ecyAddr"))], ["cfg", esc(T("ecyCfgBtn"))]].concat(NAT ? [["gwpw", esc(T("gwPw"))], ["tz", esc(T("tzBtn"))], ["clk", esc(T("clkBtn"))]] : [], [["paste", esc(T("ecyPaste"))], ["cancel", esc(T("close"))]]), { cls: "list" });
+  if (c === "gwpw") { await gwPwEdit(); return; }
+  if (c === "tz") { await ecyTzMenu(); return; }
+  if (c === "clk") { await ecyClockMenu(); return; }
+  if (c === "addr") {
     const a = await askText(T("ecyAddr"), "", ECY_DEF, { single: true, value: ecyAddr(), max: 60 });
     if (a && /^[\w.-]+(:\d+)?$/.test(a)) localStorage.setItem("tasky-scan-ecy-ip", a);
     if (a != null) ecyMenu();
-  } else if (c === "cfg") { ecyCfgEdit();
-  } else if (c === "help") { ecyHelp();
-  } else if (c === "paste") { ecyPasteMenu();
-  } else if (c === "clear") { const all = liveAll(); delete all[job.id]; liveWrite(all); LV = null; refresh(); }
+  } else if (c === "cfg") ecyCfgEdit();
+  else if (c === "paste") ecyPasteMenu();
+}
+
+/* ---------- Time zone, Date and time (the app only) ---------- */
+// The Eclypse's own date-time page (the one its portal uses; needs the web sign-in): {date "MM-DD-YYYY", time "HH:mm:ss",
+// timeZone, autoTime, ntpServer, ntpServerReachable}. Setting the clock forward can leave the Eclypse's answer hanging, so the
+// answer is not waited for long: what counts is the read-back on a new request.
+const ECY_DT = "/api/rest/v1/system/date-time";
+// the zones SensorView offers (Admin > Location), in its order
+const ECY_TZ = "Africa/Cairo Africa/Casablanca Africa/Johannesburg Africa/Lagos Africa/Nairobi Africa/Tripoli Africa/Windhoek America/Anchorage America/Asuncion America/Bahia America/Bahia_Banderas America/Blanc-Sablon America/Bogota America/Buenos_Aires America/Cambridge_Bay America/Cancun America/Caracas America/Cayenne America/Chicago America/Chihuahua America/Cuiaba America/Dawson America/Dawson_Creek America/Denver America/Detroit America/Ensenada America/Godthab America/Guatemala America/Halifax America/Hermosillo America/Indiana/Indianapolis America/Indiana/Knox America/Indiana/Marengo America/Indiana/Petersburg America/Indiana/Tell_City America/Indiana/Vevay America/Indiana/Vincennes America/Indiana/Winamac America/Kentucky/Louisville America/Kentucky/Monticello America/La_Paz America/Los_Angeles America/Matamoros America/Mazatlan America/Menominee America/Merida America/Mexico_City America/Miquelon America/Moncton America/Monterrey America/Montevideo America/Montreal America/New_York America/Nipigon America/Nome America/North_Dakota/Center America/North_Dakota/New_Salem America/Ojinaga America/Pangnirtung America/Phoenix America/Puerto_Rico America/Rainy_River America/Rankin_Inlet America/Regina America/Resolute America/Santa_Isabel America/Santiago America/Sao_Paulo America/Shiprock America/St_Johns America/Swift_Current America/Tijuana America/Toronto America/Vancouver America/Whitehorse America/Winnipeg America/Yakutat America/Yellowknife Asia/Almaty Asia/Amman Asia/Baghdad Asia/Baku Asia/Bangkok Asia/Beirut Asia/Calcutta Asia/Chongqing Asia/Colombo Asia/Damascus Asia/Dhaka Asia/Dubai Asia/Hong_Kong Asia/Irkutsk Asia/Jerusalem Asia/Kabul Asia/Kamchatka Asia/Karachi Asia/Katmandu Asia/Krasnoyarsk Asia/Magadan Asia/Novosibirsk Asia/Rangoon Asia/Riyadh Asia/Seoul Asia/Shanghai Asia/Singapore Asia/Srednekolymsk Asia/Taipei Asia/Tashkent Asia/Tbilisi Asia/Tehran Asia/Tokyo Asia/Ulaanbaatar Asia/Vladivostok Asia/Yakutsk Asia/Yekaterinburg Asia/Yerevan Atlantic/Azores Atlantic/Cape_Verde Atlantic/Reykjavik Australia/Adelaide Australia/Brisbane Australia/Darwin Australia/Hobart Australia/Perth Australia/Sydney Etc/GMT Etc/GMT+11 Etc/GMT+12 Etc/GMT+2 Etc/GMT-12 Europe/Berlin Europe/Bucharest Europe/Budapest Europe/Kaliningrad Europe/Kiev Europe/London Europe/Minsk Europe/Moscow Europe/Paris Europe/Samara Europe/Warsaw Indian/Mauritius Pacific/Apia Pacific/Auckland Pacific/Fiji Pacific/Guadalcanal Pacific/Honolulu Pacific/Kiritimati Pacific/Port_Moresby Pacific/Tongatapu".split(" ");
+// newer names of the same zones
+const ECY_TZ_ALIAS = { "Asia/Kolkata": "Asia/Calcutta", "Asia/Kathmandu": "Asia/Katmandu", "Asia/Yangon": "Asia/Rangoon", "America/Nuuk": "America/Godthab",
+  "Europe/Kyiv": "Europe/Kiev", "America/Argentina/Buenos_Aires": "America/Buenos_Aires", "America/Indianapolis": "America/Indiana/Indianapolis",
+  "America/Louisville": "America/Kentucky/Louisville" };
+const tzName = z => String(z || "").replace(/_/g, " ");
+// "wall" = a zone's local date and time, kept as if it were UTC milliseconds
+const wallMs = (date, time) => { // date "MM-DD-YYYY" (the Eclypse) or "YYYY-MM-DD" (a date box); time "HH:mm[:ss]"
+  const a = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(date || ""), b = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(date || ""), t = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(time || "");
+  const y = a ? +a[3] : b ? +b[1] : 0, m = a ? +a[1] : b ? +b[2] : 0, d = a ? +a[2] : b ? +b[3] : 0;
+  return y && t && +t[1] < 24 ? Date.UTC(y, m - 1, d, +t[1], +t[2], +(t[3] || 0)) : null; };
+const wallParts = ms => { const d = new Date(ms), p = n => String(n).padStart(2, "0"), y = d.getUTCFullYear(), mo = p(d.getUTCMonth() + 1), da = p(d.getUTCDate()), hm = p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds());
+  return { date: mo + "-" + da + "-" + y, iso: y + "-" + mo + "-" + da, time: hm }; };
+const tzFmt = {};
+function tzOff(zone, ms) { // minutes the zone is ahead of UTC at that moment; null = the phone does not know the zone
+  try {
+    const f = tzFmt[zone] || (tzFmt[zone] = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+    const p = {}; f.formatToParts(new Date(ms)).forEach(x => p[x.type] = x.value);
+    return (Date.UTC(+p.year, p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000) / 60000;
+  } catch (e) { return null; }
+}
+const utcToWall = (zone, ms) => { const o = tzOff(zone, ms); return o == null ? null : ms + o * 60000; };
+const wallToUtc = (zone, w) => { let o = tzOff(zone, w); if (o == null) return null; o = tzOff(zone, w - o * 60000); return o == null ? null : w - o * 60000; };
+function phoneZone() { // the phone's zone as one of SensorView's: the same name, or a zone with the same clock all year
+  let z = ""; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+  if (!z) return null; if (ECY_TZ.includes(z)) return z; if (ECY_TZ_ALIAS[z]) return ECY_TZ_ALIAS[z];
+  const y = new Date().getUTCFullYear(), pts = []; for (let m = 0; m < 12; m++) for (const d of [1, 8, 15, 22]) pts.push(Date.UTC(y, m, d, 12));
+  const sig = x => pts.map(t => tzOff(x, t)).join(","), me = sig(z); if (/null/.test(me)) return null;
+  const same = ECY_TZ.filter(x => sig(x) === me);
+  const main = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Phoenix", "America/Anchorage", "Pacific/Honolulu",
+    "America/Halifax", "America/St_Johns", "America/Regina", "America/Mexico_City", "Europe/London", "Europe/Paris", "Australia/Sydney"];
+  return same.find(x => main.includes(x)) || same.find(x => x.split("/")[0] === z.split("/")[0]) || same[0] || null;
+}
+// sign in (only when the page asks for it) and read the date-time page
+async function ecyDt(ip) {
+  const base = "https://" + ip, C = ecyCfg(), rq = (p, o) => NAT.http.request(Object.assign({ url: base + p }, o || {}));
+  const read = async () => { const r = await rq(ECY_DT + "?rand=" + Date.now(), { timeout: 8000, follow: false });
+    if (r.status !== 200 || !/^\s*\{/.test(r.text)) return null; let v = null; try { v = JSON.parse(r.text); } catch (e) {}
+    return v && typeof v.timeZone === "string" ? Object.assign(v, { at: Date.now() }) : null; };
+  const net = e => { if (e && (e.code === "NO_ANSWER" || e.code === "CERT_CHANGED")) throw e; return null; };
+  let v = await read().catch(net); if (v) return v;
+  const r = await rq("/j_security_check", { method: "POST", follow: false, timeout: 6000, contentType: "application/x-www-form-urlencoded",
+    body: "j_username=" + encodeURIComponent(C.u) + "&j_password=" + encodeURIComponent(C.sp) });
+  if (!(r.status >= 300 && r.status < 400 && !/log=error/.test(r.location || ""))) throw Object.assign(new Error(T("clkLogin")), { code: "LOGIN" });
+  v = await read().catch(net); if (!v) throw Object.assign(new Error(T("clkNoPage")), { code: "NO_PAGE" });
+  return v;
+}
+async function ecyDtFail(e, ip) {
+  busy(null); console.warn("Eclypse date-time:", e && e.code, e && e.message);
+  if (e && e.code === "NO_ANSWER") { await sheet(T("ecyNoWifiT"), `<p class="ecywifi">${ICO.wifi}<span>${esc(T("ecyWifi"))}</span></p><p style="color:var(--mut)">${esc(T("ecyNoAns", ip))}</p>`, [["cancel", esc(T("close"))]]); return; }
+  if (e && e.code === "CERT_CHANGED") { say(T("ecyNewCert", ip), "bad"); return; }
+  say(String((e && e.message) || e), "bad");
+}
+const dtLine = v => tzName(v.timeZone) + " · " + v.date + " " + v.time + " · " + T(v.autoTime ? "clkAutoOn" : "clkAutoOff") + (v.ntpServer ? " · " + v.ntpServer : "");
+// send, then read back on a new request: the zone, the switch and the time server must match; with the switch off, the clock
+// too (within 15 s of what was sent plus the time since)
+async function ecyDtSend(ip, title, body, expWall, sentAt) {
+  busy(T("clkSend"));
+  try { await NAT.http.request({ url: "https://" + ip + ECY_DT, method: "POST", follow: false, timeout: 8000, contentType: "application/json", body: JSON.stringify(body) }); }
+  catch (e) { if (e && e.code === "CERT_CHANGED") return ecyDtFail(e, ip); } // no answer: normal after a clock jump; the read-back decides
+  busy(T("clkBack"));
+  let v = null;
+  for (let i = 0; i < 5 && !v; i++) { await new Promise(r => setTimeout(r, i ? 2500 : 1500)); try { v = await ecyDt(ip); } catch (e) { v = null; } }
+  busy(null);
+  if (!v) { await sheet(title, `<p class="pwst bad">${esc(T("clkNoBack"))}</p>`, [["cancel", esc(T("close"))]]); return; }
+  let ok = v.timeZone === body.timeZone && !!v.autoTime === !!body.autoTime && String(v.ntpServer || "") === String(body.ntpServer || "");
+  if (ok && !body.autoTime && expWall != null) { const got = wallMs(v.date, v.time); ok = got != null && Math.abs(got - (expWall + (v.at - sentAt))) <= 15000; }
+  await sheet(title, `<p class="pwst ${ok ? "ok" : "bad"}">${esc(T(ok ? "clkOk" : "clkDiff", dtLine(v)))}</p>`, [["cancel", esc(T("close"))]]);
+}
+async function ecyTzMenu() {
+  const ip = ecyAddr(); busy(T("ecyConn", ip) + "\n" + T("clkRead"));
+  let cur; try { cur = await ecyDt(ip); } catch (e) { return ecyDtFail(e, ip); }
+  busy(null);
+  const zones = ECY_TZ.includes(cur.timeZone) ? ECY_TZ : [cur.timeZone].concat(ECY_TZ), ph = phoneZone();
+  const opts = zones.map(z => `<option value="${esc(z)}"${z === cur.timeZone ? " selected" : ""}>${esc(tzName(z))}</option>`).join("");
+  const p = sheet(T("tzBtn"), `<select class="txt" id="tzSel">${opts}</select>` + (ph ? `<div class="row"><button type="button" class="btn" id="tzPh">${esc(T("tzPhone"))}</button></div>` : ""),
+    [["set", esc(T("clkSet")), "pri"], ["cancel", esc(T("close"))]], { cls: "row two" });
+  const el = sheetOpen.el, sel = el.querySelector("#tzSel"); let pick = cur.timeZone;
+  sel.addEventListener("change", () => pick = sel.value);
+  const pb = el.querySelector("#tzPh"); if (pb) pb.addEventListener("click", () => { sel.value = ph; pick = ph; });
+  if (await p !== "set") return;
+  if (pick === cur.timeZone) { await sheet(T("tzBtn"), `<p class="pwst ok">${esc(T("clkSame", dtLine(cur)))}</p>`, [["cancel", esc(T("close"))]]); return; }
+  // the Eclypse takes the date and time as the NEW zone's: the same moment in the new zone keeps the clock where it is
+  const now = Date.now(), u = wallToUtc(cur.timeZone, wallMs(cur.date, cur.time)), w = u == null ? null : utcToWall(pick, u + (now - cur.at));
+  const exp = w != null ? w : wallMs(cur.date, cur.time) + (now - cur.at), t = wallParts(exp);
+  await ecyDtSend(ip, T("tzBtn"), { date: t.date, time: t.time, timeZone: pick, autoTime: !!cur.autoTime, ntpServer: cur.ntpServer || "" }, exp, now);
+}
+async function ecyClockMenu() {
+  const ip = ecyAddr(); busy(T("ecyConn", ip) + "\n" + T("clkRead"));
+  let cur; try { cur = await ecyDt(ip); } catch (e) { return ecyDtFail(e, ip); }
+  busy(null);
+  const w0 = wallMs(cur.date, cur.time), t0 = w0 != null ? wallParts(w0) : { iso: "", time: "" };
+  const html = `<label class="flab">${esc(T("clkDate"))}</label><input class="txt" type="date" id="clkD" value="${esc(t0.iso)}">` +
+    `<label class="flab">${esc(T("clkTime"))}</label><input class="txt" type="time" step="1" id="clkT" value="${esc(t0.time)}">` +
+    `<div class="row"><button type="button" class="btn" id="clkPh">${esc(T("clkPhone"))}</button></div>` +
+    `<label class="sw"><input type="checkbox" id="clkA"${cur.autoTime ? " checked" : ""}>${esc(T("clkAuto"))}</label>` +
+    `<label class="flab">${esc(T("clkNtp"))}</label><input class="txt" type="text" id="clkN" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(cur.ntpServer || "")}">` +
+    (cur.ntpServerReachable === false ? `<p class="pwst bad">${esc(T("clkNtpOff"))}</p>` : "");
+  const p = sheet(T("clkBtn"), html, [["set", esc(T("clkSet")), "pri"], ["cancel", esc(T("close"))]], { cls: "row two" });
+  const el = sheetOpen.el, D = el.querySelector("#clkD"), Tm = el.querySelector("#clkT"), A = el.querySelector("#clkA"), N = el.querySelector("#clkN"), PB = el.querySelector("#clkPh");
+  const st = { mode: "keep", d: D.value, t: Tm.value, a: A.checked, n: N.value };
+  const lockDT = () => { D.disabled = Tm.disabled = PB.disabled = A.checked; };
+  const phoneWall = () => { const n = Date.now(), w = utcToWall(cur.timeZone, n); if (w != null) return w; const d = new Date(n); return n - d.getTimezoneOffset() * 60000; };
+  lockDT();
+  A.addEventListener("change", () => { st.a = A.checked; lockDT(); });
+  N.addEventListener("input", () => st.n = N.value);
+  [D, Tm].forEach(x => x.addEventListener("input", () => { st.mode = "typed"; st.d = D.value; st.t = Tm.value; }));
+  PB.addEventListener("click", () => { const t = wallParts(phoneWall()); D.value = st.d = t.iso; Tm.value = st.t = t.time; st.mode = "phone"; });
+  if (await p !== "set") return;
+  const ntp = st.n.trim(), now = Date.now();
+  let exp;
+  if (st.a || st.mode === "keep") exp = w0 != null ? w0 + (now - cur.at) : null; // the clock stays where it is
+  else if (st.mode === "phone") exp = phoneWall(); // the phone's time when Set is tapped
+  else exp = wallMs(st.d, st.t);
+  if (exp == null) { say(T("clkNeed"), "bad"); return; }
+  if (!!st.a === !!cur.autoTime && ntp === (cur.ntpServer || "") && (st.a || st.mode === "keep")) { await sheet(T("clkBtn"), `<p class="pwst ok">${esc(T("clkSame", dtLine(cur)))}</p>`, [["cancel", esc(T("close"))]]); return; } // nothing changed
+  const t = wallParts(exp);
+  await ecyDtSend(ip, T("clkBtn"), { date: t.date, time: t.time, timeZone: cur.timeZone, autoTime: !!st.a, ntpServer: ntp }, exp, now);
 }
 
 // Paste .xml: the steps, a button that opens the Eclypse's devices.xml (no sign-in needed), then paste it here
@@ -1643,15 +2143,24 @@ function ready(blob, name, type) {
   document.body.appendChild(bg); sheetOpen = { el: bg, done: () => {} };
   const jid = job && job.id, jat = job && job.updatedAt, done = () => { markShared(jid, jat); drawRecent(); }; // shared or saved: the job card loses its "Not shared" mark
   const file = new File([blob], name, { type }), canShare = !!(navigator.canShare && navigator.share && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
-  bg.querySelector(canShare ? '[data-v="save"]' : '[data-v="share"]').hidden = true; // Share saves the file too: Save only where Share is missing
+  if (NAT) NAT.files.canSave().then(r => { if (!r.ok) bg.querySelector('[data-v="save"]').hidden = true; }, () => {}); // the app: Share and Save (Downloads)
+  else bg.querySelector(canShare ? '[data-v="save"]' : '[data-v="share"]').hidden = true; // Share saves the file too: Save only where Share is missing
+  const natErr = err => toast(String((err && err.message) || err), "bad");
   bg.addEventListener("click", e => {
     const b = e.target.closest("button[data-v]");
     if (!b) { if (e.target === bg) closeSheet(); return; }
-    if (b.dataset.v === "share") navigator.share({ files: [file] }).then(() => { done(); closeSheet(); }).catch(err => { if (err && err.name === "AbortError") return; download(blob, name); done(); });
+    if (NAT && b.dataset.v === "share") natFile("share", blob, name, type).then(() => { done(); closeSheet(); }, natErr);
+    else if (NAT && b.dataset.v === "save") natFile("save", blob, name, type).then(r => { done(); closeSheet(); toast(T("savedTo", r.where), "good"); }, natErr);
+    else if (b.dataset.v === "share") navigator.share({ files: [file] }).then(() => { done(); closeSheet(); }).catch(err => { if (err && err.name === "AbortError") return; download(blob, name); done(); });
     else if (b.dataset.v === "save") { download(blob, name); done(); }
     else closeSheet();
   });
   window.lastExport = { blob, name, type }; // (for testing)
+}
+// the app: hand the file to the phone (share sheet; Save = Downloads/Tasky Scan on Android, the Files app on iPhone)
+function natFile(how, blob, name, type) {
+  return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).replace(/^data:[^,]*,/, "")); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); })
+    .then(data => NAT.files[how]({ name, type, data }));
 }
 function download(blob, name) { const a = document.createElement("a"), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
 
@@ -1684,7 +2193,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden || !swReg || Date.now() - lastUpdCheck < 5 * 60e3) return;
   lastUpdCheck = Date.now(); swReg.update().then(showUpd, () => {});
 });
-if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+if (!NAT && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) { // (the app is updated by the store)
   const had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("sw.js").then(watchReg).catch(() => {});
   navigator.serviceWorker.addEventListener("controllerchange", () => {
@@ -1706,7 +2215,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     if (!swReg.installing) { toast(T("upToDate"), "good"); return; }
     trackWorker(swReg.installing);
   });
-} else { $("#chkUpd").hidden = true; }
+} else { const b = $("#chkUpd"); if (b.previousSibling && b.previousSibling.nodeType === 3) b.previousSibling.remove(); b.remove(); }
 // test hook
 window.taskyScan = { get job() { return job; }, get images() { return images; }, get cur() { return { zone: curZone, dev: curDev }; }, onScanText, openFiles, select, exportPdf, shareJson, setLang, onCamText, closeSheet, go, loadSaved, jobMenu, tapDevice, devMenu, get pdfDoc() { return pdfDoc; }, get queue() { return queueRun; }, get fails() { return fails; } };
 </script>
