@@ -8,7 +8,8 @@
 //         on (true = online, false = offline, "?" = not checked yet, null = not a device: a fault or a note),
 //         st ("" = fine | "BRIDGE DOWN" | "URGENT" | "FAULT" | "OFFLINE" | "NOT FOUND" | "MOVED" | "CHECK"), note?, whole?,
 //         model?, pname? (name on the print), type?, src? ("sticker" | "plan": where a NOT FOUND device comes from), behind? (its bridge is down),
-//         bridge rows: feed? ("BRIDGE_HUB port 2"), fbk? + fport? (the bridge key and port that feed it) }
+//         bridge rows: feed? ("BRIDGE_HUB port 2"), fbk? + fport? (the bridge key and port that feed it),
+//         nost? (Tasky Scan: online on the Eclypse but never scanned: listed even though it is online) }
 // panel: { name, items, ecy?: { model, id } }
 //   A bridge's own row has port "" and bridge: true.
 (function () {
@@ -112,7 +113,7 @@
   const typeRank = it => { const r = RANK[typeOf(it, split(it).model)]; return r == null ? 4 : r; };
   // faults first, then by type, then device number, name and ID
   const cmpDev = (a, b) => (b.on == null) - (a.on == null) || typeRank(a) - typeRank(b) || (+a.n || 1e9) - (+b.n || 1e9) || String(a.dev || "").localeCompare(String(b.dev || ""), undefined, { numeric: true }) || String(a.id || "").localeCompare(String(b.id || ""));
-  const isProblem = it => PROBLEM.has(it.st) || it.on === false;
+  const isProblem = it => PROBLEM.has(it.st) || it.on === false || !!it.nost;
   // an Eclypse's own device row (bridge: true, no bridge key, an nECY model or "Eclypse" name), not a bridge
   const isEcyItem = it => !!it.bridge && portNum(it.port) == null && !it.bk && typeOf(it, split(it).model) === "Eclypse";
   // tall enough for the wrapped Notes column (about 55 characters a line at its width)
@@ -263,7 +264,8 @@
   };
   const portsToVisit = items => { const s = new Set(); for (const i of items) if (isProblem(i)) s.add((i.bk || i.bname || "?") + ":" + (portNum(i.port) ?? "-")); return s.size; };
 
-  // opts: { title, sub, all (every port: the checklist), panels: [{ name, items }], loose?: { name, note, items }, extra?: [raw sheets] }
+  // opts: { title, sub, all (every port: the checklist), panels: [{ name, items }], loose?: { name, note, items }, extra?: [raw sheets],
+//         logo? ({ url } of a PNG / JPEG: the web page shows it in its header; Excel gets it from TaskyLogo.stamp) }
   // Returns the raw sheet list for TaskyXl.build.
   function sheets(opts) {
     const all = !!opts.all, kind = all ? "DEVICE CHECKLIST" : "PUNCH LIST";
@@ -396,7 +398,7 @@
     const legend = ["on", ...(all ? ["todo"] : []), "off", "sticker", "print", "check"].map(k => `<li>${pill(STATUS[k], k, SUB[k])} ${E(KIND[k].t)}</li>`).join("");
     const css = `
 *{box-sizing:border-box}body{margin:0;font:15px/1.4 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#18212b;background:#eef1f4}
-header{background:#1C2752;color:#fff;padding:14px 18px}header h1{margin:0;font-size:21px}header p{margin:4px 0 0;opacity:.85;font-size:13px}
+header{background:#1C2752;color:#fff;padding:14px 18px}header .logo{float:right;max-height:46px;max-width:170px;margin:0 0 6px 12px;background:#fff;border-radius:4px;padding:3px}header h1{margin:0;font-size:21px}header p{margin:4px 0 0;opacity:.85;font-size:13px}
 .bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border-bottom:1px solid #d6dde5;padding:8px 18px}
 .bar input[type=search]{flex:1 1 220px;min-width:0;font:inherit;padding:8px 10px;border:1px solid #b9c3cf;border-radius:8px}
 .bar button,.bar label{font:inherit;font-size:14px;padding:7px 12px;border:1px solid #b9c3cf;border-radius:8px;background:#fff;cursor:pointer;white-space:nowrap}
@@ -442,7 +444,7 @@ document.getElementById("pp").onclick=function(){print()};})();`;
     // opts.where: the list came from somewhere else than SensorView (Tasky Scan: "the Eclypse"); opts.app: the app that made it
     const fix = s => opts.where ? s.replace(/\bSensorView\b/g, opts.where) : s;
     return fix(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(kind + " · " + (opts.title || "Job"))}</title><style>${css}</style></head><body>
-<header><h1>${E(kind)} · ${E(opts.title || "Job")}</h1><p>${E(opts.sub || "")}${opts.sub ? " · " : ""}made ${E(when)} with ${E(opts.app || "Tasky lite")}. Works offline in any browser. Tap an Eclypse, bridge or port to fold it.</p></header>
+<header>${opts.logo && /^data:image\/(png|jpeg);/.test(opts.logo.url || "") ? `<img class="logo" src="${E(opts.logo.url)}" alt="">` : ""}<h1>${E(kind)} · ${E(opts.title || "Job")}</h1><p>${E(opts.sub || "")}${opts.sub ? " · " : ""}made ${E(when)} with ${E(opts.app || "Tasky lite")}. Works offline in any browser. Tap an Eclypse, bridge or port to fold it.</p></header>
 <div class="bar"><input type="search" id="q" placeholder="Find a device ID, label, room or model"><button type="button" id="xa">Unfold all</button><button type="button" id="ca">Fold to bridges</button>${all ? `<label><input type="checkbox" id="pr"> Only problems</label>` : ""}<button type="button" id="pp">Print</button><span class="tl" id="tl"></span></div>
 <main><table class="sum"><thead><tr><th>Eclypse</th><th>Online</th><th>Offline</th><th>Total</th></tr></thead><tbody>${sumRows}${list.length > 1 ? `<tr><td><b>All</b></td><td class="ok">${T.on}</td><td class="${T.off ? "bad" : ""}">${T.off}</td><td>${T.devs}</td></tr>` : ""}</tbody></table>
 <details><summary><b>What the words mean</b></summary><ul class="legend">${legend}</ul><p class="small">${all ? "Every port is listed." : "Only ports with a problem are listed, with every device on them."} Tick ✓ (online) or ✗ (offline) as you go: the ticks stay in this browser on this device. A red bridge bar means the bridge itself is offline.</p></details>
