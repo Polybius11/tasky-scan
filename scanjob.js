@@ -12,7 +12,8 @@
      zones:[{ key, ecy, bridge, port, room, floor, sheet, callout, page, box, net?, standalone?, img?:{rect, s, w, h, crc, len},
               devices:[{ key, n, model, tag, room, sl, kind:"relay|switch|sensor|other", page, box, net?, extra?, removed?,
                          scan?:{id, at, by, how:"usb|camera|photo|ai|typed"}, conflict?:[{id, at, by, how}],
-                         skip?:{note, at, by, cleared?}, rej?:[{id, at, by}] }] }],
+                         skip?:{note, at, by, cleared?}, rej?:[{id, at, by}],
+                         fix?:{fixed, note, by, at} (the contractor's fix-back from the punch list web page) }] }],
      log:[{at, by, what, key, id}] }
    - Keys are stable (bridge + port + device number, or tag + occurrence in drawing order), so files from two phones line up.
    - rej = IDs taken off a device (undo, moved, replaced, conflict resolved): a merge never brings them back unless that ID is
@@ -27,6 +28,8 @@
      drawings back without doubled stamps. Any Tasky tool can find the job by a plain byte search (no PDF library needed).
    - Sticker data .json: {format:"tasky-scan-stickers", v:1, rows:[standard Tasky sticker rows], scanJob:{the job}} - the Checklist,
      Sticker Sheet Form, Database Labeler and Diagnostic Reader read "rows"; the scanners read "scanJob".
+   - Fixes .json (the punch list web page's "Send fixes"): {format:"tasky-scan-fixes", v:1, job (job id), jobName, punchAt, by, at,
+     items:[{k (device key), id, dev, fixed, note, at}]} - applyFixes() puts them on the job's devices (the newest one per device wins).
    Never invents device IDs: an ID only ever comes from a scan, a photo read, an accepted AI proposal or one typed by hand. */
 (function (root) {
   "use strict";
@@ -337,6 +340,8 @@
     if (sk) out.skip = clone(sk); else delete out.skip;
     var rm = [x.removed, y.removed].filter(Boolean).sort(function (a, b) { return a.at < b.at ? -1 : 1; })[0];
     if (rm) out.removed = clone(rm);
+    var fx = [x.fix, y.fix].filter(Boolean).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : (JSON.stringify(a) < JSON.stringify(b) ? 1 : -1); })[0];
+    if (fx) out.fix = clone(fx); else delete out.fix;
     ["page", "box"].forEach(function (f) { if (out[f] == null && y[f] != null) out[f] = clone(y[f]); });
     if (y.edAt && !(x.edAt >= y.edAt)) ["model", "kind", "room", "tag", "edAt"].forEach(function (f) { if (y[f] != null) out[f] = y[f]; }); // a hand-built job: the newer name / model
     settle(out, recsOf(x).concat(recsOf(y)));
@@ -385,8 +390,27 @@
   }
   // key = everything that matters, for "identical" checks between two copies
   function fingerprint(job) {
-    var z = job.zones.map(function (z) { return [z.key, z.devices.map(function (d) { return [d.key, d.scan || null, d.conflict || null, d.skip || null, d.removed || null, (d.rej || []).map(function (r) { return r.id + "@" + r.at; }).sort()]; })]; });
+    var z = job.zones.map(function (z) { return [z.key, z.devices.map(function (d) { return [d.key, d.scan || null, d.conflict || null, d.skip || null, d.removed || null, d.fix || null, (d.rej || []).map(function (r) { return r.id + "@" + r.at; }).sort()]; })]; });
     return JSON.stringify(z);
+  }
+
+  /* ---------- the contractor's fixes (punch list web page -> "Send fixes" -> this job) ----------
+     Each item finds its device by key (the punch list carries the job's own device keys), else by its scanned ID when only one
+     device has it. The newest fix per device wins; the same file twice changes nothing. Returns { n (devices changed), same, miss }. */
+  function applyFixes(job, fx, ctx) {
+    ctx = ctx || {}; var ix = index(job), r = { n: 0, same: 0, miss: 0 }, by = String(fx.by || "").trim().slice(0, 60);
+    (fx.items || []).forEach(function (it) {
+      var key = it && it.k && ix.dev.has(it.k) ? it.k : null;
+      if (!key && it && it.id) { var ks = ix.byId.get(String(it.id)) || ix.byId.get(String(it.id).toUpperCase()); if (ks && ks.length === 1) key = ks[0]; }
+      if (!key) { r.miss++; return; }
+      var d = ix.dev.get(key).d, rec = { fixed: !!it.fixed, note: String(it.note || "").trim().slice(0, 200), by: by, at: String(it.at || fx.at || now()) };
+      if (!rec.fixed && !rec.note) { r.same++; return; }
+      if (d.fix && (d.fix.at > rec.at || JSON.stringify(d.fix) === JSON.stringify(rec))) { r.same++; return; }
+      d.fix = rec; r.n++;
+      addLog(job, { at: rec.at, by: by, what: "fix", key: key, note: (rec.fixed ? "fixed" : "note") + (rec.note ? ": " + rec.note : "") });
+    });
+    if (r.n) job.updatedAt = now();
+    return r;
   }
 
   /* ---------- the sticker-data rows every other Tasky tool reads ---------- */
@@ -473,6 +497,7 @@
     var name = file.name || "file", u8 = new Uint8Array(await file.arrayBuffer());
     if (/\.json$|\.txt$/i.test(name) || (u8[0] === 123 || u8[0] === 91)) {
       var v; try { v = JSON.parse(new TextDecoder().decode(u8).replace(/^﻿/, "")); } catch (e) { return { kind: "error", message: "That file is not readable JSON." }; }
+      if (v && v.format === "tasky-scan-fixes" && Array.isArray(v.items)) return { kind: "fixes", fixes: v, name: name };
       var j = jobFromValue(v); if (j) return { kind: "job", job: upgrade(j), images: {}, name: name };
       return { kind: "error", message: "That .json is not a Tasky scan job. (Sticker data from other tools has no drawing to scan on.)" };
     }
@@ -1479,7 +1504,7 @@
     scanDevice: scanDevice, moveId: moveId, skipDevice: skipDevice, unskip: unskip, clearScan: clearScan, keepId: keepId, addExtra: addExtra, removeExtra: removeExtra, snapshot: snapshot, restore: restore,
     merge: merge, fingerprint: fingerprint, upgrade: upgrade,
     stickerRows: stickerRows, stickerJson: stickerJson, jobFromValue: jobFromValue, rowsFromValue: rowsFromValue, toRiserZones: toRiserZones,
-    jobFromPdfBytes: jobFromPdfBytes, jpegsFromPdf: jpegsFromPdf, readFile: readFile,
+    jobFromPdfBytes: jobFromPdfBytes, jpegsFromPdf: jpegsFromPdf, readFile: readFile, applyFixes: applyFixes,
     cropRect: cropRect, renderZone: renderZone, renderAll: renderAll, renderPage: renderPage, pagesToDraw: pagesToDraw, imageKeys: imageKeys, pageList: pageList, layoutPage: layoutPage, fsOf: fsOf, exportPdf: exportPdf, fmtAt: fmtAt,
     handNew: handNew, handEcy: handEcy, handBridge: handBridge, handPort: handPort, handEcyPort: handEcyPort, handRoom: handRoom, handDevice: handDevice, handDelete: handDelete, handSet: handSet, handMove: handMove, handMoveEcy: handMoveEcy, handSort: zoneSort,
     handPlan: handPlan, handStale: handStale, handImage: handImage, handDraw: handDraw, canvasPen: canvasPen,
