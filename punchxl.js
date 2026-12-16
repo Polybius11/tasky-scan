@@ -356,6 +356,9 @@
   // prints with everything unfolded. Same opts as sheets(). Returns the whole .html document as a string.
   function html(opts) {
     const all = !!opts.all, kind = all ? "Device checklist" : "Punch list";
+    // opts.fixback (Tasky Scan): { job (job id), jobName, made (ISO), to (who made the list) }: the contractor marks devices Fixed,
+    // adds a note and sends back a small file ({format:"tasky-scan-fixes"}) that Tasky Scan opens into the job
+    const fb = opts.fixback && opts.fixback.job ? opts.fixback : null;
     const E = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const panels = (opts.panels || []).filter(p => p.items.length || !all).slice().sort((a, b) => cmpEcy(a.name, b.name));
     const list = panels.concat(opts.loose && opts.loose.items.length ? [{ name: opts.loose.name, items: opts.loose.items, loose: true, note: opts.loose.note }] : []);
@@ -367,8 +370,12 @@
       const note = [it.note && !GENERIC.test(it.note) ? it.note : "", ...pp.asides].filter(Boolean).join(". ");
       const key = it.id || (k0 => { const c = (kseen.get(k0) || 0) + 1; kseen.set(k0, c); return c > 1 ? k0 + "#" + c : k0; })(["row", it.bk || it.bname || "", it.port == null ? "" : it.port, it.n || "", it.dev || "", it.model || ""].join("|")), init = it.on === true ? "on" : it.on === false ? "off" : "";
       const find = [it.id, it.label, sp.model, pp.pname, it.room].filter(Boolean).join(" ").toLowerCase();
-      return `<li class="dv k-${kk}" data-k="${E(key)}" data-init="${init}" data-f="${E(find)}"><span class="tk"><button type="button" class="t on" title="Online">✓</button><button type="button" class="t off" title="Offline">✗</button></span>`
-        + `${pill(statusOf(it), kk, subOf(it))}<span class="nm">${E(svName(sp.model, it.id) || "(device)")}</span><span class="lb">${E(it.label || "")}</span><span class="pn">${E(pp.pname)}</span><span class="ty">${E(typeOf(it, sp.model))}</span><span class="no">${E(note)}</span></li>`;
+      // the contractor's fix-back (Tasky Scan's punch list): a Fixed button and a note on every device that is not online
+      const fx = fb && kk !== "on";
+      const fxa = fx ? ` data-fk="${E(it.fk || key)}" data-id="${E(it.id || "")}" data-w="${E([it.bname || bridgeName(it.bk, it), portNum(it.port) != null ? "Port " + it.port : "", it.room, svName(sp.model, it.id)].filter(Boolean).join(" · "))}"` : "";
+      return `<li class="dv k-${kk}" data-k="${E(key)}" data-init="${init}" data-f="${E(find)}"${fxa}><span class="tk"><button type="button" class="t on" title="Online">✓</button><button type="button" class="t off" title="Offline">✗</button></span>`
+        + `${pill(statusOf(it), kk, subOf(it))}<span class="nm">${E(svName(sp.model, it.id) || "(device)")}</span><span class="lb">${E(it.label || "")}</span><span class="pn">${E(pp.pname)}</span><span class="ty">${E(typeOf(it, sp.model))}</span><span class="no">${E(note)}</span>`
+        + `${fx ? `<span class="fx"><button type="button" class="fb">Fixed</button><input class="fn" type="text" maxlength="200" placeholder="Note (what was done)"></span>` : ""}</li>`;
     };
     const noteRow = it => { const kk = kindOf(it); return `<li class="nt k-${kk}" data-f="${E([it.dev, it.note].join(" ").toLowerCase())}">${pill(statusOf(it), kk)}<span>${E([it.dev, it.note].filter(Boolean).join(" · "))}</span></li>`; };
     const rows = l => l.map(it => it.on == null ? noteRow(it) : devRow(it)).join("");
@@ -426,8 +433,11 @@ li.nt{display:flex;gap:8px;align-items:center;padding:6px 8px;font-weight:600;bo
 .t-on .t.on{background:#2e7d32;border-color:#2e7d32;color:#fff}.t-off .t.off{background:#c62828;border-color:#c62828;color:#fff}
 .none{padding:8px 14px;color:#1b5e20;font-weight:600}.small{font-size:13px;color:#5d6b7a;margin:4px 14px}.hide{display:none!important}
 .legend{columns:2;list-style:none;padding:0;font-size:13.5px}.legend li{margin:3px 0;break-inside:avoid}
-@media(max-width:800px){li.dv{grid-template-columns:70px 1fr;gap:3px 8px}li.dv .pill{justify-self:start}li.dv>span:empty{display:none}li.dv .nm,li.dv .lb,li.dv .pn,li.dv .ty,li.dv .no{grid-column:2}ul.rows{margin-left:6px}.port{margin-left:8px}.legend{columns:1}}
-@media print{.bar,.tk{display:none}body{background:#fff;font-size:12px}li.dv{grid-template-columns:120px minmax(150px,1.2fr) minmax(120px,1fr) minmax(110px,1fr) 80px minmax(130px,1.3fr)}details>summary::before{content:""}.ecy{break-before:page;border:0}.ecy:first-of-type{break-before:auto}summary,li{break-inside:avoid}}`;
+.fx{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:2px 0 2px 78px}.fb{font:inherit;font-size:13px;font-weight:700;padding:6px 14px;border:1.5px solid #1565c0;border-radius:6px;background:#fff;color:#1565c0;cursor:pointer;white-space:nowrap}
+.fn{flex:1 1 auto;min-width:0;font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid #b9c3cf;border-radius:6px}li.dv.t-fix{box-shadow:inset 5px 0 #1565c0}li.dv.t-fix .fb{background:#1565c0;color:#fff}
+.bar .fxs{background:#1565c0;border-color:#1565c0;color:#fff;font-weight:700}.bar .fxs:disabled{opacity:.45;cursor:default}
+@media(max-width:800px){li.dv{grid-template-columns:70px 1fr;gap:3px 8px}li.dv .pill{justify-self:start}li.dv>span:empty{display:none}li.dv .nm,li.dv .lb,li.dv .pn,li.dv .ty,li.dv .no{grid-column:2}ul.rows{margin-left:6px}.port{margin-left:8px}.legend{columns:1}.fx{padding-left:0}}
+@media print{.bar,.tk,.fb,.fn:placeholder-shown{display:none}.fn{border:0;padding:0;font-style:italic}body{background:#fff;font-size:12px}li.dv{grid-template-columns:120px minmax(150px,1.2fr) minmax(120px,1fr) minmax(110px,1fr) 80px minmax(130px,1.3fr)}details>summary::before{content:""}.ecy{break-before:page;border:0}.ecy:first-of-type{break-before:auto}summary,li{break-inside:avoid}}`;
     const js = `(function(){var KEY="tasky-punch:"+document.title,st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
 var rows=[].slice.call(document.querySelectorAll("li.dv"));function paint(li){var k=li.dataset.k,v=k in st?st[k]:li.dataset.init;li.classList.toggle("t-on",v==="on");li.classList.toggle("t-off",v==="off")}
 function tally(){var on=0,off=0;rows.forEach(function(li){if(li.classList.contains("t-on"))on++;else if(li.classList.contains("t-off"))off++});document.getElementById("tl").textContent="Ticked: "+on+" online · "+off+" offline · "+rows.length+" devices"}
@@ -440,15 +450,38 @@ document.querySelectorAll("details.port,details.brg,details.ecy").forEach(functi
 q.addEventListener("input",filt);if(pr)pr.addEventListener("change",filt);
 var was=null;addEventListener("beforeprint",function(){was=D.map(function(d){return d.open});setAll(true)});addEventListener("afterprint",function(){if(was)D.forEach(function(d,i){d.open=was[i]})});
 document.getElementById("pp").onclick=function(){print()};})();`;
+    // the fix-back: Fixed + note per device, kept in this browser per list; "Send fixes" shares (or saves) the fixes file
+    const meta = fb ? JSON.stringify({ job: String(fb.job), jobName: String(fb.jobName || opts.title || "Job"), made: String(fb.made || ""), to: String(fb.to || "") }).replace(/</g, "\\u003c") : "";
+    const fjs = !fb ? "" : `(function(){var M=${meta},FK="tasky-fix:"+M.job+":"+M.made,fx={};try{fx=JSON.parse(localStorage.getItem(FK)||"{}")}catch(e){}
+var L=[].slice.call(document.querySelectorAll("li.dv[data-fk]")),sb=document.getElementById("fxs");
+function keep(){try{localStorage.setItem(FK,JSON.stringify(fx))}catch(e){}}
+function cnt(){var n=0;for(var k in fx)if(fx[k]&&(fx[k].fixed||fx[k].note))n++;sb.textContent=n?"Send fixes ("+n+")":"Send fixes";sb.disabled=!n}
+L.forEach(function(li){var k=li.dataset.fk,b=li.querySelector(".fb"),i=li.querySelector(".fn");
+function paint(){var v=fx[k];li.classList.toggle("t-fix",!!(v&&v.fixed));b.textContent=v&&v.fixed?"\\u2713 Fixed":"Fixed"}
+if(fx[k])i.value=fx[k].note||"";paint();
+function set(f){var v=fx[k]||{fixed:false,note:""};f(v);v.at=new Date().toISOString();if(!v.fixed&&!v.note)delete fx[k];else fx[k]=v;keep();paint();cnt()}
+b.addEventListener("click",function(){set(function(v){v.fixed=!v.fixed})});
+i.addEventListener("input",function(){set(function(v){v.note=i.value.slice(0,200)})})});
+cnt();
+sb.addEventListener("click",function(){var nm="";try{nm=localStorage.getItem("tasky-fix-name")||""}catch(e){}
+nm=prompt("Your name (it goes with the fixes):",nm);if(nm==null)return;nm=nm.trim().slice(0,60);if(!nm)return;try{localStorage.setItem("tasky-fix-name",nm)}catch(e){}
+var items=[];L.forEach(function(li){var v=fx[li.dataset.fk];if(v&&(v.fixed||v.note))items.push({k:li.dataset.fk,id:li.dataset.id||"",dev:li.dataset.w||"",fixed:!!v.fixed,note:v.note||"",at:v.at})});
+var now=new Date(),out={format:"tasky-scan-fixes",v:1,job:M.job,jobName:M.jobName,punchAt:M.made,by:nm,at:now.toISOString(),items:items};
+var p=function(n){return String(n).padStart(2,"0")},fn=String(M.jobName||"Job").replace(/[\\\\\\/:*?"<>|]+/g," ").trim()+" - fixes "+now.getFullYear()+"-"+p(now.getMonth()+1)+"-"+p(now.getDate())+" "+p(now.getHours())+"-"+p(now.getMinutes())+".json";
+var blob=new Blob([JSON.stringify(out,null,1)],{type:"application/json"}),file=null;try{file=new File([blob],fn,{type:"application/json"})}catch(e){}
+function dl(){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+alert("Saved "+fn+" (in Downloads). Send that file to "+(M.to||"the person who sent you this list")+".")}
+if(file&&navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:fn}).catch(function(e){if(!e||e.name!=="AbortError")dl()});else dl()});})();`;
     const when = new Date().toLocaleString();
     // opts.where: the list came from somewhere else than SensorView (Tasky Scan: "the Eclypse"); opts.app: the app that made it
     const fix = s => opts.where ? s.replace(/\bSensorView\b/g, opts.where) : s;
     return fix(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(kind + " · " + (opts.title || "Job"))}</title><style>${css}</style></head><body>
 <header>${opts.logo && /^data:image\/(png|jpeg);/.test(opts.logo.url || "") ? `<img class="logo" src="${E(opts.logo.url)}" alt="">` : ""}<h1>${E(kind)} · ${E(opts.title || "Job")}</h1><p>${E(opts.sub || "")}${opts.sub ? " · " : ""}made ${E(when)} with ${E(opts.app || "Tasky lite")}. Works offline in any browser. Tap an Eclypse, bridge or port to fold it.</p></header>
-<div class="bar"><input type="search" id="q" placeholder="Find a device ID, label, room or model"><button type="button" id="xa">Unfold all</button><button type="button" id="ca">Fold to bridges</button>${all ? `<label><input type="checkbox" id="pr"> Only problems</label>` : ""}<button type="button" id="pp">Print</button><span class="tl" id="tl"></span></div>
+<div class="bar"><input type="search" id="q" placeholder="Find a device ID, label, room or model"><button type="button" id="xa">Unfold all</button><button type="button" id="ca">Fold to bridges</button>${all ? `<label><input type="checkbox" id="pr"> Only problems</label>` : ""}<button type="button" id="pp">Print</button>${fb ? `<button type="button" id="fxs" class="fxs" disabled>Send fixes</button>` : ""}<span class="tl" id="tl"></span></div>
 <main><table class="sum"><thead><tr><th>Eclypse</th><th>Online</th><th>Offline</th><th>Total</th></tr></thead><tbody>${sumRows}${list.length > 1 ? `<tr><td><b>All</b></td><td class="ok">${T.on}</td><td class="${T.off ? "bad" : ""}">${T.off}</td><td>${T.devs}</td></tr>` : ""}</tbody></table>
-<details><summary><b>What the words mean</b></summary><ul class="legend">${legend}</ul><p class="small">${all ? "Every port is listed." : "Only ports with a problem are listed, with every device on them."} Tick ✓ (online) or ✗ (offline) as you go: the ticks stay in this browser on this device. A red bridge bar means the bridge itself is offline.</p></details>
-${body || `<p class="none">Nothing to list.</p>`}</main><script>${js}</script></body></html>`);
+<details><summary><b>What the words mean</b></summary><ul class="legend">${legend}</ul><p class="small">${all ? "Every port is listed." : "Only ports with a problem are listed, with every device on them."} Tick ✓ (online) or ✗ (offline) as you go: the ticks stay in this browser on this device. A red bridge bar means the bridge itself is offline.</p></details>${fb ? `
+<p class="small"><b>Fixed something?</b> Tap Fixed on that device and add a note if you like. Then tap Send fixes and send the file to ${E(fb.to || "the person who sent you this list")}.</p>` : ""}
+${body || `<p class="none">Nothing to list.</p>`}</main><script>${js}${fjs ? "\n" + fjs : ""}</script></body></html>`);
   }
 
   // A plain checklist tab in the same style (title banner, note, header, a Done box on every line).
