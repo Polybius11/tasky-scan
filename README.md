@@ -3,9 +3,12 @@
 Tasky Scan is the phone and iPad companion to the **Barcode scanner** tool in Tasky lite. It uses the same scan files: a
 job started on the computer can be scanned on phones and merged back, in any order.
 
-- No logins and no accounts. It makes no network calls and loads nothing from the internet (no CDN).
+- No logins, no accounts, no server. The only network use: the app's own files (website version) and the Eclypse on the local
+  network (online / offline check, database export and import). It loads nothing else from the internet (no CDN).
 - After the first visit, every file is kept on the phone, so it works with no signal.
 - Scans are saved on the phone as you go, so closing the app loses nothing.
+- The punch list web page lets the contractor mark devices **Fixed** with a note and send back a small fixes file
+  (`.json`). Open it in Tasky Scan: each device shows the fix until the next Eclypse check confirms it.
 - Device names, models, tags and rooms are shown exactly as they are on the drawing. The buttons and messages can be
   English or Spanish (EN / ES on the start screen).
 
@@ -16,7 +19,7 @@ job started on the computer can be scanned on phones and merged back, in any ord
 | `index.html` | The whole app |
 | `manifest.webmanifest`, `icons/` | Its name and icons for "Add to Home Screen" |
 | `sw.js` | Keeps the files on the phone for offline use. Its `VERSION` changes by itself when the files change. |
-| `scanjob.js`, `riser.js`, `lib/` | Copies made by `app/assemble.py`. Don't edit these here: edit `tools/scanjob.js` and `tools/riser.js`, then run `python app\assemble.py`. |
+| `scanjob.js`, `riser.js`, `punchxl.js`, `xl.js`, `svdbmake.js`, `logo.js`, `lib/` | Copies made by `app/assemble.py`. Don't edit these here: edit them in `tools/`, then run `python app\assemble.py`. |
 
 ## Put it on GitHub Pages (website only, no command line)
 
@@ -29,7 +32,7 @@ Camera access on phones needs an `https://` address. GitHub Pages gives you one 
    - Click **Create repository**.
 3. On the new repository page, click **uploading an existing file**. Or use **Add file > Upload files**.
 4. Open this `mobile\tasky-scan` folder in File Explorer. Select everything inside it: `index.html`,
-   `manifest.webmanifest`, `sw.js`, `scanjob.js`, `riser.js`, the `lib` folder and the `icons` folder.
+   `manifest.webmanifest`, `sw.js`, `eclypse-link.html`, `LICENSE.txt` and every `.js` file, the `lib` folder and the `icons` folder.
    Drag them all onto the GitHub page. Keep the `lib` and `icons` folders as folders. Don't upload this README if you
    don't want to.
 5. Wait for the upload to finish, then click **Commit changes**.
