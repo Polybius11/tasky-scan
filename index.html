@@ -857,12 +857,12 @@ async function hubTake(url, jid, code, hubId) {
   setJob(merged, im); flushSave(); busy(null); go("ports");
   if (local) hubSync(job, "join");
 }
-// one sync of one job (the open one, or a saved one). why: "open" | "leave" | "manual" | "join"
+// one sync of one job (the open one, or a saved one). why: "open" | "leave" | "manual" | "join" | "auto" (after a change)
 const hubBusy = new Map();
 function hubSync(j, why) {
   const id = j && j.id, st = hubOf(id), me = hubMe(); if (!st || !me) return Promise.resolve(null); st.id = id;
   // a sync already on its way: a tap on Sync (or leaving the app) waits for it, then sends what came after it
-  if (hubBusy.has(id)) return why === "manual" || why === "leave" ? hubBusy.get(id).then(() => hubSync(job && job.id === id ? job : j, why)) : hubBusy.get(id);
+  if (hubBusy.has(id)) return why === "manual" || why === "leave" || why === "auto" ? hubBusy.get(id).then(() => hubSync(job && job.id === id ? job : j, why)) : hubBusy.get(id);
   const p = (async () => {
     const manual = why === "manual";
     if (st.closed) { if (manual) toast(T("hubClosedT"), "bad"); return null; }
@@ -870,7 +870,7 @@ function hubSync(j, why) {
     c.part.zones.forEach(z => z.devices.forEach(d => { sent[d.key] = c.fps[d.key]; }));
     c.part.log = HS.logSince(j, st.logAt || "", 2000);
     const gws = liveOf(id);
-    if (why === "leave" && !c.n && JSON.stringify(gws) === (st.gwsSent || "")) return null; // nothing new to send on the way out
+    if ((why === "leave" || why === "auto") && !c.n && JSON.stringify(gws) === (st.gwsSent || "")) return null; // nothing new to send
     if (manual && job && job.id === id) $("#syncBtn").classList.add("spin");
     let r;
     try { r = await hubCallSt(st, "sync", { t: me.token, jid: st.jid, since: st.rev || 0, srev: st.srev || 0, part: c.n ? c.part : null, gws, logAt: st.logAt || "", by: by() }, why === "leave" ? 8000 : 30000); }
@@ -921,6 +921,7 @@ async function hubSyncAll(why) {
 $("#joinBtn").addEventListener("click", () => hubJoin());
 $("#syncBtn").addEventListener("click", () => { if (job) hubSync(job, "manual"); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (job && hubOf(job.id)) hubSync(job, "leave"); } else hubSyncAll("open"); });
+addEventListener("online", () => { hubLastAll = 0; hubSyncAll("open"); }); // the connection came back: send what waited
 
 /* ---------- opening files ---------- */
 async function openFiles(files, mode) { // mode: "start" (new / continue) or "merge"
@@ -1019,7 +1020,11 @@ function setJob(j, imgs, quiet) {
 }
 
 /* ---------- saving on this device ---------- */
-function save() { clearTimeout(saveT); saveT = setTimeout(flushSave, 400); }
+function save() { clearTimeout(saveT); saveT = setTimeout(flushSave, 400); hubSoon(); }
+// Tasky Hub jobs send what is new by themselves a few seconds after the last change (user, Dec 19 2026: phones freeze the page
+// the moment the app is left, so the leave-sync can't be counted on). Nothing new = no call; no connection = quiet, tried again.
+var hubSoonT = null;
+function hubSoon() { if (!job || !hubOf(job.id)) return; const id = job.id; clearTimeout(hubSoonT); hubSoonT = setTimeout(() => { if (job && job.id === id) hubSync(job, "auto"); }, 4000); }
 function flushSave() { clearTimeout(saveT); saveT = null; if (job) { keepStorage(); SJ.Saved.putJob(job).catch(() => {}); } }
 function saveImages(keys) { if (!job) return; const o = {}; (keys || Object.keys(images)).forEach(k => { if (images[k]) o[k] = images[k]; }); if (Object.keys(o).length) SJ.Saved.putImages(job.id, o).catch(() => {}); }
 addEventListener("pagehide", flushSave);
