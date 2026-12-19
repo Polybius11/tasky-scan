@@ -79,7 +79,7 @@ If the camera was refused by mistake:
 
    Big diagrams can take a minute. Only the riser one-lines are drawn, one at a time, with a progress line.
 3. **Jobs:** tap a job to open it. The gear next to a job: **Export scan PDF**, **Share sticker data**,
-   **Import and merge** (another person's file), **Delete job**. Top right: the light bulb (dark mode) and EN / ES.
+   **Delete job**. (Import and merge is hidden since Dec 18 2026: people on the same job use a Tasky Hub job code.) Top right: the light bulb (dark mode) and EN / ES.
    When a new version of Tasky Scan is ready, a green **Update Tasky Scan** button shows here.
 4. **Ports:** the % done and what is left (sensors, switches, relays / packs), then Eclypse > bridge > port. Tap a port.
 5. **Drawing:** the port's one-line, full screen. Pinch to zoom, drag to move; the device to scan is yellow.
