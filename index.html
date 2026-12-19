@@ -60,6 +60,11 @@ body[data-scr=jobs] #jobs,body[data-scr=ports] #ports,body[data-scr=draw] #draw{
 .mini i{display:block;height:100%;background:var(--green)}
 .ns{display:inline-block;margin-left:6px;padding:0 7px;border-radius:9px;background:#fff0cc;color:#8a5a00;font-size:12px;font-weight:700;vertical-align:1px}
 body.dark .ns{background:#3d2e0a;color:#ffd277}
+.hb{display:inline-block;margin-left:6px;padding:0 7px;border-radius:9px;background:#dbe9ff;color:#1d4f9a;font-size:12px;font-weight:700;vertical-align:1px}
+body.dark .hb{background:#16305a;color:#a9c8ff}
+#syncBtn.spin svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(-360deg)}}
+.hubf label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}.hubf input{width:100%;box-sizing:border-box}.hubf .note{font-size:13px;color:var(--mut);margin:12px 0 0}
+.hubcam{width:100%;max-height:46vh;border-radius:10px;background:#000;margin-top:10px}
 .jcard .gear{width:56px;align-self:stretch;border:0;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center}
 .jcard .gear svg{width:24px;height:24px}
 .empty{color:var(--mut);text-align:center;padding:28px 10px;font-size:15px}
@@ -225,6 +230,7 @@ body.dark .sheet .acts .btn svg{color:#7fa8ff}
   <div class="jbody"><div class="jin">
     <button id="updBar" type="button" class="btn upd big" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span data-t="updReady"></span></button>
     <button id="openBtn" type="button" class="btn pri big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg><span data-t="openFile"></span></button>
+    <button id="joinBtn" type="button" class="btn big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></svg><span data-t="hubJoin"></span></button>
     <div id="recent"></div>
     <div id="tip" class="tip" hidden><span data-t="homeTip"></span><button id="tipX" type="button" aria-label="Close">&times;</button></div>
   </div></div>
@@ -236,6 +242,7 @@ body.dark .sheet .acts .btn svg{color:#7fa8ff}
   <div class="bar">
     <button id="toJobs" type="button" class="ib" aria-label="Jobs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="tt"><b id="jobName"></b><small id="jobWho"></small></div>
+    <button id="syncBtn" type="button" class="ib" aria-label="Sync" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 3v5h5M4 13a8 8 0 0 0 14.3 4.9L20 16M20 21v-5h-5"/></svg></button>
     <button id="stHelp" type="button" class="ib st" aria-label="Help"><span class="langb">?</span></button>
     <button id="stPunch" type="button" class="ib st" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
     <button id="stCheck" type="button" class="ib st" aria-label="Check Eclypse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/></svg></button>
@@ -293,6 +300,8 @@ body.dark .sheet .acts .btn svg{color:#7fa8ff}
 
 <script src="scanjob.js"></script>
 <script src="riser.js"></script>
+<script src="scanlive.js"></script>
+<script src="hubsync.js"></script>
 <script>
 "use strict";
 const SJ = window.TaskyScanJob, $ = s => document.querySelector(s), esc = SJ.esc, sound = SJ.Sound;
@@ -306,7 +315,7 @@ document.addEventListener("touchmove", e => { if (e.scale !== undefined && e.sca
 /* ---------- words (English / Spanish). Device names, models, tags and rooms stay exactly as drawn. ---------- */
 const STR = {
   en: {
-    guideBtn: "How to use", guideTitle: "How to use Tasky Scan", guide: ["Add your name at the bottom of this screen (change name). It is stamped on every scan.", "Tap \"Open drawing or scan file\" and pick the nLight wiring diagram PDF.", "No wiring diagram? Tap + at the top: add an Eclypse or a standalone room, then bridges, ports and devices. The riser is drawn as you add them.", "Tap a port, then tap a device on the drawing.", "Tap the scan button and hold the sticker's barcode or QR code in the box. It beeps when it reads it.", "Can't scan it? Tap the ... button: type the ID, use a photo, skip it with a note, add an extra device, or undo.", "To see what is online: join the Eclypse's Wi-Fi (ECLYPSE-xxxxxx, password eclypse1234), tap the Wi-Fi button, then \"Connect to Eclypse\".", "After the check, the share button next to the Wi-Fi button saves the punch list (Excel or web page) or the SensorView database file (.svdb) to email.", "On the punch list web page the contractor taps Fixed (and a note) on what they fixed, then Send fixes. Open the file they send back here: each device shows the fix until the next Eclypse check.", "When you are done, tap the gear on the job: export the scan PDF or share the sticker data with the office.", "To add a coworker's scans to your job, use the gear > Import and merge."],
+    guideBtn: "How to use", guideTitle: "How to use Tasky Scan", guide: ["Add your name at the bottom of this screen (change name). It is stamped on every scan.", "Tap \"Open drawing or scan file\" and pick the nLight wiring diagram PDF.", "No wiring diagram? Tap + at the top: add an Eclypse or a standalone room, then bridges, ports and devices. The riser is drawn as you add them.", "Tap a port, then tap a device on the drawing.", "Tap the scan button and hold the sticker's barcode or QR code in the box. It beeps when it reads it.", "Can't scan it? Tap the ... button: type the ID, use a photo, skip it with a note, add an extra device, or undo.", "To see what is online: join the Eclypse's Wi-Fi (ECLYPSE-xxxxxx, password eclypse1234), tap the Wi-Fi button, then \"Connect to Eclypse\".", "After the check, the share button next to the Wi-Fi button saves the punch list (Excel or web page) or the SensorView database file (.svdb) to email.", "On the punch list web page the contractor taps Fixed (and a note) on what they fixed, then Send fixes. Open the file they send back here: each device shows the fix until the next Eclypse check.", "Working with others on a Tasky Hub job: tap Join a job and type the code you were sent (or scan its QR). Your scans sync when you open the app, when you leave it, and with the Sync button next to the job name.", "When you are done, tap the gear on the job: export the scan PDF or share the sticker data with the office."],
     openFile: "Open drawing or scan file", noRecent: "No jobs yet.", changeName: "change name", noName: "Add your name",
     homeTip: "Tip: Share > Add to Home Screen (full screen, scans kept safer).", homeTipA: "Tip: ⋮ > Add to Home screen (full screen, scans kept safer).", notShared: "Not shared", clashTitle: "Check this device", clashNla: "{0} is an nLight AIR number, but {1} is a wired device.", clashWired: "{0} is a wired device ID, but {1} is an nLight AIR device.", useAnyway: "Use it anyway", clashNo: "{0} not written.",
     yourName: "Your name / company", namePh: "e.g. Juan - ABC Electric", nameWhy: "Stamped on every scan.", nameTitle: "Who is scanning?",
@@ -357,10 +366,20 @@ const STR = {
     fxOk: "Fixed by {0} ({1}), online now", fxStill: "Marked fixed by {0} ({1}), still offline", fxWait: "Marked fixed by {0} ({1}): check the Eclypse",
     fxNote: "Note from {0} ({1})", fxChip: "FIXED?", fxGot: "Fixes from {0}: {1} devices. Check the Eclypse to confirm them.", fxSame: "Those fixes are already in this job.",
     fxMiss: "{0} could not be matched to a device.", fxNoJob: "That fixes file is for \"{0}\". Open that job first.",
+    hubJoin: "Join a job", hubRegT: "Register with the Hub", hubName: "Your name", hubCompany: "Company", hubContact: "Phone or email",
+    hubNotice: "Hub jobs are kept on the Hub owner's computer: the job, its drawings, your scans, your name and company. Jobs you open from a file stay on this phone only.",
+    hubReg: "Register", hubAddr: "Hub address (only if you were given one)", hubCode: "Job code", hubQr: "Scan QR", hubJoinBtn: "Join", hubNeed: "Type the job code.", hubNoNet: "Can't reach Tasky Hub. Check this phone's internet.", hubErr_slow: "Too many wrong codes. Wait 10 minutes.", hubNeedName: "Type your name.",
+    hubNoReach: "Can't reach the Hub at {0}. Check the address, and that the Hub's computer is on and this phone is on its network.",
+    hubGetting: "Getting the job… {0}", hubJoined: "Joined {0}", hubSynced: "Synced: {0} sent, {1} received", hubSyncedAt: "Synced {0}", hubNever: "Not synced yet", hubSyncing: "Syncing…",
+    hubClosed: "Closed by the Hub", hubClosedT: "The Hub closed this job. Your copy stays on this phone; it no longer syncs.", hubOffline: "The Hub can't be reached. Your scans are saved and go up at the next sync.",
+    hubBadge: "Hub", hubCertT: "The Hub's certificate changed", hubCertB: "Only go on if the Hub owner set Tasky Hub up again on {0}.", hubTrust: "Trust it", hubSync: "Sync",
+    hubErr_code: "No job has that code.", hubErr_closed: "That job is closed.", hubErr_removed: "The Hub took you off this job.", hubErr_blocked: "The Hub turned you off.",
+    hubErr_nojob: "This job is no longer on the Hub.", hubErr_auth: "This phone is no longer registered with the Hub. Join again with the code.", hubErr_bad: "The Hub said: {0}",
+    hubQrBad: "That QR is not a Tasky Hub code.", hubWeb: "The website can't reach a Hub on your network yet: use the Tasky Scan app.",
     punchName: "punch list", punchSub: "Eclypse check {0}", shTitle: "Share", shPunch: "Export Punch list", shDb: "Export Database file (.svdb)", shImp: "Import Database file (.svdb)", lvScan: "SCAN DEVICE", lvNotScan: "Device not scanned", ecyNoWifiT: "Not on the Eclypse's Wi-Fi", soon: "Coming in a later version.", pkXl: "Excel", pkHtml: "Web page", dbMaking: "Making the database file…", dbAgain: "Check the Eclypse again, then try again.", dbPick: "Which Eclypse?", dbBig: "This Eclypse has more devices than the database file can hold.", notScanN: "Not scanned", noEcyN: "Eclypse not checked", wiredN: "Wired to {0}", noSt: "no sticker", noStN: "{0} no sticker", noStNote: "No sticker", lvNoSt: "{0} online with no sticker", logoBtn: "company logo", logoT: "Company logo", logoSub: "Use a PNG or JPEG image. It is shown on the punch lists you make.", logoPick: "Choose logo", logoChange: "Change logo", logoDel: "Remove logo", logoOk: "Logo saved. It goes on your punch lists.", logoGone: "Logo removed.", logoBad: "Use a PNG or JPEG image.", clkSame: "Saved. Nothing needed changing: the Eclypse shows {0}"
   },
   es: {
-    guideBtn: "Cómo usar", guideTitle: "Cómo usar Tasky Scan", guide: ["Agregue su nombre abajo en esta pantalla (cambiar nombre). Se marca en cada escaneo.", "Toque \"Abrir plano o archivo de escaneo\" y elija el PDF del diagrama de cableado nLight.", "¿No hay diagrama de cableado? Toque + arriba: agregue un Eclypse o un cuarto independiente, luego puentes, puertos y equipos. El riser se dibuja mientras los agrega.", "Toque un puerto y luego toque un equipo en el plano.", "Toque el botón de escanear y ponga el código de barras o QR de la etiqueta en el recuadro. Suena un pitido al leerlo.", "¿No se puede escanear? Toque el botón ...: escriba el ID, use una foto, sáltelo con una nota, agregue un equipo extra o deshaga.", "Para ver qué está en línea: conéctese al Wi-Fi del Eclypse (ECLYPSE-xxxxxx, contraseña eclypse1234), toque el botón de Wi-Fi y luego \"Conectar al Eclypse\".", "Después de revisar, el botón de compartir junto al de Wi-Fi guarda la lista de pendientes (Excel o página web) o el archivo de base de datos de SensorView (.svdb) para enviarlo por correo.", "En la página web de la lista de pendientes el contratista toca Fixed (y una nota) en lo que arregló y luego Send fixes. Abra aquí el archivo que le envíe: cada dispositivo muestra el arreglo hasta la siguiente revisión del Eclypse.", "Al terminar, toque el engrane del trabajo: exporte el PDF de escaneo o comparta los datos de etiquetas con la oficina.", "Para agregar los escaneos de un compañero a su trabajo, use el engrane > Importar y combinar."],
+    guideBtn: "Cómo usar", guideTitle: "Cómo usar Tasky Scan", guide: ["Agregue su nombre abajo en esta pantalla (cambiar nombre). Se marca en cada escaneo.", "Toque \"Abrir plano o archivo de escaneo\" y elija el PDF del diagrama de cableado nLight.", "¿No hay diagrama de cableado? Toque + arriba: agregue un Eclypse o un cuarto independiente, luego puentes, puertos y equipos. El riser se dibuja mientras los agrega.", "Toque un puerto y luego toque un equipo en el plano.", "Toque el botón de escanear y ponga el código de barras o QR de la etiqueta en el recuadro. Suena un pitido al leerlo.", "¿No se puede escanear? Toque el botón ...: escriba el ID, use una foto, sáltelo con una nota, agregue un equipo extra o deshaga.", "Para ver qué está en línea: conéctese al Wi-Fi del Eclypse (ECLYPSE-xxxxxx, contraseña eclypse1234), toque el botón de Wi-Fi y luego \"Conectar al Eclypse\".", "Después de revisar, el botón de compartir junto al de Wi-Fi guarda la lista de pendientes (Excel o página web) o el archivo de base de datos de SensorView (.svdb) para enviarlo por correo.", "En la página web de la lista de pendientes el contratista toca Fixed (y una nota) en lo que arregló y luego Send fixes. Abra aquí el archivo que le envíe: cada dispositivo muestra el arreglo hasta la siguiente revisión del Eclypse.", "Para trabajar con otros en un trabajo de Tasky Hub: toque Unirse a un trabajo y escriba el código que le enviaron (o escanee su QR). Sus escaneos se sincronizan al abrir la app, al salir de ella y con el botón Sincronizar junto al nombre del trabajo.", "Al terminar, toque el engrane del trabajo: exporte el PDF de escaneo o comparta los datos de etiquetas con la oficina."],
     openFile: "Abrir plano o archivo de escaneo", noRecent: "Todavía no hay trabajos.", changeName: "cambiar nombre", noName: "Agregue su nombre",
     homeTip: "Consejo: Compartir > Agregar a inicio (pantalla completa, escaneos más seguros).", homeTipA: "Consejo: ⋮ > Agregar a la pantalla principal (pantalla completa, escaneos más seguros).", notShared: "Sin compartir", clashTitle: "Revise este dispositivo", clashNla: "{0} es un número de nLight AIR, pero {1} es un dispositivo cableado.", clashWired: "{0} es un ID de dispositivo cableado, pero {1} es un dispositivo nLight AIR.", useAnyway: "Usarlo igual", clashNo: "{0} no se escribió.",
     yourName: "Su nombre / empresa", namePh: "ej. Juan - ABC Electric", nameWhy: "Se marca en cada escaneo.", nameTitle: "¿Quién escanea?",
@@ -411,6 +430,16 @@ const STR = {
     fxOk: "Arreglado por {0} ({1}), en línea ahora", fxStill: "Marcado como arreglado por {0} ({1}), sigue fuera de línea", fxWait: "Marcado como arreglado por {0} ({1}): revise el Eclypse",
     fxNote: "Nota de {0} ({1})", fxChip: "¿ARREGLADO?", fxGot: "Arreglos de {0}: {1} dispositivos. Revise el Eclypse para confirmarlos.", fxSame: "Esos arreglos ya están en este trabajo.",
     fxMiss: "{0} no se pudieron emparejar con un dispositivo.", fxNoJob: "Ese archivo de arreglos es para \"{0}\". Abra ese trabajo primero.",
+    hubJoin: "Unirse a un trabajo", hubRegT: "Registrarse en el Hub", hubName: "Su nombre", hubCompany: "Empresa", hubContact: "Teléfono o correo",
+    hubNotice: "Los trabajos del Hub se guardan en la computadora del dueño del Hub: el trabajo, sus planos, sus escaneos, su nombre y empresa. Los trabajos que abre desde un archivo quedan solo en este teléfono.",
+    hubReg: "Registrarse", hubAddr: "Dirección del Hub (solo si se la dieron)", hubCode: "Código del trabajo", hubQr: "Escanear QR", hubJoinBtn: "Unirse", hubNeed: "Escriba el código del trabajo.", hubNoNet: "No se puede llegar a Tasky Hub. Revise el internet de este teléfono.", hubErr_slow: "Demasiados códigos equivocados. Espere 10 minutos.", hubNeedName: "Escriba su nombre.",
+    hubNoReach: "No se puede llegar al Hub en {0}. Revise la dirección, que la computadora del Hub esté encendida y que este teléfono esté en su red.",
+    hubGetting: "Bajando el trabajo… {0}", hubJoined: "Se unió a {0}", hubSynced: "Sincronizado: {0} enviados, {1} recibidos", hubSyncedAt: "Sincronizado {0}", hubNever: "Aún no sincronizado", hubSyncing: "Sincronizando…",
+    hubClosed: "Cerrado por el Hub", hubClosedT: "El Hub cerró este trabajo. Su copia queda en este teléfono; ya no se sincroniza.", hubOffline: "No se puede llegar al Hub. Sus escaneos están guardados y suben en la próxima sincronización.",
+    hubBadge: "Hub", hubCertT: "Cambió el certificado del Hub", hubCertB: "Siga solo si el dueño del Hub instaló Tasky Hub de nuevo en {0}.", hubTrust: "Confiar", hubSync: "Sincronizar",
+    hubErr_code: "Ningún trabajo tiene ese código.", hubErr_closed: "Ese trabajo está cerrado.", hubErr_removed: "El Hub lo quitó de este trabajo.", hubErr_blocked: "El Hub lo desactivó.",
+    hubErr_nojob: "Este trabajo ya no está en el Hub.", hubErr_auth: "Este teléfono ya no está registrado en el Hub. Únase de nuevo con el código.", hubErr_bad: "El Hub dijo: {0}",
+    hubQrBad: "Ese QR no es un código de Tasky Hub.", hubWeb: "El sitio web aún no puede llegar a un Hub en su red: use la app Tasky Scan.",
     punchName: "lista de pendientes", punchSub: "Revisión del Eclypse {0}", shTitle: "Compartir", shPunch: "Exportar lista de pendientes", shDb: "Exportar archivo de base de datos (.svdb)", shImp: "Importar archivo de base de datos (.svdb)", lvScan: "ESCANEAR EQUIPO", lvNotScan: "Equipo sin escanear", ecyNoWifiT: "No está en el Wi-Fi del Eclypse", soon: "Llegará en una versión futura.", pkXl: "Excel", pkHtml: "Página web", dbMaking: "Haciendo el archivo de base de datos…", dbAgain: "Revise el Eclypse otra vez y vuelva a intentarlo.", dbPick: "¿Qué Eclypse?", dbBig: "Este Eclypse tiene más equipos de los que caben en el archivo de base de datos.", notScanN: "Sin escanear", noEcyN: "Eclypse sin revisar", wiredN: "Conectado a {0}", noSt: "sin etiqueta", noStN: "{0} sin etiqueta", noStNote: "Sin etiqueta", lvNoSt: "{0} en línea sin etiqueta", logoBtn: "logo de la empresa", logoT: "Logo de la empresa", logoSub: "Use una imagen PNG o JPEG. Se muestra en las listas de pendientes que genere.", logoPick: "Elegir logo", logoChange: "Cambiar logo", logoDel: "Quitar logo", logoOk: "Logo guardado. Va en sus listas de pendientes.", logoGone: "Logo quitado.", logoBad: "Use una imagen PNG o JPEG.", clkSame: "Guardado. No había nada que cambiar: el Eclypse muestra {0}"
   }
 };
@@ -634,7 +663,7 @@ async function drawRecent() {
   let list = []; try { list = await SJ.Saved.list(); } catch (e) {}
   const el = $("#recent");
   if (!list.length) { el.innerHTML = `<div class="empty">${esc(T("noRecent"))}</div>`; return; }
-  el.innerHTML = list.map(j => `<div class="jcard"><button type="button" class="jb" data-id="${esc(j.id)}"><b>${esc(shownName(j.id, j.job))}</b><span>${esc(T("doneOf", j.done, j.total))} · ${j.pct}%${unshared(j) ? `<i class="ns">${esc(T("notShared"))}</i>` : ""}</span><div class="mini"><i style="width:${Math.min(100, j.pct)}%"></i></div></button><button type="button" class="gear" data-g="${esc(j.id)}" data-name="${esc(shownName(j.id, j.job))}" data-pct="${j.pct}" data-done="${j.done}" data-total="${j.total}" aria-label="Job menu">${ICO.gear}</button></div>`).join("");
+  el.innerHTML = list.map(j => `<div class="jcard"><button type="button" class="jb" data-id="${esc(j.id)}"><b>${esc(shownName(j.id, j.job))}${hubOf(j.id) ? `<i class="hb">${esc(T("hubBadge"))}</i>` : ""}</b><span>${esc(T("doneOf", j.done, j.total))} · ${j.pct}%${unshared(j) ? `<i class="ns">${esc(T("notShared"))}</i>` : ""}</span><div class="mini"><i style="width:${Math.min(100, j.pct)}%"></i></div></button><button type="button" class="gear" data-g="${esc(j.id)}" data-name="${esc(shownName(j.id, j.job))}" data-pct="${j.pct}" data-done="${j.done}" data-total="${j.total}" aria-label="Job menu">${ICO.gear}</button></div>`).join("");
 }
 $("#recent").addEventListener("click", async e => {
   const g = e.target.closest("[data-g]");
@@ -643,12 +672,13 @@ $("#recent").addEventListener("click", async e => {
 });
 // the gear: export / share / merge / delete one job (no explanations, just the actions)
 async function jobMenu(id, name, sub) {
-  const c = await sheet(name, `<p class="sub">${esc(sub)}</p>`, [["ecy", ICO.wifi + esc(T("gEcy"))], ["pdf", ICO.pdf + esc(T("gExport"))], ["json", ICO.share + esc(T("gShare"))], ["merge", ICO.merge + esc(T("gMerge"))], ["ren", PEN + esc(T("gRename"))], ["del", ICO.trash + esc(T("del")), "bad"]], { cls: "acts" });
+  const c = await sheet(name, `<p class="sub">${esc(sub)}</p>`, [["ecy", ICO.wifi + esc(T("gEcy"))], ["pdf", ICO.pdf + esc(T("gExport"))], ["json", ICO.share + esc(T("gShare"))], ["ren", PEN + esc(T("gRename"))], ["del", ICO.trash + esc(T("del")), "bad"]], { cls: "acts" });
   if (c === "ren") { // the name shown on this phone only: files, exports and coworkers keep the job's own name
     const v = await askText(T("gRename"), "", "", { single: true, value: name, max: 70 }); if (v == null) return;
     const m = jobNames(); if (v) m[id] = v; else delete m[id]; localStorage.setItem(NAMES_KEY, JSON.stringify(m));
     drawRecent(); if (job && job.id === id) drawHeader(); return;
   }
+  // Import and merge: the button is hidden (user, Dec 18 2026: Hub jobs sync instead); the code stays
   if (c === "merge") { mergeReady = (job && job.id === id) ? null : loadSaved(id, true); $("#fMerge").click(); return; } // the picker opens straight from the tap
   if (c === "del") {
     if (await sheet(T("del"), `<p>${esc(T("delQ", name))}</p>`, [["del", esc(T("del")), "pri"], ["cancel", esc(T("cancel"))]]) !== "del") return;
@@ -685,6 +715,212 @@ function attachPdf() {
   })().finally(() => { if (attaching && attaching.p === p) attaching = null; });
   attaching = { job: j0, p }; return p;
 }
+
+/* ---------- Tasky Hub: jobs shared through the Hub owner's computer (a job code) ----------
+   Registering is only asked for when joining a job with a code; everything else works as before with no sign-in.
+   A Hub job is an ordinary job on this phone, plus a sync: when the app opens, when it is left, and with the Sync button.
+   A sync sends only the devices changed since the last one and takes everyone else's (hubsync.js; the merge is scanjob's).
+   Nothing waits for the Hub: scanning works with no signal, and what was not sent goes at the next sync. */
+const HS = window.TaskyHubSync;
+const HUB_DIR = "https://tasky-hub-dir.taskylite.workers.dev"; // where each Hub is now (its tunnel address changes)
+const HUB_ME = "tasky-scan-hub-me", HUB_JOBS = "tasky-scan-hub-jobs", HUB_URL = "tasky-scan-hub-url";
+const hubMe = () => { try { return JSON.parse(localStorage.getItem(HUB_ME) || "null"); } catch (e) { return null; } };
+const hubAll = () => { try { return JSON.parse(localStorage.getItem(HUB_JOBS) || "{}") || {}; } catch (e) { return {}; } };
+const hubOf = id => (id && hubAll()[id]) || null;
+function hubPut(id, st) { const a = hubAll(); if (st) a[id] = st; else delete a[id]; localStorage.setItem(HUB_JOBS, JSON.stringify(a)); }
+const hubFps = id => { try { return JSON.parse(localStorage.getItem("tasky-scan-hub-fp:" + id) || "{}") || {}; } catch (e) { return {}; } };
+const hubFpsPut = (id, f) => { try { localStorage.setItem("tasky-scan-hub-fp:" + id, JSON.stringify(f)); } catch (e) { console.warn("fps", e); } };
+// "192.168.1.20" -> "https://192.168.1.20:8790"
+function hubUrl(s) { s = String(s || "").trim().replace(/\/+$/, ""); if (!s) return ""; if (!/^https?:\/\//i.test(s)) s = "https://" + s;
+  try { const u = new URL(s); if (!u.port && /^(\d+\.){3}\d+$|^localhost$/i.test(u.hostname)) u.port = "8790"; return u.origin; } catch (e) { return ""; } }
+const isLocalHost = h => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.|localhost$)/.test(h);
+class HubErr extends Error { constructor(code, msg) { super(msg || code); this.code = code; } }
+// one call to the Hub. The app talks to a Hub on the local network the way it talks to an Eclypse (its own certificate);
+// anything else (a Hub with a public address later) is a plain fetch. -> the answer's JSON, or throws HubErr (offline / an error code)
+async function hubCall(url, name, body, timeout, again) {
+  const u = new URL(url), full = url + "/api/" + name, data = JSON.stringify(body || {});
+  let status, text;
+  if (NAT && isLocalHost(u.hostname)) {
+    try { const r = await NAT.http.request({ url: full, method: "POST", contentType: "text/plain", body: data, timeout: timeout || 30000 }); status = r.status; text = r.text; }
+    catch (e) {
+      if (e && e.code === "CERT_CHANGED" && !again) {
+        if (await sheet(T("hubCertT"), `<p>${esc(T("hubCertB", u.host))}</p>`, [["go", esc(T("hubTrust")), "pri"], ["cancel", esc(T("cancel"))]]) !== "go") throw new HubErr("offline");
+        try { await NAT.http.trust({ host: (e.data && e.data.host) || "" }); } catch (x) {}
+        return hubCall(url, name, body, timeout, true);
+      }
+      throw new HubErr("offline", String(e && e.message || e));
+    }
+  } else {
+    if (!NAT && isLocalHost(u.hostname) && location.protocol === "https:") throw new HubErr("web");
+    try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), timeout || 30000);
+      const r = await fetch(full, { method: "POST", headers: { "Content-Type": "text/plain" }, body: data, signal: ac.signal, keepalive: data.length < 60000 });
+      clearTimeout(tm); status = r.status; text = await r.text(); }
+    catch (e) { throw new HubErr("offline", String(e && e.message || e)); }
+  }
+  let j = null; try { j = JSON.parse(text); } catch (e) {}
+  if (status !== 200 || !j) throw new HubErr((j && j.error) || "bad", (j && j.message) || ("HTTP " + status));
+  return j;
+}
+// the directory: a job code -> { hub, url }, a Hub code -> { url }
+async function hubFind(what) {
+  let r; try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000); r = await fetch(HUB_DIR + "/" + what, { signal: ac.signal, cache: "no-store" }); clearTimeout(tm); } catch (e) { throw new HubErr("nonet"); }
+  if (r.status === 404) throw new HubErr(/^code/.test(what) ? "code" : "nojob"); if (!r.ok) throw new HubErr("nonet");
+  const j = await r.json(); j.url = hubUrl(j.url); return j;
+}
+// a call to a saved job's Hub; when it can't be reached, ask the directory where it is now and try once more
+async function hubCallSt(st, name, body, timeout) {
+  try { return await hubCall(st.url, name, body, timeout); }
+  catch (e) {
+    if (e.code !== "offline" || !st.hub) throw e;
+    const f = await hubFind("hub/" + st.hub).catch(() => null); if (!f || !f.url || f.url === st.url) throw e;
+    st.url = f.url; const s2 = Object.assign(hubOf(st.id) || {}, { url: f.url }); if (st.id) hubPut(st.id, s2);
+    return hubCall(st.url, name, body, timeout);
+  }
+}
+const hubErrText = (e, url) => e.code === "nonet" ? T("hubNoNet") : e.code === "offline" ? T("hubNoReach", url || "") : e.code === "web" ? T("hubWeb") : T("hubErr_" + e.code) !== "hubErr_" + e.code ? T("hubErr_" + e.code) : T("hubErr_bad", e.message);
+// a form in a sheet: the values of its inputs when a button is pressed
+function formSheet(title, html, buttons, o) {
+  const p = sheet(title, html, buttons, o), el = sheetOpen && sheetOpen.el, vals = {};
+  if (el) { const rd = () => el.querySelectorAll("input[name]").forEach(i => { vals[i.name] = i.value.trim(); }); rd(); el.addEventListener("input", rd); el.addEventListener("click", rd, true); }
+  return p.then(v => ({ v, vals }));
+}
+// the drawings the Hub made from the wiring diagram (this phone does not need the PDF itself)
+async function hubImages(st, id, map, have) {
+  const want = Object.keys(map || {}).filter(k => !have || have[k] !== map[k]), got = {};
+  for (let i = 0; i < want.length; i += 30) {
+    busy(T("hubGetting", Math.round(100 * i / Math.max(1, want.length)) + "%"), i / Math.max(1, want.length));
+    const r = await hubCallSt(st, "img", { t: hubMe().token, jid: st.jid, keys: want.slice(i, i + 30) }, 60000);
+    Object.keys(r.imgs || {}).forEach(k => { const b = atob(r.imgs[k]), u = new Uint8Array(b.length); for (let n = 0; n < b.length; n++) u[n] = b.charCodeAt(n); got[k] = new Blob([u], { type: "image/jpeg" }); });
+  }
+  if (Object.keys(got).length) await SJ.Saved.putImages(id, got);
+  return got;
+}
+function hubSetGws(id, gws) { const all = liveAll(); all[id] = gws || {}; liveWrite(all); LV = null; }
+// Join a job: register once (name, company, phone or email), then the Hub address and the code (or its QR)
+async function hubJoin(pre) {
+  let me = hubMe(), url = hubUrl((pre && pre.url) || ""), code = (pre && pre.code) || "";
+  for (;;) {
+    let cam = null;
+    const html = `<div class="hubf">${me ? "" : `<label>${esc(T("hubName"))}</label><input class="txt" name="name" maxlength="60" value="${esc(by())}" autocomplete="name">
+      <label>${esc(T("hubCompany"))}</label><input class="txt" name="company" maxlength="80" autocomplete="organization">
+      <label>${esc(T("hubContact"))}</label><input class="txt" name="contact" maxlength="80" autocomplete="tel">`}
+      <label>${esc(T("hubCode"))}</label><input class="txt" name="code" maxlength="12" value="${esc(code)}" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:.12em">
+      <label>${esc(T("hubAddr"))}</label><input class="txt" name="url" maxlength="120" value="${esc(url.replace(/^https:\/\//, ""))}" autocapitalize="off" spellcheck="false">
+      <video class="hubcam" playsinline muted hidden></video>${me ? "" : `<p class="note">${esc(T("hubNotice"))}</p>`}</div>`;
+    const fp = formSheet(me ? T("hubJoin") : T("hubRegT"), html, [["join", esc(T(me ? "hubJoinBtn" : "hubReg")), "pri"], ["qr", ICO.scan + esc(T("hubQr"))], ["cancel", esc(T("cancel"))]], { cls: "acts" });
+    const el = sheetOpen && sheetOpen.el, fill = q => { const x = HS.readQr(q); if (!x || !el) return false; el.querySelector('[name="url"]').value = x.url.replace(/^https:\/\//, ""); el.querySelector('[name="url"]').dispatchEvent(new Event("input", { bubbles: true })); el.querySelector('[name="code"]').value = x.code; el.querySelector('[name="code"]').dispatchEvent(new Event("input", { bubbles: true })); return true; };
+    if (sheetOpen) sheetOpen.onScan = t => { if (!fill(t)) toast(T("hubQrBad"), "bad"); }; // a USB / Bluetooth scanner reading the QR
+    // the QR button opens the camera inside the sheet (the sheet stays open)
+    if (el) el.querySelector('[data-v="qr"]').addEventListener("click", async ev => {
+      ev.stopPropagation(); const v = el.querySelector("video"); if (cam) return;
+      try { await lib("lib/zxing.min.js"); } catch (e) {}
+      v.hidden = false; cam = SJ.Camera(v, t => { if (fill(t)) { sound.good(); cam.stop(); cam = null; v.hidden = true; } });
+      try { await cam.start(); } catch (e) { cam = null; v.hidden = true; toast(T("camNone"), "bad"); }
+    }, true);
+    const { v, vals } = await fp; if (cam) { cam.stop(); cam = null; }
+    if (v !== "join") return;
+    url = hubUrl(vals.url); code = String(vals.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!me && !vals.name) { toast(T("hubNeedName"), "bad"); continue; }
+    if (!code) { toast(T("hubNeed"), "bad"); continue; }
+    let hubId = "";
+    try {
+      busy(T("hubSyncing"));
+      if (!url) { const f = await hubFind("code/" + code); url = f.url; hubId = f.hub; } // no address: the Hub is on the internet, the directory finds it
+      if (!me) { const r = await hubCall(url, "register", { name: vals.name, company: vals.company, contact: vals.contact, code }, 15000);
+        me = { pid: r.pid, token: r.token, name: vals.name, company: vals.company || "", contact: vals.contact || "" }; localStorage.setItem(HUB_ME, JSON.stringify(me));
+        localStorage.setItem("tasky-scan-by", vals.name); drawFoot(); }
+      localStorage.setItem(HUB_URL, url);
+      const jr = await hubCall(url, "join", { t: me.token, code }, 15000);
+      await hubTake(url, jr.jid, code, jr.hub || hubId);
+      busy(null); toast(T("hubJoined", jr.name), "good"); sound.good(); return;
+    } catch (e) {
+      busy(null); console.warn("hub join", e && e.code, e && e.message);
+      if (e.code === "auth") { localStorage.removeItem(HUB_ME); me = null; }
+      await sheet(T("hubJoin"), `<p>${esc(hubErrText(e, url))}</p>`, [["cancel", esc(T("close"))]]);
+      if (!["offline", "code", "auth", "nonet", "slow"].includes(e.code)) return;
+      if (e.code === "code" || e.code === "nonet") url = hubUrl(vals.url);
+    }
+  }
+}
+// the whole job from the Hub: a new one on this phone, or the Hub's copy with this phone's own scans kept (merged)
+async function hubTake(url, jid, code, hubId) {
+  const me = hubMe(), r = await hubCall(url, "job", { t: me.token, jid }, 60000);
+  const master = SJ.upgrade(r.job), id = master.id, st = Object.assign({}, hubOf(id) || {}, { id, url, hub: hubId || (hubOf(id) || {}).hub || "", jid, code: code || (hubOf(id) || {}).code || "", rev: r.rev, srev: r.srev, closed: !!r.closed, imgs: {} });
+  let local = null; try { local = job && job.id === id ? job : await SJ.Saved.getJob(id); } catch (e) {}
+  const have = (hubOf(id) || {}).imgs || {}, got = await hubImages(st, id, r.imgs, local ? have : null); st.imgs = r.imgs || {};
+  const merged = local ? SJ.merge(master, local).job : master;
+  hubFpsPut(id, HS.changes(master, {}).fps); // what the Hub has: this phone's own changes not on it yet go at the next sync
+  hubSetGws(id, TaskyScanLive.mergeGws(liveOf(id), r.gws));
+  st.at = new Date().toISOString(); st.logAt = st.at; hubPut(id, st);
+  const im = local ? Object.assign(await SJ.Saved.getImages(id).catch(() => ({})), got) : got;
+  if (job && job.id === id) { flushSave(); }
+  setJob(merged, im); flushSave(); busy(null); go("ports");
+  if (local) hubSync(job, "join");
+}
+// one sync of one job (the open one, or a saved one). why: "open" | "leave" | "manual" | "join"
+const hubBusy = new Map();
+function hubSync(j, why) {
+  const id = j && j.id, st = hubOf(id), me = hubMe(); if (!st || !me) return Promise.resolve(null); st.id = id;
+  // a sync already on its way: a tap on Sync (or leaving the app) waits for it, then sends what came after it
+  if (hubBusy.has(id)) return why === "manual" || why === "leave" ? hubBusy.get(id).then(() => hubSync(job && job.id === id ? job : j, why)) : hubBusy.get(id);
+  const p = (async () => {
+    const manual = why === "manual";
+    if (st.closed) { if (manual) toast(T("hubClosedT"), "bad"); return null; }
+    const fps = hubFps(id), c = HS.changes(j, fps), sent = {};
+    c.part.zones.forEach(z => z.devices.forEach(d => { sent[d.key] = c.fps[d.key]; }));
+    c.part.log = HS.logSince(j, st.logAt || "", 2000);
+    const gws = liveOf(id);
+    if (why === "leave" && !c.n && JSON.stringify(gws) === (st.gwsSent || "")) return null; // nothing new to send on the way out
+    if (manual && job && job.id === id) $("#syncBtn").classList.add("spin");
+    let r;
+    try { r = await hubCallSt(st, "sync", { t: me.token, jid: st.jid, since: st.rev || 0, srev: st.srev || 0, part: c.n ? c.part : null, gws, logAt: st.logAt || "", by: by() }, why === "leave" ? 8000 : 30000); }
+    catch (e) {
+      if (job && job.id === id) $("#syncBtn").classList.remove("spin");
+      console.warn("hub sync", why, e && e.code, e && e.message);
+      if (e.code === "auth") localStorage.removeItem(HUB_ME);
+      if (["closed", "removed", "nojob", "blocked"].includes(e.code)) { const s2 = hubOf(id) || st; s2.err = e.code; if (e.code !== "blocked") s2.closed = true; hubPut(id, s2); if (job && job.id === id) drawHeader(); }
+      if (manual || ["removed", "nojob", "blocked", "auth"].includes(e.code)) toast(e.code === "offline" ? T("hubOffline") : hubErrText(e, st.url), "bad");
+      return null;
+    }
+    if (job && job.id === id) $("#syncBtn").classList.remove("spin");
+    // what came back goes into the job as it is NOW (scans made during the sync stay; they go next time)
+    const cur = job && job.id === id ? job : (await SJ.Saved.getJob(id).catch(() => null)) || j, f2 = hubFps(id);
+    Object.assign(f2, sent);
+    let next = cur, got = 0;
+    if (r.closed) { const s2 = hubOf(id) || st; s2.closed = true; hubPut(id, s2); toast(T("hubClosedT"), "bad"); if (job && job.id === id) drawHeader(); return r; }
+    if (r.srev !== st.srev) { // the Hub's drawings changed (a wiring diagram added / replaced): take the whole job again
+      const jr = await hubCallSt(st, "job", { t: me.token, jid: st.jid }, 60000).catch(() => null);
+      if (jr) { const master = SJ.upgrade(jr.job); next = SJ.merge(master, cur).job; got = 1;
+        Object.keys(f2).forEach(k => delete f2[k]); Object.assign(f2, HS.changes(master, {}).fps); Object.keys(sent).forEach(k => { f2[k] = sent[k]; });
+        try { const im = await hubImages(st, id, jr.imgs, st.imgs || {}); busy(null); st.imgs = jr.imgs || {}; if (job && job.id === id) Object.assign(images, im); } catch (e) { busy(null); }
+        st.srev = jr.srev; }
+    } else if (r.part) {
+      next = SJ.merge(cur, r.part).job; const ix = SJ.index(next);
+      r.part.zones.forEach(z => z.devices.forEach(d => { got++; const o = ix.dev.get(d.key); if (o && (f2[d.key] === undefined || f2[d.key] === c.fps[d.key])) f2[d.key] = HS.fp(o.d); }));
+    }
+    hubFpsPut(id, f2);
+    hubSetGws(id, r.gws);
+    const s3 = Object.assign(hubOf(id) || st, { rev: r.rev, at: new Date().toISOString(), logAt: new Date(Date.now() - 5 * 60e3).toISOString(), gwsSent: JSON.stringify(r.gws || {}), err: "" });
+    if (st.srev !== s3.srev) s3.srev = st.srev; if (st.imgs) s3.imgs = st.imgs;
+    hubPut(id, s3);
+    if (job && job.id === id) { if (next !== job) { job = SJ.upgrade(next); if (job.hand) handSync(); } flushSave(); refresh(true); drawHeader(); }
+    else if (next !== cur) await SJ.Saved.putJob(next).catch(() => {});
+    if (manual) { toast(T("hubSynced", c.n, got), "good"); sound.good(); }
+    return r;
+  })().finally(() => hubBusy.delete(id));
+  hubBusy.set(id, p); return p;
+}
+// every Hub job on this phone (opening the app); the open one first
+let hubLastAll = 0;
+async function hubSyncAll(why) {
+  if (!hubMe() || Date.now() - hubLastAll < 20000) return; hubLastAll = Date.now();
+  const ids = Object.keys(hubAll()).filter(id => !hubOf(id).closed).sort((a, b) => (job && a === job.id ? -1 : job && b === job.id ? 1 : 0));
+  for (const id of ids) { try { const j = job && job.id === id ? job : await SJ.Saved.getJob(id); if (j) await hubSync(j, why); else hubPut(id, null); } catch (e) { console.warn(e); } }
+  if (document.body.dataset.scr === "jobs") drawRecent();
+}
+$("#joinBtn").addEventListener("click", () => hubJoin());
+$("#syncBtn").addEventListener("click", () => { if (job) hubSync(job, "manual"); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (job && hubOf(job.id)) hubSync(job, "leave"); } else hubSyncAll("open"); });
 
 /* ---------- opening files ---------- */
 async function openFiles(files, mode) { // mode: "start" (new / continue) or "merge"
@@ -861,7 +1097,8 @@ function drawBg(done, tot) { const b = $("#bgLine"); if (done == null || done >=
 
 /* ---------- screen ---------- */
 function refresh(full) { if (!job) return; LV = null; drawHeader(); drawProgress(); drawTree(); drawZone(!full); if (camOn()) drawCam(); }
-function drawHeader() { $("#jobName").textContent = shownName(job.id, job.job); $("#jobWho").textContent = by() || T("nameFirst"); }
+function drawHeader() { $("#jobName").textContent = shownName(job.id, job.job); const h = hubOf(job.id); $("#syncBtn").hidden = !h;
+  $("#jobWho").textContent = h ? (h.closed ? T("hubClosed") : h.at ? T("hubSyncedAt", SJ.fmtAt(h.at)) : T("hubNever")) + (by() ? " · " + by() : "") : by() || T("nameFirst"); }
 function drawProgress() {
   if (stMode) { drawLiveProgress(); return; }
   $("#pbar").style.background = "";
@@ -1160,53 +1397,16 @@ function ngwFromXml(xml) {
   }
   return out;
 }
-const scanIds = d => (d.scan ? [d.scan.id] : []).concat((d.conflict || []).map(c => c.id)).map(x => String(x || "").toUpperCase());
+const scanIds = TaskyScanLive.scanIds;
 // the job's devices against every Eclypse list kept for it. An Eclypse counts as checked for a group of the tree when any
 // scanned ID in that group is in its list: only then is a scanned device that is in no list NOT FOUND.
+// (the rules are in scanlive.js, shared with Tasky Hub)
 function liveIx() {
   if (LV && LV.job === job) return LV;
-  const gws = liveOf(job && job.id), gids = Object.keys(gws), map = new Map();
-  gids.forEach(g => { map.set(g, { on: 1, parent: "", port: "", model: "nECY", gw: g }); Object.entries(gws[g].devs).forEach(([id, v]) => map.set(id, { on: v[0], parent: v[1], port: v[2], model: v[3], label: v[4], gw: g })); });
-  LV = { job, n: gids.length, gws, map, covered: new Set(), ecyOf: new Map(), ecyGw: new Map(), brName: new Map(), zoneOf: new Map(), nost: new Map() };
-  if (!job) return LV;
-  const tr = SJ.tree(job), seen = new Set();
-  for (const e of tr) for (const b of e.bridges) for (const z of b.zones) {
-    LV.ecyOf.set(z.key, e.key);
-    for (const d of z.devices) {
-      LV.zoneOf.set(d.key, z); if (d.removed) continue;
-      for (const id of scanIds(d)) {
-        seen.add(id);
-        if (map.has(id)) { LV.covered.add(e.key); if (!LV.ecyGw.has(e.key)) LV.ecyGw.set(e.key, map.get(id).gw); }
-        if (z.net === "bridge" && z.bridge) LV.brName.set(id, z.bridge);
-      }
-    }
-  }
-  // one Eclypse of the job that no scanned ID ties to a list, and one list tied to none: they go together (a new job where only
-  // the Eclypse is added). Only for the "no sticker" devices and the punch list: scans are still checked against their own list.
-  const used = new Set(LV.ecyGw.values()), freeE = tr.filter(e => (e.key || !job.hand) && !LV.ecyGw.has(e.key)), freeG = gids.filter(g => !used.has(g));
-  if (freeE.length === 1 && freeG.length === 1) LV.ecyGw.set(freeE[0].key, freeG[0]);
-  // "no sticker": online on that Eclypse, but no device of the job has its ID scanned
-  for (const [ek, g] of LV.ecyGw) {
-    const l = Object.entries(gws[g].devs).filter(([id, v]) => v[0] && !seen.has(id)).map(([id, v]) => ({ id, parent: v[1], port: v[2], model: v[3], label: v[4] }));
-    if (l.length) LV.nost.set(ek, l);
-  }
-  return LV;
+  LV = TaskyScanLive.make(job, liveOf(job && job.id)); return LV;
 }
-// the "no sticker" devices of one Eclypse of the job, in the tree's order: the Eclypse's own ports, then each bridge
-// [{ k, name, ecy, own (the bridge itself when it has no sticker either), ports: [{ p, list }] }]
-function nostGroups(ek) {
-  const L = liveIx(), l = L.nost.get(ek); if (!l) return [];
-  const g = L.ecyGw.get(ek), devs = L.gws[g].devs, by = new Map(), rk = { relay: 0, switch: 1, sensor: 2 }, num = x => isNaN(+x) || x === "" ? 1e9 : +x;
-  const nameOf = b => b === g ? T("hEcyPorts") : L.brName.get(b) || (devs[b] && devs[b][4]) || ((devs[b] && devs[b][3]) || "nBRG 8") + " " + b;
-  const grp = b => { if (!by.has(b)) by.set(b, { k: b, name: nameOf(b), ecy: b === g, own: null, ports: new Map() }); return by.get(b); };
-  for (const x of l) {
-    if (/^nBRG/i.test(x.model) && x.parent === g) { grp(x.id).own = x; continue; }
-    const b = grp(x.parent || "?"), p = String(x.port == null ? "" : x.port); if (!b.ports.has(p)) b.ports.set(p, []); b.ports.get(p).push(x);
-  }
-  const kr = x => { const r = rk[SJ.kindOf(x.model)]; return r == null ? 3 : r; };
-  return [...by.values()].sort((a, b) => (b.ecy - a.ecy) || String(a.name).localeCompare(String(b.name), undefined, { numeric: true }))
-    .map(b => Object.assign(b, { ports: [...b.ports.entries()].sort((x, y) => num(x[0]) - num(y[0])).map(([p, list]) => ({ p, list: list.sort((x, y) => kr(x) - kr(y) || x.id.localeCompare(y.id)) })) }));
-}
+// the "no sticker" devices of one Eclypse of the job, in the tree's order (scanlive.js nostGroups)
+const nostGroups = ek => liveIx().nostGroups(ek, T("hEcyPorts"));
 const nostCount = b => (b.own ? 1 : 0) + b.ports.reduce((a, p) => a + p.list.length, 0);
 // the status mode's tree: the "no sticker" devices under their Eclypse (bridge, port, device), read only
 function nostHtml(ek) {
@@ -1217,58 +1417,19 @@ function nostHtml(ek) {
     return `<details class="tb nostg" data-f="${esc(fid)}" data-o="${open ? 1 : 0}"${open ? " open" : ""}><summary>${esc(b.name)}<span class="nsk">${esc(T("noStN", nostCount(b)))}</span></summary>` +
       (b.own ? row(b.own, 2) : "") + b.ports.map(p => `<div class="hrow d2 nsp"><div class="hd">${p.p !== "" ? esc(SJ.t("port") + " " + p.p) : esc(T("noSt"))}</div></div>` + p.list.map(x => row(x, 3)).join("")).join("") + `</details>`; }).join("");
 }
-// a port wired straight to the Eclypse: a hand job's Eclypse port, or a wiring diagram's "NECY" / "NECY1" ports
-const ecyPortZ = z => !!(z && (z.eport || /^N?ECY[A-Z]?\d*$/i.test(String(z.bridge || "").replace(/\s+/g, ""))));
-// one ID on one port: {st: "on" | "off", bridge, wired} when an Eclypse list has it, else null
-function liveOne(id, z) {
-  const L = liveIx(), v = L.map.get(String(id || "").toUpperCase()); if (!v) return null;
-  let wired = "";
-  if (z && z.bridge && !z.net && v.parent) {
-    const toEcy = L.map.has(v.parent) && L.map.get(v.parent).model === "nECY", bn = toEcy ? "Eclypse" : L.brName.get(v.parent);
-    if (bn && (toEcy !== ecyPortZ(z) || (!toEcy && bn !== z.bridge) || String(v.port) !== String(z.port))) wired = bn + " " + SJ.t("port") + " " + v.port;
-  }
-  return { st: v.on ? "on" : "off", bridge: /^nBRG/i.test(v.model), wired };
-}
-// nLight AIR numbers (4 characters) are not in the list; a wired ID in no list is NOT FOUND only when its Eclypse was checked
-const liveNf = (ids, z) => ids.some(id => /^[0-9A-F]{8}$/.test(id)) && liveIx().covered.has(liveIx().ecyOf.get(z.key));
-// one scanned device: {st: "on" | "off" | "nf", bridge, wired} or null (no Eclypse checked for it, or not scanned)
-function liveState(d, z) {
-  const L = liveIx(); if (!L.n || !d.scan || !z) return null;
-  for (const id of scanIds(d)) { const s = liveOne(id, z); if (s && s.st === "on") return s; }
-  for (const id of scanIds(d)) { const s = liveOne(id, z); if (s) return s; }
-  return liveNf(scanIds(d), z) ? { st: "nf" } : null;
-}
-// for the drawing's stamps (scanjob's svOf): one ID -> {on, wired} | {nf} | {none}
-function liveSv(id, d) {
-  const z = liveIx().zoneOf.get(d.key); if (!z) return { none: true };
-  const s = liveOne(id, z); if (s) return { on: s.st === "on", wired: s.wired };
-  return liveNf([String(id || "").toUpperCase()], z) ? { nf: true } : { none: true };
-}
-// the contractor's fix on one device, against the newest Eclypse check of that device's Eclypse
-function fixState(d, z) {
-  const f = d.fix; if (!f) return null;
-  if (!f.fixed) return { st: "note", f };
-  if (!d.scan) return { st: "wait", f }; // nothing scanned to check yet
-  const L = liveIx(), g = z && L.ecyGw ? L.ecyGw.get(L.ecyOf.get(z.key)) : null, at = g && L.gws[g] ? L.gws[g].at : "";
-  if (!at || at < f.at) return { st: "wait", f };
-  const s = liveState(d, z); return { st: s && s.st === "on" ? "ok" : "still", f };
-}
-function fixText(x) { return T({ ok: "fxOk", still: "fxStill", wait: "fxWait", note: "fxNote" }[x.st], x.f.by || "?", SJ.fmtAt(x.f.at)) + (x.f.note ? ": " + x.f.note : ""); }
+const ecyPortZ = TaskyScanLive.ecyPortZ;
+const liveOne = (id, z) => liveIx().one(id, z);
+const liveState = (d, z) => liveIx().state(d, z);
+const liveSv = (id, d) => liveIx().sv(id, d);
+const fixState = (d, z) => liveIx().fix(d, z);
+const fixText = x => TaskyScanLive.fixText(x, T);
 function liveTag(d, z) {
   if (!stMode) return "";
   const s = liveState(d, z); if (!s) return "";
   const w = s.st === "on" ? `<b class="okc">${esc(T("lvOn"))}</b>` : s.st === "off" ? `<b class="badc">${esc(T(s.bridge ? "lvBrOff" : "lvOff"))}</b>` : `<b class="warnc">${esc(T("lvNf"))}</b>`;
   return " · " + w + (s.wired ? ` <span class="warnc">${esc(T("lvWired", s.wired))}</span>` : "");
 }
-function liveCount(zones) {
-  const c = { on: 0, off: 0, nf: 0, chk: 0, todo: 0, kind: { on: {}, off: {}, nf: {} } };
-  zones.forEach(z => SJ.liveDevs(z).forEach(d => {
-    if (!d.scan) { if (!d.extra && !z.net) c.todo++; return; }
-    const s = liveState(d, z); if (!s) { c.chk++; return; }
-    c[s.st]++; const k = d.kind || "other"; c.kind[s.st][k] = (c.kind[s.st][k] || 0) + 1;
-  }));
-  return c;
-}
+const liveCount = zones => liveIx().count(zones);
 // the tree and the port line: done / total, or online / checked in the status mode
 const tstat = zs => { if (!stMode) { const s = SJ.stats(job, zs); return { done: s.done, total: s.total }; } const c = liveCount(zs); return { done: c.on, total: c.on + c.off + c.nf }; };
 
@@ -1310,27 +1471,7 @@ function ecyHelp() {
 async function punchList(fmt) {
   if (!job) return;
   try { await lib("punchxl.js"); if (fmt === "xlsx") await lib("xl.js"); } catch (e) { say(String(e && e.message || e), "bad"); return; }
-  const L = liveIx(), panels = [];
-  for (const e of SJ.tree(job)) {
-    const items = [], gw = L.ecyGw.get(e.key);
-    if (!gw) continue; // an Eclypse not checked yet stays out (nothing to compare)
-    for (const b of e.bridges) for (const z of b.zones) for (const d of SJ.liveDevs(z)) {
-      const s = d.scan ? liveState(d, z) : null, bk = z.net === "ecy" ? "" : ecyPortZ(z) ? "ECY" : String(z.bridge || "").toUpperCase().replace(/\s+/g, "");
-      const it = { bk, port: z.net ? "" : z.port === "" || isNaN(+z.port) ? z.port : +z.port, room: z.room || z.floor || "", n: d.n || "", model: d.model || "", dev: [d.model, d.tag].filter(Boolean).join(" · "), id: d.scan ? d.scan.id : "", src: "sticker" };
-      if (z.net === "bridge") it.bridge = true;
-      it.fk = d.key;
-      if (s) { it.on = s.st === "on"; it.st = s.st === "on" ? (s.wired ? "MOVED" : "") : s.st === "off" ? (s.bridge ? "BRIDGE DOWN" : "OFFLINE") : "NOT FOUND"; if (s.wired) it.note = T("wiredN", s.wired); }
-      else { it.on = "?"; it.st = ""; it.note = !d.scan ? (d.skip && d.skip.note ? d.skip.note : T("notScanN")) : T("noEcyN"); }
-      const fx = fixState(d, z); if (fx && fx.st !== "ok") it.note = [it.note, fixText(fx)].filter(Boolean).join(". ");
-      items.push(it);
-    }
-    for (const b of nostGroups(e.key)) { // online, never scanned: listed as ONLINE with "No sticker"
-      const bk = b.ecy ? "ECY" : String(b.name).toUpperCase().replace(/\s+/g, ""), base = x => ({ bk, bname: b.ecy ? undefined : b.name, room: "", n: "", model: x.model || "", dev: x.model || "", id: x.id, label: x.label || "", on: true, st: "", note: T("noStNote"), nost: true, src: "sticker" });
-      if (b.own) items.push(Object.assign(base(b.own), { port: "", bridge: true, bnote: T("noStNote") })); // (a bridge shows in its banner: the note goes there)
-      for (const p of b.ports) for (const x of p.list) items.push(Object.assign(base(x), { port: p.p === "" || isNaN(+p.p) ? p.p : +p.p }));
-    }
-    panels.push({ name: gw && L.gws[gw] ? L.gws[gw].label : e.name, items });
-  }
+  const L = liveIx(), panels = L.panels(T);
   if (!panels.length) { say(T("lvNone"), "bad"); return; }
   const when = Object.values(L.gws).map(g => g.at).sort().pop();
   let logo = null; try { await lib("logo.js"); logo = window.TaskyLogo.get(); } catch (e) { console.warn(e); }
@@ -2215,6 +2356,7 @@ history.replaceState({ scr: "jobs" }, "");
   if (ngw) { history.replaceState(history.state, "", location.pathname + location.search); try { ecyGot(JSON.parse(decodeURIComponent(ngw[1])), localStorage.getItem("tasky-scan-live-job") || (job && job.id)); if (ngw[2] === "set") setTimeout(() => toast(T("ecyPwSet"), "good"), 2600); } catch (e) { say(T("ecyBad"), "bad"); } }
   drawRecent();
   if (!by() && !job) setTimeout(() => { if (!by() && !sheetOpen) askName(); }, 300);
+  hubSyncAll("open");
 })();
 // Updates: a new version is downloaded in the background and waits; the green "Update Tasky Scan" button on the Jobs screen
 // shows when it is ready and switches to it (the job is saved first). "check for updates" asks the site now.
