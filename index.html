@@ -1561,10 +1561,15 @@ async function diagSend(st, id) {
   for (const gw of Object.keys(liveOf(id))) {
     for (const [field, api, flag] of [["svdo", "diag", "diagSent"], ["svdb", "svdb", "svdbSent"]]) {
       const rec = await efsGet(id, gw); if (!rec || !rec[field] || rec[flag] !== false) continue;
+      let done = true;
       try { await hubCallSt(st, api, { t: me.token, jid: st.jid, gw, at: rec.at, by: by(), [field]: b64(rec[field]) }, 120000); }
-      catch (e) { console.warn("hub " + api, e && e.code, e && e.message); return; }
+      catch (e) { console.warn("hub " + api, e && e.code, e && e.message);
+        // no connection: everything waits for the next try. The Hub answered no (a Hub older than 0.1.2 has no place for the
+        // .svdb, or it refused the file): this file is not offered again, the other files and Eclypses still go
+        if (!e || ["offline", "nonet", "web"].includes(e.code)) return;
+        done = "refused"; }
       const k = id + "|" + String(gw).toUpperCase(), cur = await efsGet(id, gw);
-      if (cur && cur.at === rec.at) { cur[flag] = true; await efsTx("readwrite", x => x.put(cur, k)).catch(() => {}); }
+      if (cur && cur.at === rec.at) { cur[flag] = done; await efsTx("readwrite", x => x.put(cur, k)).catch(() => {}); }
     }
   }
 }
