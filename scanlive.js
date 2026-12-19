@@ -147,10 +147,11 @@
   // what Tasky Hub shows for a job: the scan bar (as on the phone) and the Eclypse check (online counts include "no sticker")
   function summary(job, gws) {
     var S = SJ(), st = S.stats(job), L = make(job, gws), c = L.count(job.zones), ns = 0;
-    L.nost.forEach(function (l) { ns += l.length; });
+    L.nost.forEach(function (l) { ns += l.length; l.forEach(function (x) { var k = S.kindOf(x.model) || "other"; c.kind.on[k] = (c.kind.on[k] || 0) + 1; }); });
     var checked = Object.keys(gws || {}).map(function (g) { return gws[g].at; }).sort().pop() || "";
     return { pct: st.pct, total: st.total, done: st.done, left: st.leftTotal, scanned: st.scanned, skipped: st.skipped, conflicts: st.conflicts, extras: st.extras,
-      ecys: L.n, on: c.on + ns, off: c.off, nf: c.nf, notChecked: c.chk, nost: ns, checkedAt: checked };
+      ecys: L.n, on: c.on + ns, off: c.off, nf: c.nf, notChecked: c.chk, nost: ns, checkedAt: checked,
+      leftBy: st.left, kind: c.kind }; // leftBy / kind: { sensor, switch, relay, other } (Tasky Hub's bars, as the phone shows them)
   }
 
   root.TaskyScanLive = { make: make, mergeGws: mergeGws, summary: summary, scanIds: scanIds, ecyPortZ: ecyPortZ, fixText: fixText };
