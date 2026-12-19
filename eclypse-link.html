@@ -38,7 +38,7 @@ button.sec { background: #33404d; }
    password (what the Eclypse asks for on a new unit). Any other password is never touched.
    This file is plain ASCII on purpose (Tasky Scan uploads it as a text form). */
 "use strict";
-var VER = 4;
+var VER = 5;
 var OK_RETURN = /^(https:\/\/polybius11\.github\.io\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/;
 var last = null, pw = "", files = null;
 var CFG = { u: "admin", fp: "admin", sp: "Eclypse1234" };
@@ -104,6 +104,12 @@ function load(first) {
       .then(function (x) { return x != null && (!root || root.test(x)) ? x : null; }).catch(function () { return null; }); }
     return Promise.all([get("labels.json"), get("network_topology.txt"), get("profiles.xml", /<Profiles\b/), get("control_channels.xml", /<Control-Channels\b/), get("super_channels.xml", /<Super-Channels\b/)])
       .then(function (x) { files = { xml: t, labels: x[0], topo: x[1], profiles: x[2], channels: x[3], supers: x[4] }; return t; });
+  }).then(function (t) {
+    // (VER 5) the Diagnostic Reader's other files: Tasky Scan makes a diagnostic report (.svdo) of them. A missing one stays out
+    var D = ["health_metrics.txt", "discovery_stats.txt", "status.txt", "status.0.txt", "profile_status.xml"];
+    function txt(n) { return fetch("/ngw/" + n + "?rand=" + Date.now(), { cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.ok && !r.redirected ? r.text() : null; })
+      .then(function (x) { return x != null && !/^\s*<(!doctype html|html)/i.test(x) ? x : null; }).catch(function () { return null; }); }
+    return Promise.all(D.map(txt)).then(function (x) { files.diag = {}; D.forEach(function (n, i) { if (x[i] != null) files.diag[n] = x[i]; }); return t; });
   }).then(function (t) {
     last = parse(t); show(last); say("");
     var sent = send(last), ret = hashArg("return");
