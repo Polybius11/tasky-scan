@@ -41,13 +41,24 @@
     const nCol = sys.cols.find(c => c.name === "Name"), iCol = sys.cols.find(c => c.name === "Id"), tCol = sys.cols.find(c => c.name === "Type");
     for (let pg = 1; pg < b.length / PS; pg++) {
       if (b[pg * PS] !== 1 || u32(b, pg * PS + 4) !== 2) continue;
-      for (const r of rows(b, pg)) { if (r.del || r.ovf) continue;
-        const v = readRow(b.subarray(pg * PS + r.st, pg * PS + r.end), sys, [nCol, iCol, tCol]);
+      for (const r of rows(b, pg)) { if (r.del) continue;
+        let rp = pg, rr = r;
+        // a row flagged 0x8000 is a whole row here (AppData, Channels, HomeScreenSettings: 90-170 bytes); only a 4-byte one is a
+        // pointer to the row elsewhere (row number (1) + page (3))
+        if (r.ovf && r.end - r.st <= 4) {
+          const ptr = u32(b, pg * PS + r.st); rp = ptr >>> 8; rr = (rp > 0 && rp < b.length / PS) ? rows(b, rp)[ptr & 0xff] : null;
+          if (!rr || rr.del) continue; }
+        const v = readRow(b.subarray(rp * PS + rr.st, rp * PS + rr.end), sys, [nCol, iCol, tCol]);
         if (v.Type === 1 && v.Name && !/^MSys/.test(v.Name)) names[v.Name] = (v.Id & 0xffffff); }
     }
     const out = {}; for (const n in names) out[n] = tdef(b, names[n]);
     return out;
   }
+  // Jet 4 "compressed" text (after FF FE): one byte per character, a 00 byte switches to two-byte characters and back
+  function unJet(rb, a, z) { let s = "", one = true;
+    for (let i = a; i < z;) { if (rb[i] === 0) { one = !one; i++; continue; }
+      if (one) { s += String.fromCharCode(rb[i]); i++; } else { if (i + 1 >= z) break; s += String.fromCharCode(rb[i] | rb[i + 1] << 8); i += 2; } }
+    return s; }
   function readRow(rb, t, want) { // small reader for fixed ints and plain text (enough for MSysObjects + self-checks)
     const nc = u16(rb, 0), bm = (nc + 7) >> 3, end = rb.length - 1, nvar = u16(rb, end - bm - 1), out = {};
     const off = i => u16(rb, end - bm - 3 - i * 2);
@@ -56,7 +67,7 @@
       if (c.type === 1) { out[c.name] = !!has; continue; }
       if (!has) { out[c.name] = null; continue; }
       if (c.flags & 1) { const o = 2 + c.fixOff; out[c.name] = c.type === 3 ? (u16(rb, o) << 16 >> 16) : c.type === 4 ? (u32(rb, o) | 0) : c.type === 2 ? rb[o] : null; }
-      else if (c.varIdx < nvar) { const a = off(c.varIdx), z = off(c.varIdx + 1); out[c.name] = c.type === 10 ? (rb[a] === 0xff && rb[a + 1] === 0xfe ? "(compressed)" : fromUtf16(rb, a, z - a)) : null; }
+      else if (c.varIdx < nvar) { const a = off(c.varIdx), z = off(c.varIdx + 1); out[c.name] = c.type === 10 ? (rb[a] === 0xff && rb[a + 1] === 0xfe ? unJet(rb, a + 2, z) : fromUtf16(rb, a, z - a)) : null; }
     }
     return out;
   }
@@ -145,7 +156,10 @@
       }
       return { single: false, ptr: next };
     }
-    for (const n of FILL) {
+    // tables the shipped template keeps filled (AppData): emptied here first, then written like the others
+    const more = Object.keys(tables).filter(n => !FILL.includes(n) && cat[n] && Array.isArray(tables[n]));
+    for (const n of more) { for (const pg of poolPages(b, cat[n].page)) emptyPage(b, pg); w32(b, cat[n].page * PS + 16, 0); }
+    for (const n of FILL.concat(more)) {
       const t = cat[n], list = tables[n] || [], put = pager(b, poolPages(b, t.page), n);
       for (const rec of list) put(encodeRow(t, rec, putLval));
       w32(b, t.page * PS + 16, list.length);
@@ -212,7 +226,7 @@
     while ((m = re.exec(xml))) {
       const a = m[2], body = m[3], off = m[1] !== "Device", p = tag(body, "Parent"), fw = tag(body, "Firmware"), st = tag(body, "Settings");
       const d = { id: attr(a, "ID"), model: attr(a, "Model"), date: attr(a, "DateCode"), scheme: attr(a, "Scheme"), mask: attr(a, "Mask"), label: unx(txt(body, "Label")) || "",
-        parent: attr(p && p.a, "ID"), port: parseInt(attr(p && p.a, "Port"), 10), app: attr(fw && fw.a, "App"), boot: attr(fw && fw.a, "Boot"), caps: txt(body, "Capabilities") || "", settings: null, state: off ? 2050 : 0, comps: null };
+        parent: attr(p && p.a, "ID"), port: parseInt(attr(p && p.a, "Port"), 10), app: attr(fw && fw.a, "App"), boot: attr(fw && fw.a, "Boot"), caps: txt(body, "Capabilities") || "", settings: null, state: off ? 2 : 0, comps: null }; // offline = 2, as SensorView writes on its first connect (2050 = offline after having been online in that database)
       if (fw && fw.body) { // firmware parts (touch screens); SensorView keeps them by name. Unknown part types: leave out.
         const cs = []; const cre = /<Component\b([^>]*)\/?>/g; let c, ok = true;
         while ((c = cre.exec(fw.body))) { const n = COMP[parseInt(attr(c[1], "Type"), 16)]; if (!n) { ok = false; break; } cs.push({ Component: n, Version: attr(c[1], "Version"), Branch: attr(c[1], "Branch") }); }
@@ -314,14 +328,17 @@
     for (const z of T.Zones) for (let type = 1; type <= 3; type++) for (let ch = 1; ch <= 16; ch++)
       T.ZoneChannels.push({ ZoneChannelID: ++zc, ZoneID: z.ZoneID, ZoneChannelNumber: ch, ControlSignalType: type, ZoneChannelName: chName[z.ParentDeviceID + ":" + z.Port + ":" + type + ":" + ch] || "", SuperChannelNumber: null });
     // global channels (a switch or sensor controlling relays on other ports, bridges or Eclypses): SensorView's ChannelID is
-    // type * 256 + channel number - 1; its SuperChannelNumber is its own random key (not on the Eclypse), so Tasky makes a fixed one
+    // type * 256 + channel number - 1; its SuperChannelNumber is its own key (not on the Eclypse): a new SensorView database numbers
+    // them 65536, 65537, ... in the order of control_channels.xml (bench, Dec 19 2026: B, A, C -> 65536, 65537, 65538)
     for (const m of String(o.channels || "").match(/<Global-Channel\b[^>]*>/g) || []) {
       const ty = TYPE[(attr(m, "Type") || "").toLowerCase()], num = parseInt(attr(m, "ChannelNumber"), 10); if (!ty || !(num > 0)) continue;
-      const sc = (crc32(new TextEncoder().encode("tasky-global:" + ty + ":" + num)) >>> 1) || 1;
+      const sc = 65536 + T.SuperChannels.length;
       T.GlobalChannels.push({ ChannelID: ty * 256 + num - 1, GatewayID: gw.id, SuperChannelNumber: sc });
       T.SuperChannels.push({ SuperChannelNumber: sc, ChannelName: unx(attr(m, "Label") || "").slice(0, 50), ChannelType: ty });
     }
     profiles(o.profiles, gw.id, T);
+    // SensorView's own settings rows, as in a new SensorView database (no password: the gateway password row stays blank there too)
+    T.AppData = [{ Key: "GatewayPassword", Value: "" }, { Key: "IsFirstRun", Value: "False" }, { Key: "LastBacnetXmlChange", Value: "2026-12-03T11:52:14" }];
     return T;
   }
 
@@ -354,6 +371,10 @@
         T.ProfileCommands.push({ ProfileID: id, DeviceID: pk.slice(2, 10), CommandString: pk.slice(22, -4) });
       }
     });
+    // SensorView's list order (GlobalOrdering) on a new database: oldest LastModified first (bench, Dec 19 2026: 4 profiles; a
+    // guess from those 4), the file's order when equal. BacnetID stays the file's order (matched).
+    T.Profiles.map((p, i) => ({ p, i, t: p.TimeOfModification ? +p.TimeOfModification : Infinity }))
+      .sort((a, b) => a.t - b.t || a.i - b.i).forEach((x, k) => { x.p.GlobalOrdering = k + 1; });
   }
 
   const b64 = s => { if (typeof atob === "function") { const t = atob(s), o = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) o[i] = t.charCodeAt(i); return o; } return new Uint8Array(Buffer.from(s, "base64")); };
