@@ -234,6 +234,12 @@
     const pstat = parseProfileStatus(F['profile_status.xml']);
     const profiles = parseProfiles(F['profiles.xml']);
     const loc = parseLocation(F['devices.xml']);
+    // devices wired straight to an Eclypse port sit under a room line in network_topology.txt (no "Port n" line): take the port
+    // from devices.xml (<Parent ID=".." Port="n"/>)
+    { const re = /<(Device(?:-offline)?)\s[^>]*?\bID="([0-9A-Fa-f]{8})"([\s\S]*?)<\/\1>/g; let m;
+      while ((m = re.exec(F['devices.xml'] || ''))) {
+        const p = /<Parent\s+ID="([0-9A-Fa-f]{8})"\s+Port="(\d+)"/.exec(m[3]), n = N[m[2].toUpperCase()];
+        if (p && n && n.port == null && n.parent === p[1].toUpperCase()) n.port = +p[2]; } }
     const ev = parseStatus(F['status.0.txt']).concat(parseStatus(F['status.txt'])).sort((a, b) => a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0);
     const gw = topo.gateway || { id: gid, model: '', label: '' };
 
