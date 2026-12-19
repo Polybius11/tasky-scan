@@ -809,7 +809,7 @@
     opt = opt || {}; var J = jsPDFCtor(); if (!J) throw new Error("The PDF writer (jsPDF) is not loaded.");
     var say = function (m, fr) { if (opt.onProgress) try { opt.onProgress(m, fr); } catch (e) {} };
     var ix = index(job), st = stats(job), stamp = fmtAt(now()), by = ascii(opt.by || "");
-    ix.sv = typeof opt.sv === "function" ? opt.sv : null; // Database Labeler: every scanned ID marked ONLINE (in the .svdb) or OFFLINE
+    ix.svWhere = opt.svWhere || null; ix.sv = typeof opt.sv === "function" ? opt.sv : null; // Database Labeler: every scanned ID marked ONLINE (in the .svdb) or OFFLINE
     var pages = []; job.zones.forEach(function (z) { if (z.page && !z.net && pages.indexOf(z.page) < 0) pages.push(z.page); }); pages.sort(function (a, b) { return a - b; });
     var plan = job.hand ? handPlan(clone(job)) : null; // a hand-built job: its pages are drawn as vector (the riser first)
     if (plan) pages = plan.pages.map(function (x, i) { return i + 1; });
