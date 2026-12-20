@@ -367,7 +367,7 @@ const STR = {
     fxOk: "Fixed by {0} ({1}), online now", fxStill: "Marked fixed by {0} ({1}), still offline", fxWait: "Marked fixed by {0} ({1}): check the Eclypse",
     fxNote: "Note from {0} ({1})", fxChip: "FIXED?", fxGot: "Fixes from {0}: {1} devices. Check the Eclypse to confirm them.", fxSame: "Those fixes are already in this job.",
     fxMiss: "{0} could not be matched to a device.", fxNoJob: "That fixes file is for \"{0}\". Open that job first.",
-    hubJoin: "Join a job", hubRegT: "Register with the Hub", hubName: "Your name", hubCompany: "Company", hubContact: "Phone or email",
+    hubJoin: "Join a job", hubRegT: "Register with the Hub", hubName: "Your name", hubCompany: "Company", hubContact: "Phone or email", hubPhone: "Phone number", hubEmail: "Email",
     hubNotice: "Hub jobs are kept on the Hub owner's computer: the job, its drawings, your scans, your name and company. Jobs you open from a file stay on this phone only.",
     hubReg: "Register", hubAddr: "Hub address (only if you were given one)", hubCode: "Job code", hubQr: "Scan QR", hubJoinBtn: "Join", hubNeed: "Type the job code.", hubNoNet: "Can't reach Tasky Hub. Check this phone's internet.", hubErr_slow: "Too many wrong codes. Wait 10 minutes.", hubNeedName: "Type your name.",
     hubNoReach: "Can't reach the Hub at {0}. Check the address, and that the Hub's computer is on and this phone is on its network.",
@@ -431,7 +431,7 @@ const STR = {
     fxOk: "Arreglado por {0} ({1}), en línea ahora", fxStill: "Marcado como arreglado por {0} ({1}), sigue fuera de línea", fxWait: "Marcado como arreglado por {0} ({1}): revise el Eclypse",
     fxNote: "Nota de {0} ({1})", fxChip: "¿ARREGLADO?", fxGot: "Arreglos de {0}: {1} dispositivos. Revise el Eclypse para confirmarlos.", fxSame: "Esos arreglos ya están en este trabajo.",
     fxMiss: "{0} no se pudieron emparejar con un dispositivo.", fxNoJob: "Ese archivo de arreglos es para \"{0}\". Abra ese trabajo primero.",
-    hubJoin: "Unirse a un trabajo", hubRegT: "Registrarse en el Hub", hubName: "Su nombre", hubCompany: "Empresa", hubContact: "Teléfono o correo",
+    hubJoin: "Unirse a un trabajo", hubRegT: "Registrarse en el Hub", hubName: "Su nombre", hubCompany: "Empresa", hubContact: "Teléfono o correo", hubPhone: "Número de teléfono", hubEmail: "Correo electrónico",
     hubNotice: "Los trabajos del Hub se guardan en la computadora del dueño del Hub: el trabajo, sus planos, sus escaneos, su nombre y empresa. Los trabajos que abre desde un archivo quedan solo en este teléfono.",
     hubReg: "Registrarse", hubAddr: "Dirección del Hub (solo si se la dieron)", hubCode: "Código del trabajo", hubQr: "Escanear QR", hubJoinBtn: "Unirse", hubNeed: "Escriba el código del trabajo.", hubNoNet: "No se puede llegar a Tasky Hub. Revise el internet de este teléfono.", hubErr_slow: "Demasiados códigos equivocados. Espere 10 minutos.", hubNeedName: "Escriba su nombre.",
     hubNoReach: "No se puede llegar al Hub en {0}. Revise la dirección, que la computadora del Hub esté encendida y que este teléfono esté en su red.",
@@ -798,14 +798,15 @@ async function hubImages(st, id, map, have) {
   return got;
 }
 function hubSetGws(id, gws) { const all = liveAll(); all[id] = gws || {}; liveWrite(all); LV = null; }
-// Join a job: register once (name, company, phone or email), then the Hub address and the code (or its QR)
+// Join a job: register once (name, company, phone, email), then the Hub address and the code (or its QR)
 async function hubJoin(pre) {
   let me = hubMe(), url = hubUrl((pre && pre.url) || ""), code = (pre && pre.code) || "";
   for (;;) {
     let cam = null;
     const html = `<div class="hubf">${me ? "" : `<label>${esc(T("hubName"))}</label><input class="txt" name="name" maxlength="60" value="${esc(by())}" autocomplete="name">
       <label>${esc(T("hubCompany"))}</label><input class="txt" name="company" maxlength="80" autocomplete="organization">
-      <label>${esc(T("hubContact"))}</label><input class="txt" name="contact" maxlength="80" autocomplete="tel">`}
+      <label>${esc(T("hubPhone"))}</label><input class="txt" name="phone" type="tel" maxlength="24" autocomplete="tel" inputmode="tel">
+      <label>${esc(T("hubEmail"))}</label><input class="txt" name="email" type="email" maxlength="54" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">`}
       <label>${esc(T("hubCode"))}</label><input class="txt" name="code" maxlength="12" value="${esc(code)}" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:.12em">
       <label hidden>${esc(T("hubAddr"))}</label><input class="txt" hidden name="url" maxlength="120" value="${esc(url.replace(/^https:\/\//, ""))}" autocapitalize="off" spellcheck="false">
       <video class="hubcam" playsinline muted hidden></video></div>`;
@@ -828,8 +829,11 @@ async function hubJoin(pre) {
     try {
       busy(T("hubSyncing"));
       if (!url) { const f = await hubFind("code/" + code); url = f.url; hubId = f.hub; } // no address: the Hub is on the internet, the directory finds it
-      if (!me) { const r = await hubCall(url, "register", { name: vals.name, company: vals.company, contact: vals.contact, code }, 15000);
-        me = { pid: r.pid, token: r.token, name: vals.name, company: vals.company || "", contact: vals.contact || "" }; localStorage.setItem(HUB_ME, JSON.stringify(me));
+      // phone and email in their own boxes (user, Dec 19 2026); the Hub keeps one "contact" line and splits it again (the email
+      // is the part with @), so every Hub version reads it: "phone, email", at most 24 + 2 + 54 = the Hub's 80
+      const phone = String(vals.phone || "").trim(), email = String(vals.email || "").trim(), contact = [phone, email].filter(Boolean).join(", ");
+      if (!me) { const r = await hubCall(url, "register", { name: vals.name, company: vals.company, contact, phone, email, code }, 15000);
+        me = { pid: r.pid, token: r.token, name: vals.name, company: vals.company || "", contact, phone, email }; localStorage.setItem(HUB_ME, JSON.stringify(me));
         localStorage.setItem("tasky-scan-by", vals.name); drawFoot(); }
       localStorage.setItem(HUB_URL, url);
       const jr = await hubCall(url, "join", { t: me.token, code }, 15000);
