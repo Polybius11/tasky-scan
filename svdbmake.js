@@ -110,7 +110,9 @@
         else throw new Error("unsupported fixed column " + c.name);
       } else {
         if (c.type === 10) { const s = String(v); if (s.length > c.len / 2) throw new Error(c.name + " too long: " + s); vars[c.varIdx] = utf16(s); }
-        else if (c.type === 12) { const d = utf16(String(v)), h = new Uint8Array(12); if (d.length) { const ptr = putLval(d); w32(h, 0, d.length); h[3] = ptr.single ? 0x40 : 0; w32(h, 4, ptr.ptr); } vars[c.varIdx] = h; }
+        // memo: an empty one is "inline, length 0" (flag 0x80, as SensorView writes it); an all-zero header points Jet at page 0,
+        // which reads fine but makes any change to the row fail (SensorView's import updates AppData: "Failed to migrate AppData", Dec 19 2026)
+        else if (c.type === 12) { const d = utf16(String(v)), h = new Uint8Array(12); if (d.length) { const ptr = putLval(d); w32(h, 0, d.length); h[3] = ptr.single ? 0x40 : 0; w32(h, 4, ptr.ptr); } else h[3] = 0x80; vars[c.varIdx] = h; }
         else throw new Error("unsupported column " + c.name);
       }
     }
