@@ -43,5 +43,27 @@ using Tasky Scan and delete any copies.
 nLight, SensorView and ECLYPSE are trademarks of Acuity Brands, Inc. Tasky Scan
 is not affiliated with or endorsed by Acuity Brands.
 
-8. CONTACT
+8. OPEN-SOURCE SOFTWARE
+Tasky Scan includes software made by others, each under its own license:
+- pdf.js, Copyright Mozilla Foundation, Apache License 2.0
+  https://github.com/mozilla/pdf.js
+- jsPDF, Copyright James Hall and contributors, MIT License
+  https://github.com/parallax/jsPDF
+- JSZip, Copyright Stuart Knightley and contributors, MIT License (dual MIT / GPLv3,
+  used under MIT)  https://github.com/Stuk/jszip
+- ZXing for JavaScript, MIT License (a port of ZXing, Apache License 2.0)
+  https://github.com/zxing-js/library
+The phone app also includes:
+- Capacitor, Copyright Ionic, MIT License  https://capacitorjs.com
+- 7-Zip (7z-wasm), Copyright Igor Pavlov, GNU LGPL 2.1 with the unRAR restriction
+  https://www.7-zip.org  (library source: https://github.com/use-strict/7z-wasm).
+  It is a separate file (lib/7zz-wasm.js) that can be replaced.
+- mdb-reader, Copyright Andi Paetzold, MIT License
+  https://github.com/andipaetzold/mdb-reader
+- buffer, ieee754, base64-js, events, util, stream-browserify, string_decoder
+  (MIT or BSD-3-Clause)
+These terms do not change the licenses of that software. Their full license texts
+are at the addresses above.
+
+9. CONTACT
 TaskyLite@proton.me
