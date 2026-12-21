@@ -2,7 +2,8 @@
    used by Tasky Scan (mobile/tasky-scan/index.html) and Tasky Hub (hub/). app/assemble.py copies this file into both.
 
    gws = the Eclypse checks kept for one job: { <gateway ID>: { at, label, host, devs: { <device ID>: [on 0|1, parent ID, port,
-   model, label] } } } (one entry per Eclypse; checking the next Eclypse adds to it).
+   model, label] }, batt?: { <device ID>: Battery Status 1-5 } } } (one entry per Eclypse; checking the next Eclypse adds to
+   it; batt only when the check could read the Battery Status objects: the battery devices only, see battObjs below).
 
    make(job, gws) -> L: { n (Eclypses checked), gws, map, covered, ecyOf, ecyGw, brName, zoneOf, nost,
                           one(id, z), state(d, z), sv(id, d), fix(d, z), count(zones), nostGroups(ek, ecyPortsName), panels(T) }
@@ -22,7 +23,14 @@
     var gids = Object.keys(gws), map = new Map();
     gids.forEach(function (g) { map.set(g, { on: 1, parent: "", port: "", model: "nECY", gw: g });
       Object.keys(gws[g].devs || {}).forEach(function (id) { var v = gws[g].devs[id]; map.set(id, { on: v[0], parent: v[1], port: v[2], model: v[3], label: v[4], gw: g }); }); });
+    // Battery Status of the battery devices (rPOD Micro, rCMSB), when the check could read it: ID -> { v: 1-5, gw }
+    var batt = new Map();
+    gids.forEach(function (g) { var b = gws[g].batt; if (b && typeof b === "object") Object.keys(b).forEach(function (id) { var v = +b[id]; if (v >= 1 && v <= 5) batt.set(up(id), { v: v, gw: g }); }); });
     var L = { job: job, n: gids.length, gws: gws, map: map, covered: new Set(), ecyOf: new Map(), ecyGw: new Map(), brName: new Map(), zoneOf: new Map(), nost: new Map() };
+    // 1 Unknown, 2 Replace Battery, 3 Poor, 4 Fair, 5 Good; 0 = not read (no battery, or the check could not read it)
+    L.batt = function (id) { var x = batt.get(up(id)); return x ? x.v : 0; };
+    // the devices the Eclypse says need a new battery (2 = Replace Battery), every Eclypse of the job
+    L.battDue = function () { var n = 0; batt.forEach(function (x) { if (x.v === 2) n++; }); return n; };
     if (job) {
       var tr = S.tree(job), seen = new Set();
       tr.forEach(function (e) { e.bridges.forEach(function (b) { b.zones.forEach(function (z) {
@@ -130,11 +138,69 @@
           if (b.own) items.push(Object.assign(base(b.own), { port: "", bridge: true, bnote: T("noStNote") })); // (a bridge shows in its banner: the note goes there)
           b.ports.forEach(function (p) { p.list.forEach(function (x) { items.push(Object.assign(base(x), { port: p.p === "" || isNaN(+p.p) ? p.p : +p.p })); }); });
         });
-        panels.push({ name: gw && gws[gw] ? gws[gw].label : e.name, items: items });
+        var panel = { name: gw && gws[gw] ? gws[gw].label : e.name, items: items }, bat = battList(gw, items);
+        if (bat.length) panel.battery = bat; // TaskyPunch: the "Replace battery" section of this Eclypse
+        panels.push(panel);
       });
       return panels;
     };
+    // one Eclypse's devices at 2 = Replace Battery, placed like the other rows: a scanned (or "no sticker") device where the job
+    // has it, otherwise where the Eclypse's list has it. [{ id, model, label, bk, bname?, port, room }]
+    function battList(gw, items) {
+      var r = gws[gw], b = r && r.batt, devs = (r && r.devs) || {}, out = [];
+      if (!b || typeof b !== "object") return out;
+      Object.keys(b).forEach(function (k) {
+        if (+b[k] !== 2) return;
+        var id = up(k), it = null, v = devs[id], i;
+        for (i = 0; i < items.length && !it; i++) if (items[i].id && up(items[i].id) === id && items[i].on !== "?") it = items[i];
+        var o = { id: id, model: (v && v[3]) || (it && it.model) || "", label: (v && v[4]) || (it && it.label) || "", bk: "", port: "", room: "" };
+        if (it) { o.bk = it.bk; if (it.bname) o.bname = it.bname; o.port = it.port; o.room = it.room || ""; }
+        else if (v) {
+          var par = up(v[1]), pv = v[2];
+          if (par === up(gw)) o.bk = "ECY";
+          else if (par) o.bname = L.brName.get(par) || (devs[par] && devs[par][4]) || ((devs[par] && devs[par][3]) || "nBRG 8") + " " + par;
+          o.port = pv === "" || pv == null || isNaN(+pv) ? (pv || "") : +pv;
+        }
+        out.push(o);
+      });
+      return out;
+    }
     return L;
+  }
+  // ----- Battery Status over the Eclypse's REST API (read only). The "Battery Status" BACnet object (Acuity's nLight BMS guide:
+  // Multi-state 1-5, 1 Unknown, 2 Replace Battery, 3 Poor, 4 Fair, 5 Good; battery nLight devices only, e.g. rPOD Micro, rCMSB)
+  // is only there when the Eclypse's BACnet object mapping has "Battery Status" on (settings/features/batteryStatus,
+  // createBacnetObject). Its object name ends in _<device ID>, like the other mapped objects ("lobby pp_RelayStateP1_041AF8AC").
+  // a presentValue as the Eclypse writes it (a number, or the state's text) -> 1-5, 0 = not a battery level
+  function battLevel(v) {
+    var s = String(v == null ? "" : v).trim();
+    if (/^[1-5](\.0+)?$/.test(s)) return Math.round(+s);
+    return /replace/i.test(s) ? 2 : /poor/i.test(s) ? 3 : /fair/i.test(s) ? 4 : /good/i.test(s) ? 5 : /unknown/i.test(s) ? 1 : 0;
+  }
+  // the engine's resource list (GET engine/resources) -> the Battery Status objects [{ type (BACnet object type), inst, id (device) }]
+  function battObjs(rows) {
+    if (!Array.isArray(rows)) return [];
+    var out = [];
+    rows.forEach(function (r) {
+      if (!r || !r.bacnetObjectType || r.resourceNumber == null) return;
+      var nm = String(r.objectName || ""), m = /_([0-9A-F]{8})\s*$/i.exec(nm);
+      if (!m || !(/batt/i.test(String(r.resourceType || "")) || /_Batt[A-Za-z]*(P\d+)?_[0-9A-F]{8}\s*$/i.test(nm))) return;
+      out.push({ type: String(r.bacnetObjectType), inst: +r.resourceNumber, id: m[1].toUpperCase() });
+    });
+    return out;
+  }
+  // the REST path of a BACnet object type: multiStateInput -> multi-state-input
+  function battPath(t) { return String(t).replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase(); }
+  // the objects + each type's list with every property (GET objects/<type>?$expand=*($levels=3)) -> { <device ID>: 1-5 }
+  function battRead(objs, lists) {
+    var val = new Map(), out = {};
+    Object.keys(lists || {}).forEach(function (t) { (Array.isArray(lists[t]) ? lists[t] : []).forEach(function (o) {
+      if (!o || o.objectInstance == null) return;
+      var pv = (Array.isArray(o.bacnetProperties) ? o.bacnetProperties : []).filter(function (p) { return p && p.name === "presentValue"; })[0];
+      if (pv) val.set(t + ":" + (+o.objectInstance), pv.value);
+    }); });
+    (objs || []).forEach(function (o) { var lv = battLevel(val.get(o.type + ":" + o.inst)); if (lv) out[o.id] = lv; });
+    return out;
   }
   function fixText(x, T) { return T({ ok: "fxOk", still: "fxStill", wait: "fxWait", note: "fxNote" }[x.st], x.f.by || "?", SJ().fmtAt(x.f.at)) + (x.f.note ? ": " + x.f.note : ""); }
 
@@ -154,5 +220,6 @@
       leftBy: st.left, kind: c.kind }; // leftBy / kind: { sensor, switch, relay, other } (Tasky Hub's bars, as the phone shows them)
   }
 
-  root.TaskyScanLive = { make: make, mergeGws: mergeGws, summary: summary, scanIds: scanIds, ecyPortZ: ecyPortZ, fixText: fixText };
+  root.TaskyScanLive = { make: make, mergeGws: mergeGws, summary: summary, scanIds: scanIds, ecyPortZ: ecyPortZ, fixText: fixText,
+    battLevel: battLevel, battObjs: battObjs, battPath: battPath, battRead: battRead };
 })(typeof window !== "undefined" ? window : this);
