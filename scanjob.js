@@ -62,10 +62,10 @@
   function parseCode(text, opt) {
     var s = String(text == null ? "" : text).replace(/[\u0000-\u001f]/g, " ").trim(), m;
     if (!s) return { error: "empty", message: t("empty") };
-    if ((m = /[?&]A=([0-9A-Fa-f]{8})(?![0-9A-Fa-f])/.exec(s))) return { id: m[1].toUpperCase() };
+    if ((m = /[?&]A=([0-9A-Fa-f]{8})(?![0-9A-Fa-f])/i.exec(s))) return { id: m[1].toUpperCase() };
     // nLight AIR sticker QR: https://ps.abl.link/qr/?sn=*278A9281C2F0472407413&B=BC026EEF5831 -> the nLA = last 4 of B (5831),
     // printed as "nLA: 5831". SensorView names an AIR device "<nLA>_<group>" (5831_589), so the nLA is the AIR device's ID here.
-    if (/[?&]sn=/i.test(s) && (m = /[?&]B=([0-9A-Fa-f]{4,})(?![0-9A-Fa-f])/.exec(s))) return { id: m[1].slice(-4).toUpperCase(), air: true };
+    if (/[?&]sn=/i.test(s) && (m = /[?&]B=([0-9A-Fa-f]{4,})(?![0-9A-Fa-f])/i.exec(s))) return { id: m[1].slice(-4).toUpperCase(), air: true };
     // from an AIR sticker: "nLA 5831", or a bare "5831" when typed
     if ((m = /^nLA\s*[:#]?\s*([0-9A-Fa-f]{4})$/i.exec(s)) || (opt && opt.typed && (m = /^([0-9A-Fa-f]{4})$/.exec(s)))) return { id: m[1].toUpperCase(), air: true };
     if ((m = /\bnLW\s*[:=]?\s*([0-9A-Fa-f]{8})(?![0-9A-Fa-f])/i.exec(s))) return { id: m[1].toUpperCase() };
@@ -226,12 +226,13 @@
   }
   var isDone = function (d) { var s = status(d); return s === "scanned" || s === "conflict" || s === "skipped"; };
   function liveDevs(z) { return z.devices.filter(function (d) { return !d.removed; }); }
-  function stats(job, zonesSub) {
-    var ix = index(job), st = { total: 0, done: 0, scanned: 0, skipped: 0, skipNoNote: 0, conflicts: 0, dupes: 0, extras: 0, left: { sensor: 0, "switch": 0, relay: 0, other: 0 }, byKind: { sensor: 0, "switch": 0, relay: 0, other: 0 } };
+  // ix: the job's index() if the caller has it (exportPdf calls this per page); else built once, only when a scan needs the dupe check
+  function stats(job, zonesSub, ix) {
+    var st = { total: 0, done: 0, scanned: 0, skipped: 0, skipNoNote: 0, conflicts: 0, dupes: 0, extras: 0, left: { sensor: 0, "switch": 0, relay: 0, other: 0 }, byKind: { sensor: 0, "switch": 0, relay: 0, other: 0 } };
     (zonesSub || job.zones).forEach(function (z) { liveDevs(z).forEach(function (d) {
       var s = status(d);
       if (s === "conflict") st.conflicts++;
-      if ((d.scan && ix.byId.get(d.scan.id).length > 1)) st.dupes++;
+      if (d.scan && (ix || (ix = index(job))).byId.get(d.scan.id).length > 1) st.dupes++;
       if (d.extra) { st.extras++; return; }
       st.total++; st.byKind[d.kind] = (st.byKind[d.kind] || 0) + 1;
       if (s === "scanned" || s === "conflict") { st.done++; st.scanned++; } else if (s === "skipped") { st.done++; st.skipped++; } else { st.left[d.kind] = (st.left[d.kind] || 0) + 1; if (s === "skipnote") st.skipNoNote++; }
@@ -808,7 +809,7 @@
   async function exportPdf(job, images, opt) {
     opt = opt || {}; var J = jsPDFCtor(); if (!J) throw new Error("The PDF writer (jsPDF) is not loaded.");
     var say = function (m, fr) { if (opt.onProgress) try { opt.onProgress(m, fr); } catch (e) {} };
-    var ix = index(job), st = stats(job), stamp = fmtAt(now()), by = ascii(opt.by || "");
+    var ix = index(job), st = stats(job, null, ix), stamp = fmtAt(now()), by = ascii(opt.by || "");
     ix.svWhere = opt.svWhere || null; ix.sv = typeof opt.sv === "function" ? opt.sv : null; // Database Labeler: every scanned ID marked ONLINE (in the .svdb) or OFFLINE
     var pages = []; job.zones.forEach(function (z) { if (z.page && !z.net && pages.indexOf(z.page) < 0) pages.push(z.page); }); pages.sort(function (a, b) { return a - b; });
     var plan = job.hand ? handPlan(clone(job)) : null; // a hand-built job: its pages are drawn as vector (the riser first)
@@ -836,7 +837,7 @@
       say("Finding blank spots for the IDs on page " + (pi + 1), (pi + 0.5) / (pages.length + 2));
       var ink = null; try { ink = await inkMap(zs, images, pg, f, tl); } catch (e) { ink = null; }
       // the header line goes in a corner with no drawing under it (top left when it is blank, as before)
-      var hs = 1.6 * f, ps = stats(job, zs), pc = ix.sv ? svCount(zs, ix) : null;
+      var hs = 1.6 * f, ps = stats(job, zs, ix), pc = ix.sv ? svCount(zs, ix) : null;
       var txt = pc ? ascii(job.job) + "  -  page " + p + "  -  SensorView check: " + pc.on + " online, " + pc.off + " offline" + (pc.todo ? ", " + pc.todo + " not scanned" : "") + " on this page  -  " + stamp + (by ? " by " + by : "") + "  -  Tasky lite Database Labeler"
         : ascii(job.job) + "  -  page " + p + "  -  " + ps.done + " of " + ps.total + " done on this page  -  job " + st.pct + "% done  -  exported " + stamp + (by ? " by " + by : "") + "  -  " + ascii(opt.app || "Tasky Scan");
       doc.setFont("helvetica", "bold"); doc.setFontSize(hs); var tw = doc.getTextWidth(txt), hw = tw * 1.05 + hs, hh = hs * 1.6; // a little spare: viewers' bold fonts run wider
@@ -1488,7 +1489,8 @@
   // the next device to scan: in this zone after `after`, else the first not done in the next zones (tree order)
   function nextDevice(job, zkey, after) {
     var zi = job.zones.findIndex(function (z) { return z.key === zkey; }); if (zi < 0) zi = 0;
-    var z = job.zones[zi], ds = liveDevs(z), i = after ? ds.findIndex(function (d) { return d.key === after; }) : -1;
+    var z = job.zones[zi]; if (!z) return null; // a job with no rows yet
+    var ds = liveDevs(z), i = after ? ds.findIndex(function (d) { return d.key === after; }) : -1;
     for (var k = i + 1; k < ds.length; k++) if (!isDone(ds[k])) return { zone: z.key, dev: ds[k].key, same: true };
     for (var k2 = 0; k2 <= i; k2++) if (!isDone(ds[k2])) return { zone: z.key, dev: ds[k2].key, same: true };
     for (var n = 1; n <= job.zones.length; n++) { var zz = job.zones[(zi + n) % job.zones.length], d = liveDevs(zz).find(function (x) { return !isDone(x); }); if (d) return { zone: zz.key, dev: d.key, same: false }; }
