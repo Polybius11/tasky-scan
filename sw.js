@@ -1,12 +1,13 @@
 /* Tasky Scan service worker: keeps every file of the app on the phone so it works with no signal.
    Cache first, nothing is ever fetched from anywhere but this site. app/assemble.py rewrites VERSION when any file changes,
    so a phone picks up a new version the next time it opens the app with a connection. */
-const VERSION = "328337352f12";
+const VERSION = "2873498ba60f";
 const CACHE = "tasky-scan-" + VERSION;
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "scanjob.js", "scanlive.js", "hubsync.js", "riser.js", "LICENSE.txt", "eclypse-link.html", "punchxl.js", "xl.js", "svdbmake.js", "logo.js", "nla.js", "diagview.js",
   "lib/pdf.min.js", "lib/pdf.worker.min.js", "lib/jspdf.min.js", "lib/zxing.min.js", "lib/jszip.min.js",
-  "icons/tasky-192.png", "icons/tasky-512.png", "icons/tasky-maskable-512.png", "icons/tasky-180.png", "icons/tasky-32.png", "icons/eclypse-wifi.png"
+  "icons/tasky-192.png", "icons/tasky-512.png", "icons/tasky-maskable-512.png", "icons/tasky-180.png", "icons/tasky-32.png", "icons/eclypse-wifi.png",
+  "guides/Tasky Scan - How to use.pdf", "guides/Tasky Scan - Como usar.pdf"
 ];
 // A new version waits until the user presses "Update" on the Jobs screen (it posts "skip"), so nothing changes in the middle of
 // a scan. The first time, the app running may be an older one with no Update button: then it takes over at once (as before).
