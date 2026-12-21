@@ -10,8 +10,10 @@
 //         model?, pname? (name on the print), type?, src? ("sticker" | "plan": where a NOT FOUND device comes from), behind? (its bridge is down),
 //         bridge rows: feed? ("BRIDGE_HUB port 2"), fbk? + fport? (the bridge key and port that feed it),
 //         nost? (Tasky Scan: online on the Eclypse but never scanned: listed even though it is online) }
-// panel: { name, items, ecy?: { model, id } }
+// panel: { name, items, ecy?: { model, id }, battery?: [{ id, model, label, bk, bname?, port, room }] }
 //   A bridge's own row has port "" and bridge: true.
+//   battery (Tasky Scan / Tasky Hub): the devices the Eclypse says need a new battery (Battery Status 2 = Replace Battery):
+//   a "Replace battery" section at the top of that Eclypse (tab and web page). opts.words.batt / battNote: its wording.
 (function () {
   const NAVY = "1C2752", GRY = "5D6685", RED = "C62828", ORG = "E65100", BLU = "1565C0", GRN = "2E7D32", PUR = "6A1B9A";
   const BRIDGE_BG = "1F4E9E", PORT_BG = "DCE6F7", PORT_C = "16306B";
@@ -162,6 +164,19 @@
       { v: note, o: { ...base, c: kk === "on" || kk === "todo" ? "3C4566" : k.c, w: 1 } }
     ] };
   }
+  // ----- the "Replace battery" section (panel.battery) -----
+  const BATT = { t: "Replace battery", note: "The Eclypse says these battery devices need a new battery (rPOD Micro, rCMSB)." };
+  const battWords = opts => ({ t: (opts && opts.words && opts.words.batt) || BATT.t, note: (opts && opts.words && opts.words.battNote) || BATT.note });
+  // the panel's battery list in tree order, each with where it is: bridge · Port n · room, the bridge named as the tree names it
+  // (a bridge key's name from any row of the panel that has one)
+  function battPrep(p) {
+    const l = p && Array.isArray(p.battery) ? p.battery : [], bn = new Map();
+    if (!l.length) return [];
+    (p.items || []).forEach(it => { const k = String(it.bk || "").toUpperCase(); if (k && it.bname && !bn.has(k)) bn.set(k, it.bname); });
+    return l.map(b => { const k = String(b.bk || "").toUpperCase(), br = k === "ECY" ? "nECY PORTS" : b.bname || bn.get(k) || bridgeName(b.bk) || "";
+      return Object.assign({}, b, { br, where: [br, portNum(b.port) != null ? "Port " + b.port : "", b.room || ""].filter(Boolean).join(" · ") }); })
+      .sort((a, b) => cmpBridge(a.bk === "ECY" ? "ECY" : a.br, b.bk === "ECY" ? "ECY" : b.br) || (portNum(a.port) ?? 1e9) - (portNum(b.port) ?? 1e9) || String(a.id).localeCompare(String(b.id)));
+  }
   const banner = (v, o, h) => ({ h: h || 26, cells: [{ v, span: NC, o: { b: 1, v: "center", ...o } }] });
   const header = () => ({ h: 24, cells: HEAD.map(v => ({ v, o: { b: 1, c: "FFFFFF", bg: "2D3A6B", bd: 1, h: "center", v: "center" } })) });
   const devCount = list => { const dv = list.filter(i => i.on != null && !i.bridge), off = dv.filter(i => i.on === false).length; return { n: dv.length, off }; };
@@ -185,7 +200,7 @@
 
   // One Eclypse tab. all = every port (checklist); otherwise only bridges/ports with a problem (punch list).
   // Outline: bridge rows level 0, ports 1, devices 2, so Excel's 1 2 3 buttons show bridges / ports / everything.
-  function ecySheet(title, sub, items, all, ecy) {
+  function ecySheet(title, sub, items, all, ecy, bat, W) {
     const rows = [banner(title, { sz: 18, c: "FFFFFF", bg: NAVY }, 36), banner(sub, { i: 1, b: 0, sz: 10, c: GRY, bg: "EEF1F8" }, 20), null, header()];
     // rows a tick can recolor: Online always turns a row green; Offline turns red only rows that are not colored by a known problem
     const tickRows = [], devRows = [];
@@ -200,6 +215,18 @@
     if (panelWide.length) {
       rows.push(treeRow(1, `FIX FIRST: network / wiring faults on this Eclypse`, { bg: RED, c: "FFFFFF", st: `${panelWide.length} fault${panelWide.length > 1 ? "s" : ""}`, g: "These often bring devices back by themselves." }));
       panelWide.forEach(it => put(it, 2, 1));
+    }
+    // Replace battery: one row per device, where it is in the Notes column (not a tick row: online / offline counts stay as they are)
+    bat = bat || [];
+    if (bat.length) {
+      rows.push(treeRow(1, W.t.toUpperCase(), { bg: ORG, c: "FFFFFF", st: String(bat.length), stc: "FFFFFF", g: W.note }));
+      const base = { bd: 1, v: "center" };
+      bat.forEach(b => rows.push({ lvl: 1, h: 20, cells: [{ v: "", o: base }, { v: "", o: base },
+        { v: svName(b.model, b.id) || "(device)", o: { ...base, ind: 2, c: "1C2752" } },
+        { v: W.t, o: { ...base, b: 1, sz: 10, c: ORG, bg: "FFEBD6", h: "center" } },
+        { v: b.label || "", o: { ...base, b: 1, c: "1C2752" } }, { v: "", o: base },
+        { v: typeOf({}, b.model), o: { ...base, c: "3C4566" } },
+        { v: b.where, o: { ...base, c: "3C4566", w: 1 } }] }));
     }
     const byB = new Map();
     for (const it of rest) { const k = String(it.bk || "").toUpperCase() || (it.bname ? "~" + it.bname : ""); if (!byB.has(k)) byB.set(k, []); byB.get(k).push(it); }
@@ -249,7 +276,7 @@
       cnt(`"Offline  "&COUNTIF(B${TOP + 1}:B${last},"☑")`, RED, "FBE3E1"),
       { v: `Total  ${devs}`, o: { b: 1, sz: 11, c: NAVY, bg: "F5F7FC", h: "center", v: "center", bd: 1 } },
       { v: "", span: 2, o: { bg: "F5F7FC" } }, null] };
-    const tab = items.some(it => it.st === "BRIDGE DOWN" || it.st === "URGENT") ? RED : items.some(isProblem) ? ORG : GRN;
+    const tab = items.some(it => it.st === "BRIDGE DOWN" || it.st === "URGENT") ? RED : items.some(isProblem) || bat.length ? ORG : GRN;
     const blocksOf = list => { const bl = []; for (const r of list) { const b = bl[bl.length - 1]; if (b && b[1] === r - 1) b[1] = r; else bl.push([r, r]); } return bl; };
     const rule = (list, col, dxf) => { const bl = blocksOf(list); return bl.length ? `<conditionalFormatting sqref="${bl.map(([a, b]) => `A${a}:${LASTCOL}${b}`).join(" ")}"><cfRule type="expression" dxfId="${dxf}" priority="{P}"><formula>$${col}${bl[0][0]}="☑"</formula></cfRule></conditionalFormatting>` : ""; };
     const cf = [rule(devRows, "A", 2), rule(tickRows, "B", 1)].filter(Boolean);
@@ -271,28 +298,28 @@
     const all = !!opts.all, kind = all ? "DEVICE CHECKLIST" : "PUNCH LIST";
     const panels = (opts.panels || []).filter(p => p.items.length || !all).slice().sort((a, b) => cmpEcy(a.name, b.name));
     const list = panels.concat(opts.loose && opts.loose.items.length ? [{ name: opts.loose.name, items: opts.loose.items, loose: true }] : []);
-    const out = [], used = new Set(["SUMMARY"]);
+    const out = [], used = new Set(["SUMMARY"]), W = battWords(opts), nBatt = p => battPrep(p).length, anyBatt = list.some(p => nBatt(p));
     const sum = [banner(`${kind}   ·   ${opts.title || "Job"}`, { sz: 18, c: "FFFFFF", bg: NAVY }, 36),
       banner(opts.sub || "One tab per Eclypse, in floor order. Inside each tab: bridge by bridge, port by port.", { i: 1, b: 0, sz: 10, c: GRY, bg: "EEF1F8" }, 20), { h: 10, cells: [] }];
     const th = v => ({ v, o: { b: 1, c: "FFFFFF", bg: "2D3A6B", bd: 1, h: "center", v: "center", w: 1 } });
-    sum.push({ h: 30, cells: [{ ...th("Eclypse"), span: 2 }, null, th("Online"), th("Offline"), th("Bridges offline"), th("Faults / moved"), th("Total devices"), th("Ports to visit"), th("")] });
+    sum.push({ h: 30, cells: [{ ...th("Eclypse"), span: 2 }, null, th("Online"), th("Offline"), th("Bridges offline"), th("Faults / moved"), th("Total devices"), th("Ports to visit"), th(anyBatt ? W.t : "")] });
     const num = (n, c, bg, good) => ({ v: n, o: { b: 1, sz: 13, c: n || good ? c : GRN, bg: n || good ? bg : "E3F2E8", bd: 1, h: "center", v: "center" } });
-    const T = { devs: 0, on: 0, off: 0, nf: 0, down: 0, fault: 0, moved: 0, pv: 0 };
+    const T = { devs: 0, on: 0, off: 0, nf: 0, down: 0, fault: 0, moved: 0, pv: 0, bat: 0 };
     for (const p of list) {
-      const t = tally(p.items), pv = portsToVisit(p.items); for (const k in t) T[k] += t[k]; T.pv += pv;
+      const t = tally(p.items), pv = portsToVisit(p.items), nb = nBatt(p); for (const k in t) T[k] += t[k]; T.pv += pv; T.bat += nb;
       sum.push({ h: 26, cells: [{ v: p.name || "Eclypse not known", span: 2, o: { b: 1, sz: 12, c: NAVY, bd: 1, v: "center" } }, null,
         num(t.on, GRN, "E3F2E8", true), num(t.off, RED, "FBE3E1"), num(t.down, RED, "FBE3E1"), num(t.fault + t.moved, BLU, "E3EEFB"),
-        num(t.devs, NAVY, "F5F7FC", true), num(pv, ORG, "FFEBD6"), { v: "", o: {} }] });
+        num(t.devs, NAVY, "F5F7FC", true), num(pv, ORG, "FFEBD6"), anyBatt ? num(nb, ORG, "FFEBD6") : { v: "", o: {} }] });
     }
     if (list.length > 1) sum.push({ h: 26, cells: [{ v: "All", span: 2, o: { b: 1, sz: 12, c: NAVY, bg: "EEF1F8", bd: 1, v: "center" } }, null,
-      num(T.on, GRN, "E3F2E8", true), num(T.off, RED, "FBE3E1"), num(T.down, RED, "FBE3E1"), num(T.fault + T.moved, BLU, "E3EEFB"), num(T.devs, NAVY, "EEF1F8", true), num(T.pv, ORG, "FFEBD6"), { v: "", o: {} }] });
+      num(T.on, GRN, "E3F2E8", true), num(T.off, RED, "FBE3E1"), num(T.down, RED, "FBE3E1"), num(T.fault + T.moved, BLU, "E3EEFB"), num(T.devs, NAVY, "EEF1F8", true), num(T.pv, ORG, "FFEBD6"), anyBatt ? num(T.bat, ORG, "FFEBD6") : { v: "", o: {} }] });
     sum.push({ h: 12, cells: [] }, banner("How to use this list", { sz: 12, c: "FFFFFF", bg: "3949AB" }));
     for (const t of ["1.  Open the tab for your Eclypse (they are in floor order).",
       "2.  If the tab starts with a RED section, fix those network / wiring faults first: they often bring devices back by themselves.",
       "3.  Each tab reads like SensorView's Network tree: the Eclypse, then each bridge (dark blue bar), then each port with its zone (light blue bar), then every device on it as SensorView names it (model and ID). A RED bridge bar means the bridge itself is offline (or SensorView doesn't have it at all). \"feeds BRIDGE_5\" on a port means that port feeds that bridge.",
       "4.  Fold it: the 1 2 3 buttons at the top left of a tab show only the bridges (1), the bridges and ports (2) or every device (3). The + / − beside a bridge or port folds just that one. The Status column says what is wrong with each device (words below); an orange port bar means nothing on that port is online.",
       all ? "5.  Tick Online or Offline for each device (tap the box and pick ☑). Online rows turn green, offline rows red." : "5.  Only ports with a problem are listed, with every device on them. When a device comes back, tick Online (tap the box and pick ☑). The row turns green.",
-      "6.  When finished, run a rediscovery in SensorView and check again."])
+      "6.  When finished, run a rediscovery in SensorView and check again."].concat(anyBatt ? ["7.  " + W.t + ": " + W.note + " They are listed at the top of their Eclypse's tab, with the bridge, port and room in the Notes column."] : []))
       sum.push({ cells: [{ v: t, span: SUMC, o: { w: 1, bg: "F5F7FC", bd: 1 } }] });
     sum.push({ h: 12, cells: [] }, banner("Status column", { sz: 12, c: "FFFFFF", bg: "3949AB" }));
     for (const [k, txt] of [["on", "Online in SensorView."], ...(all ? [["todo", "Not checked yet: tick Online or Offline."]] : []),
@@ -302,13 +329,14 @@
       ["check", "Double-check on site: the ID may be one character off, it is wired somewhere other than the drawings show, or a network fault (the Notes say which)."]])
       sum.push({ cells: [{ v: STATUS[k] + (SUB[k] ? " · " + SUB[k] : ""), span: 3, o: { b: 1, c: KIND[k].c, bg: KIND[k].bg, h: "center", bd: 1, w: 1 } }, null, null, { v: txt, span: SUMC - 3, o: { bd: 1, w: 1 } }] });
     sum.push({ cells: [{ v: "Wired elsewhere", span: 3, o: { b: 1, c: KIND.check.c, bg: KIND.check.bg, h: "center", bd: 1 } }, null, null, { v: "SensorView has these devices on another bridge or port than the drawings or sticker sheets show. Move the cable or mark the prints as-built.", span: SUMC - 3, o: { bd: 1, w: 1 } }] });
+    if (anyBatt) sum.push({ cells: [{ v: W.t, span: 3, o: { b: 1, c: ORG, bg: "FFEBD6", h: "center", bd: 1 } }, null, null, { v: W.note, span: SUMC - 3, o: { bd: 1, w: 1 } }] });
     sum.push({ cells: [{ v: "Red bridge bar", span: 3, o: { b: 1, c: "FFFFFF", bg: RED, h: "center", bd: 1 } }, null, null, { v: "The bridge is OFFLINE (not answering, or SensorView doesn't have it), so nothing below it can be online. Check its power and the cable up to the hub / Eclypse.", span: SUMC - 3, o: { bd: 1, w: 1 } }] });
     out.push({ name: "SUMMARY", tab: NAVY, widths: [20, 10, 12, 12, 12, 14, 14, 14, 30], rows: sum, freeze: 2 });
     for (const p of list) {
       const t = tally(p.items);
       let nm = String(p.name || "Eclypse not known").replace(/[\\\/?*\[\]:]/g, " ").slice(0, 28).trim() || "Eclypse"; while (used.has(nm)) nm += "_"; used.add(nm);
       const sub = p.loose ? (opts.loose.note || "Not tied to any Eclypse.") : [opts.title, `${t.on} of ${t.devs} devices online`, t.off ? `${t.off} offline` : "", t.down ? `${t.down} bridge${t.down > 1 ? "s" : ""} offline` : "", all ? "every port" : "only ports with a problem"].filter(Boolean).join("   ·   ");
-      out.push({ name: nm, ...ecySheet(`${p.name || "Eclypse not known"}   ·   ${kind}`, sub, p.items, all, { name: p.name || "Eclypse not known", ...(p.ecy || {}) }) });
+      out.push({ name: nm, ...ecySheet(`${p.name || "Eclypse not known"}   ·   ${kind}`, sub, p.items, all, { name: p.name || "Eclypse not known", ...(p.ecy || {}) }, battPrep(p), W) });
     }
     return out.concat(opts.extra || []);
   }
@@ -380,10 +408,13 @@
     const noteRow = it => { const kk = kindOf(it); return `<li class="nt k-${kk}" data-f="${E([it.dev, it.note].join(" ").toLowerCase())}">${pill(statusOf(it), kk)}<span>${E([it.dev, it.note].filter(Boolean).join(" · "))}</span></li>`; };
     const rows = l => l.map(it => it.on == null ? noteRow(it) : devRow(it)).join("");
     let body = "", sumRows = "";
-    const T = { devs: 0, on: 0, off: 0, nf: 0 };
+    const T = { devs: 0, on: 0, off: 0, nf: 0, bat: 0 }, W = battWords(opts), anyBatt = list.some(p => battPrep(p).length);
+    // Replace battery: a section at the top of its Eclypse (plain rows: no ticks, not in the online / offline counts)
+    const battRow = b => `<li class="nt k-batt" data-f="${E([b.id, b.label, b.model, b.where].filter(Boolean).join(" ").toLowerCase())}">${pill(W.t, "batt")}<span class="nm">${E(svName(b.model, b.id) || "(device)")}</span><span class="lb">${E(b.label || "")}</span><span class="pn">${E(b.where)}</span></li>`;
     for (const p of list) {
       const g = groups(p.items, all), t = tally(p.items); for (const k in T) T[k] += t[k];
-      sumRows += `<tr><td><b>${E(p.name || "Eclypse not known")}</b></td><td class="ok">${t.on}</td><td class="${t.off ? "bad" : ""}">${t.off}</td><td>${t.devs}</td></tr>`;
+      const bat = battPrep(p); T.bat += bat.length;
+      sumRows += `<tr><td><b>${E(p.name || "Eclypse not known")}</b></td><td class="ok">${t.on}</td><td class="${t.off ? "bad" : ""}">${t.off}</td><td>${t.devs}</td>${anyBatt ? `<td class="${bat.length ? "warn" : ""}">${bat.length}</td>` : ""}</tr>`;
       let h = "";
       if (g.faults.length) h += `<ul class="rows faults">${rows(g.faults)}</ul>`;
       if (g.ecyOwn.length) h += `<ul class="rows">${rows(g.ecyOwn)}</ul>`;
@@ -399,10 +430,11 @@
         h += `<details class="brg${b.down || b.nf ? " down" : ""}" open><summary><span class="tag">${b.ecyPorts ? "ECY" : "BRG"}</span><b>${E(b.name)}</b><span class="id">${E(b.label)}</span>${b.feed ? `<span class="fd">on ${E(b.feed)}</span>` : ""}${b.bnote ? `<span class="warn">${E(b.bnote)}</span>` : ""}${bst}</summary>${bh}</details>`;
       }
       if (!h) h = `<p class="none">${all ? "No devices." : "Nothing to fix here: every device is online."}</p>`;
+      if (bat.length) h = `<details class="batt" open><summary><span class="tag">BAT</span><b>${E(W.t)}</b><span class="id">${E(W.note)}</span><span class="c bad">${bat.length}</span></summary><ul class="rows">${bat.map(battRow).join("")}</ul></details>` + h;
       const e = p.ecy || {};
       body += `<details class="ecy" open><summary><span class="tag">ECY</span><b>${E(p.name || "Eclypse not known")}</b>${e.id ? `<span class="id">${E((e.model || "nECY") + " (" + e.id + ")")}</span>` : ""}${cnt(p.items)}</summary>${p.note ? `<p class="small">${E(p.note)}</p>` : ""}${h}</details>`;
     }
-    const legend = ["on", ...(all ? ["todo"] : []), "off", "sticker", "print", "check"].map(k => `<li>${pill(STATUS[k], k, SUB[k])} ${E(KIND[k].t)}</li>`).join("");
+    const legend = ["on", ...(all ? ["todo"] : []), "off", "sticker", "print", "check"].map(k => `<li>${pill(STATUS[k], k, SUB[k])} ${E(KIND[k].t)}</li>`).join("") + (anyBatt ? `<li>${pill(W.t, "batt")} ${E(W.note)}</li>` : "");
     const css = `
 *{box-sizing:border-box}body{margin:0;font:15px/1.4 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#18212b;background:#eef1f4}
 header{background:#1C2752;color:#fff;padding:14px 18px}header .logo{float:right;max-height:46px;max-width:170px;margin:0 0 6px 12px;background:#fff;border-radius:4px;padding:3px}header h1{margin:0;font-size:21px}header p{margin:4px 0 0;opacity:.85;font-size:13px}
@@ -427,7 +459,8 @@ li.dv.t-on{background:#e3f2e8}li.dv.t-off{background:#fbe3e1}
 li.nt{display:flex;gap:8px;align-items:center;padding:6px 8px;font-weight:600;border-bottom:1px solid #e6eaf0}li.nt.k-check{background:#f3eafa;color:#6a1b9a}li.nt.k-sticker{background:#fbe3e1;color:#b71c1c}
 .pill{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;text-align:center;white-space:nowrap}.pill small{display:block;font-size:9.5px;font-weight:600;line-height:1.1}
 .k-on .pill,.pill.k-on{background:#e3f2e8;color:#1b5e20}.pill.k-todo{background:#eef1f4;color:#5d6b7a}.pill.k-sticker,.pill.k-off,.pill.k-behind{background:#f6c4bf;color:#b71c1c}.pill.k-off,.pill.k-behind{border-radius:9px}
-.pill.k-print{background:#fff2b3;color:#6d4c00}.pill.k-check{background:#eadcf5;color:#6a1b9a}
+.pill.k-print{background:#fff2b3;color:#6d4c00}.pill.k-check{background:#eadcf5;color:#6a1b9a}${anyBatt ? `
+.pill.k-batt{background:#ffebd6;color:#e65100}.batt{margin:6px 4px 6px 10px}.batt>summary{background:#E65100;color:#fff}li.nt.k-batt{background:#fff8f0;color:#18212b;font-weight:400}li.nt.k-batt .pn{margin-left:auto}` : ""}
 .nm{font-family:Consolas,ui-monospace,monospace;font-size:13px}.lb{font-weight:700}.pn,.ty{color:#3c4566;font-size:13.5px}.no{font-size:13px;color:#8a3b00}
 .tk{display:flex;gap:4px}.t{width:30px;height:30px;border:1.5px solid #b9c3cf;border-radius:6px;background:#fff;font-weight:700;cursor:pointer;color:#b9c3cf}
 .t-on .t.on{background:#2e7d32;border-color:#2e7d32;color:#fff}.t-off .t.off{background:#c62828;border-color:#c62828;color:#fff}
@@ -478,7 +511,7 @@ if(file&&navigator.canShare&&navigator.canShare({files:[file]}))navigator.share(
     return fix(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(kind + " · " + (opts.title || "Job"))}</title><style>${css}</style></head><body>
 <header>${opts.logo && /^data:image\/(png|jpeg);/.test(opts.logo.url || "") ? `<img class="logo" src="${E(opts.logo.url)}" alt="">` : ""}<h1>${E(kind)} · ${E(opts.title || "Job")}</h1><p>${E(opts.sub || "")}${opts.sub ? " · " : ""}made ${E(when)} with ${E(opts.app || "Tasky lite")}. Works offline in any browser. Tap an Eclypse, bridge or port to fold it.</p></header>
 <div class="bar"><input type="search" id="q" placeholder="Find a device ID, label, room or model"><button type="button" id="xa">Unfold all</button><button type="button" id="ca">Fold to bridges</button>${all ? `<label><input type="checkbox" id="pr"> Only problems</label>` : ""}<button type="button" id="pp">Print</button>${fb ? `<button type="button" id="fxs" class="fxs" disabled>Send fixes</button>` : ""}<span class="tl" id="tl"></span></div>
-<main><table class="sum"><thead><tr><th>Eclypse</th><th>Online</th><th>Offline</th><th>Total</th></tr></thead><tbody>${sumRows}${list.length > 1 ? `<tr><td><b>All</b></td><td class="ok">${T.on}</td><td class="${T.off ? "bad" : ""}">${T.off}</td><td>${T.devs}</td></tr>` : ""}</tbody></table>
+<main><table class="sum"><thead><tr><th>Eclypse</th><th>Online</th><th>Offline</th><th>Total</th>${anyBatt ? `<th>${E(W.t)}</th>` : ""}</tr></thead><tbody>${sumRows}${list.length > 1 ? `<tr><td><b>All</b></td><td class="ok">${T.on}</td><td class="${T.off ? "bad" : ""}">${T.off}</td><td>${T.devs}</td>${anyBatt ? `<td class="${T.bat ? "warn" : ""}">${T.bat}</td>` : ""}</tr>` : ""}</tbody></table>
 <details><summary><b>What the words mean</b></summary><ul class="legend">${legend}</ul><p class="small">${all ? "Every port is listed." : "Only ports with a problem are listed, with every device on them."} Tick ✓ (online) or ✗ (offline) as you go: the ticks stay in this browser on this device. A red bridge bar means the bridge itself is offline.</p></details>${fb ? `
 <p class="small"><b>Fixed something?</b> Tap Fixed on that device and add a note if you like. Then tap Send fixes and send the file to ${E(fb.to || "the person who sent you this list")}.</p>` : ""}
 ${body || `<p class="none">Nothing to list.</p>`}</main><script>${js}${fjs ? "\n" + fjs : ""}</script></body></html>`);
