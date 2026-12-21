@@ -84,6 +84,7 @@
   }
 
   /* ---------- writing rows ---------- */
+  let CUT = []; // names cut by encodeRow while one file is made
   function encodeRow(t, rec, putLval) {
     const nc = t.numCols, bm = (nc + 7) >> 3, mask = new Uint8Array(bm), fixed = new Uint8Array(t.fixLen);
     const vars = []; // by varIdx
@@ -109,7 +110,8 @@
         else if (c.type === 8) dv.setFloat64(o, v instanceof Date ? oleDate(v) : v, true);
         else throw new Error("unsupported fixed column " + c.name);
       } else {
-        if (c.type === 10) { const s = String(v); if (s.length > c.len / 2) throw new Error(c.name + " too long: " + s); vars[c.varIdx] = utf16(s); }
+        // a name longer than SensorView's column (labels 20, names 50): cut to fit, as SensorView would, and listed (make().cut)
+        if (c.type === 10) { let s = String(v); const max = c.len / 2; if (s.length > max) { const was = s; s = s.slice(0, max); if (/[\ud800-\udbff]$/.test(s)) s = s.slice(0, -1); CUT.push({ col: c.name, from: was, to: s }); } vars[c.varIdx] = utf16(s); }
         // memo: an empty one is "inline, length 0" (flag 0x80, as SensorView writes it); an all-zero header points Jet at page 0,
         // which reads fine but makes any change to the row fail (SensorView's import updates AppData: "Failed to migrate AppData", Dec 19 2026)
         else if (c.type === 12) { const d = utf16(String(v)), h = new Uint8Array(12); if (d.length) { const ptr = putLval(d); w32(h, 0, d.length); h[3] = ptr.single ? 0x40 : 0; w32(h, 4, ptr.ptr); } else h[3] = 0x80; vars[c.varIdx] = h; }
@@ -281,16 +283,22 @@
     for (const k in kids) kids[k].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     const T = { Devices: [], Gateways: [], Zones: [], ZoneDevices: [], ZoneChannels: [], Buttons: [], PhysicalButtons: [], Profiles: [], GatewayProfiles: [], ProfileSchedules: [], ProfileCommands: [], GlobalChannels: [], SuperChannels: [] };
     const zoneOf = {}; let bac = 3, zid = 0, bid = 0;
-    const deg = v => { const a = Math.abs(v), dd = Math.floor(a); return [dd, Math.round((a - dd) * 60)]; };
-    const [latD, latM] = isFinite(gw.lat) ? deg(gw.lat) : [0, 0], [lonD, lonM] = isFinite(gw.lon) ? deg(gw.lon) : [0, 0];
+    // a device label holds 20 characters in SensorView (and on the Eclypse): a longer one is cut and listed (make().cut)
+    T._cut = []; const cut20 = v => { v = String(v || ""); if (v.length <= 20) return v; let c = v.slice(0, 20); if (/[\ud800-\udbff]$/.test(c)) c = c.slice(0, -1); T._cut.push({ col: "UserLabel", from: v, to: c }); return c; };
+    // whole degrees + minutes; south and east are negative degrees (LatDNorth / LongDWest, as TaskyPush.plan reads them back)
+    const deg = (v, flip) => { const a = Math.abs(v); let dd = Math.floor(a), mm = Math.round((a - dd) * 60); if (mm === 60) { dd++; mm = 0; } return [dd && (v < 0) !== !!flip ? -dd : dd, mm]; };
+    const [latD, latM] = isFinite(gw.lat) ? deg(gw.lat) : [0, 0], [lonD, lonM] = isFinite(gw.lon) ? deg(gw.lon, true) : [0, 0];
+    const v4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(ip); // an Eclypse reached by name: the name goes in Hostname (IPV4Address holds 15 characters)
+    const gwLab = cut20(gw.label) || null;
     T.Devices.push({ DeviceID: gw.id, BacnetBaseID: bac++, Scheme: 7, Mask: 3, ModelName: gw.model === "nECY" ? "nECY" : modelName(gw.model), ParentGatewayID: null, ParentID: null, Port: null,
       TimeFirstDiscovered: now, TimeLastDiscovered: now, FirmwareVersion: gw.app || "", LoaderFirmwareVersion: null, AlternateFirmwareVersion: gw.kernel || null, DateCode: gw.date || "",
-      DeviceState: 0, IPV4Address: ip, Hostname: "", CapabilitiesString: gw.caps, UserLabelCurrent: gw.label || null, UserLabelAuthority: gw.label || null, BacnetEnabled: false, EncryptionFlags: 0 });
+      DeviceState: 0, IPV4Address: v4 ? ip : "", Hostname: v4 ? "" : ip, CapabilitiesString: gw.caps, UserLabelCurrent: gwLab, UserLabelAuthority: gwLab, BacnetEnabled: false, EncryptionFlags: 0 });
     T.Gateways.push({ DeviceID: gw.id, MacAddr: gw.mac ? gw.mac.toLowerCase() : null, Ignore: false, LatDNorth: latD, LatMNorth: latM, LongDWest: lonD, LongMWest: lonM, TimeZone: gw.tz,
       NtpServerCurrent: gw.ntp, NtpServerAuthority: gw.ntp, JaceID: null, WebServerPort: gw.port, AirSiteID: null, SuperChannelsInitialized: /<Super-Channels\b/.test(o.superChannels || "") });
+    const walked = new Set();
     (function walk(pid) {
-      for (const d of kids[pid] || []) {
-        const lab = d.label.slice(0, 20) || null, m = modelName(d.model);
+      for (const d of kids[pid] || []) { walked.add(d.id);
+        const lab = cut20(d.label) || null, m = modelName(d.model);
         T.Devices.push({ DeviceID: d.id, BacnetBaseID: bac++, Scheme: parseInt(d.scheme, 16) || 0, Mask: parseInt(d.mask, 16) || 0, ModelName: m, ParentGatewayID: gw.id, ParentID: d.parent, Port: d.port,
           TimeFirstDiscovered: now, TimeLastDiscovered: now, FirmwareVersion: d.app || "", LoaderFirmwareVersion: d.boot || null, AlternateFirmwareVersion: "", DateCode: d.date || "",
           DeviceState: d.state || 0, CapabilitiesString: d.caps, NumericFirmwareVersion: d.comps || null, UserLabelCurrent: lab, UserLabelAuthority: lab, BacnetEnabled: false, EncryptionFlags: 0,
@@ -322,6 +330,7 @@
         walk(d.id);
       }
     })(gw.id);
+    T._left = devs.filter(d => !walked.has(d.id)).map(d => d.id); // under a bridge the Eclypse's files don't have: not in the file
     let zc = 0;
     // channel names SensorView gave a port's local channels (control_channels.xml, written to the Eclypse by SensorView)
     const chName = {}, TYPE = { switch: 1, occupancy: 2, photocell: 3 };
@@ -386,7 +395,10 @@
   }
   async function template() { const s = (root.TASKY_SVDB_TPL) || (typeof require === "function" ? require("./svdbtpl.js") : null); if (!s) throw new Error("svdbtpl.js not loaded"); return inflate(b64(s)); }
   /* make({xml, labels, ip}) -> Uint8Array of the .svdb */
-  async function make(o) { const T = fromEclypse(o); const mdb = makeMdb(await template(), T); return { svdb: await pack7z("sensor.mdb", mdb, o.now), tables: T, mdb }; }
+  // cut: names too long for SensorView, cut to fit; left: devices the file can't hold (their bridge is in neither devices.xml
+  // nor network_topology.txt, e.g. a pasted device list): ids
+  async function make(o) { const T = fromEclypse(o), left = T._left || [], pre = T._cut || []; delete T._left; delete T._cut; CUT = []; const mdb = makeMdb(await template(), T), cut = pre.concat(CUT); CUT = [];
+    return { svdb: await pack7z("sensor.mdb", mdb, o.now), tables: T, mdb, cut, left }; }
 
   const api = { prepare, makeMdb, pack7z, fromEclypse, parseXml, parseTopology, make, crc32, catalog, readRow };
   if (typeof module === "object" && module.exports) module.exports = api; else root.TaskySvdb = api;
