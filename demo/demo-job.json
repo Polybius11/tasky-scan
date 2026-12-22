@@ -1,0 +1,1260 @@
+{
+ "format": "tasky-scan-stickers",
+ "v": 1,
+ "note": "Tasky Scan: rows = sticker data (Device Checklist, Sticker Sheet Form, SensorView Plus, Diagnostic Reader). scanJob = the scan job, opened by the Barcode scanner and Tasky Scan.",
+ "job": "DEMO OFFICE (made-up IDs)",
+ "exportedAt": "2026-12-14T09:50:01.978Z",
+ "rows": [
+  {
+   "id": "0DE0EC01",
+   "bridge": "",
+   "port": "",
+   "area": "Network Devices",
+   "type": "nECY",
+   "note": "Eclypse",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "bname": "DEMO ECLYPSE",
+   "nla": "",
+   "by": "Tech A",
+   "at": "2026-12-14T09:49:57.561Z",
+   "how": "typed",
+   "key": "NET:E:Emxn3cvg4hl6aeq/ECY",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "0DE0B001",
+   "bridge": "",
+   "port": "",
+   "area": "Network Devices",
+   "type": "nBRG 8",
+   "note": "Bridge",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "bname": "B1",
+   "nla": "",
+   "by": "Tech A",
+   "at": "2026-12-14T09:49:57.898Z",
+   "how": "typed",
+   "key": "NET:B:Hmxn3cvppd1q9iu/BRG",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "0DE00001",
+   "bridge": "B1",
+   "port": "1",
+   "area": "101 OFFICE",
+   "type": "nCM 9",
+   "note": "",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "OFC",
+   "nla": "",
+   "by": "Tech A",
+   "at": "2026-12-14T09:49:58.176Z",
+   "how": "typed",
+   "key": "H:mxn3cw28mxwlw8/Hmxn3cwcru6s6wr",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "0DE00002",
+   "bridge": "B1",
+   "port": "1",
+   "area": "101 OFFICE",
+   "type": "nPODM",
+   "note": "",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "DOOR",
+   "nla": "",
+   "by": "Tech A",
+   "at": "2026-12-14T09:49:58.482Z",
+   "how": "typed",
+   "key": "H:mxn3cw28mxwlw8/Hmxn3cwnoz0eo12",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "0DE00003",
+   "bridge": "B1",
+   "port": "1",
+   "area": "101 OFFICE",
+   "type": "nPP16 D",
+   "note": "",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "",
+   "nla": "",
+   "by": "Tech A",
+   "at": "2026-12-14T09:49:58.776Z",
+   "how": "typed",
+   "key": "H:mxn3cw28mxwlw8/Hmxn3cwxd8bixt3",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "0DE00004",
+   "bridge": "B1",
+   "port": "2",
+   "area": "102 CONF",
+   "type": "nCM PDT 9",
+   "note": "",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "CONF",
+   "nla": "",
+   "by": "Tech A",
+   "at": "2026-12-14T09:49:59.075Z",
+   "how": "typed",
+   "key": "H:mxn3cx5rq9vqx5/Hmxn3cxgj6prz9w",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "0DE00005",
+   "bridge": "B1",
+   "port": "2",
+   "area": "102 CONF",
+   "type": "nPODM 2P",
+   "note": "",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "DOOR",
+   "nla": "",
+   "by": "Tech A",
+   "at": "2026-12-14T09:49:59.376Z",
+   "how": "typed",
+   "key": "H:mxn3cx5rq9vqx5/Hmxn3cxq0lncjca",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "0DE00006",
+   "bridge": "B1",
+   "port": "2",
+   "area": "102 CONF",
+   "type": "nPP16 D",
+   "note": "",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "",
+   "nla": "",
+   "by": "Tech A",
+   "at": "2026-12-14T09:49:59.675Z",
+   "how": "typed",
+   "key": "H:mxn3cx5rq9vqx5/Hmxn3cxz2st0zu6",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "0DE00007",
+   "bridge": "B1",
+   "port": "3",
+   "area": "CORRIDOR",
+   "type": "nCM 10",
+   "note": "",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "EAST",
+   "nla": "",
+   "by": "Tech A",
+   "at": "2026-12-14T09:49:59.975Z",
+   "how": "typed",
+   "key": "H:mxn3cy7bp29wzc/Hmxn3cyhq6v5rw1",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "",
+   "bridge": "B1",
+   "port": "3",
+   "area": "CORRIDOR",
+   "type": "nCM 10",
+   "note": "SKIPPED: Ceiling not open yet",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "WEST",
+   "nla": "",
+   "by": "",
+   "at": "",
+   "how": "",
+   "key": "H:mxn3cy7bp29wzc/Hmxn3cyr8ttbab6",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "0DE00009",
+   "bridge": "B1",
+   "port": "3",
+   "area": "CORRIDOR",
+   "type": "nPP16 D",
+   "note": "",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "",
+   "nla": "",
+   "by": "Tech A",
+   "at": "2026-12-14T09:50:00.275Z",
+   "how": "typed",
+   "key": "H:mxn3cy7bp29wzc/Hmxn3cz0pvz4ihl",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "",
+   "bridge": "",
+   "port": "",
+   "area": "Network Devices",
+   "type": "nBRG 8",
+   "note": "Bridge · Not scanned yet",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "bname": "B2",
+   "nla": "",
+   "by": "",
+   "at": "",
+   "how": "",
+   "key": "NET:B:Hmxn3cz4dcqly8x/BRG",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "",
+   "bridge": "B2",
+   "port": "1",
+   "area": "103 BREAK",
+   "type": "nCM 9",
+   "note": "Not scanned yet",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "BREAK",
+   "nla": "",
+   "by": "",
+   "at": "",
+   "how": "",
+   "key": "H:mxn3czhc629st3/Hmxn3czs08bw26x",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "",
+   "bridge": "B2",
+   "port": "1",
+   "area": "103 BREAK",
+   "type": "nPODM",
+   "note": "Not scanned yet",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "DOOR",
+   "nla": "",
+   "by": "",
+   "at": "",
+   "how": "",
+   "key": "H:mxn3czhc629st3/Hmxn3d0178tzb29",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "",
+   "bridge": "B2",
+   "port": "1",
+   "area": "103 BREAK",
+   "type": "nPP16 D",
+   "note": "Not scanned yet",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "",
+   "nla": "",
+   "by": "",
+   "at": "",
+   "how": "",
+   "key": "H:mxn3czhc629st3/Hmxn3d0a5fkfcwm",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "",
+   "bridge": "B2",
+   "port": "2",
+   "area": "LOBBY",
+   "type": "nPODM 4S",
+   "note": "Not scanned yet",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "ENTRY",
+   "nla": "",
+   "by": "",
+   "at": "",
+   "how": "",
+   "key": "H:mxn3d0hy6zi816/Hmxn3d0skcfimaw",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "",
+   "bridge": "B2",
+   "port": "2",
+   "area": "LOBBY",
+   "type": "nPP16 D",
+   "note": "Not scanned yet",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "1",
+   "nla": "",
+   "by": "",
+   "at": "",
+   "how": "",
+   "key": "H:mxn3d0hy6zi816/Hmxn3d12fjvvrwm",
+   "ecy": "DEMO ECLYPSE"
+  },
+  {
+   "id": "",
+   "bridge": "B2",
+   "port": "2",
+   "area": "LOBBY",
+   "type": "nPP16 D",
+   "note": "Not scanned yet",
+   "dn": "",
+   "sl": "",
+   "photo": "",
+   "tag": "",
+   "floor": "",
+   "room": "2",
+   "nla": "",
+   "by": "",
+   "at": "",
+   "how": "",
+   "key": "H:mxn3d0hy6zi816/Hmxn3d1bihlee3o",
+   "ecy": "DEMO ECLYPSE"
+  }
+ ],
+ "scanJob": {
+  "format": "tasky-scan",
+  "v": 1,
+  "id": "ts-mxn3cutdldzya9",
+  "job": "DEMO OFFICE (made-up IDs)",
+  "hand": 1,
+  "createdAt": "2026-12-14T09:49:47.905Z",
+  "updatedAt": "2026-12-14T09:50:00.643Z",
+  "source": {
+   "name": "",
+   "size": 0,
+   "pages": [
+    {
+     "w": 1420,
+     "h": 500,
+     "f": 10,
+     "hand": 1
+    },
+    {
+     "w": 1420,
+     "h": 1509,
+     "f": 10,
+     "hand": 1
+    },
+    {
+     "w": 1420,
+     "h": 1068,
+     "f": 10,
+     "hand": 1
+    }
+   ]
+  },
+  "ecys": [
+   {
+    "key": "Emxn3cvg4hl6aeq",
+    "name": "DEMO ECLYPSE",
+    "at": "2026-12-14T09:49:48.724Z"
+   }
+  ],
+  "zones": [
+   {
+    "key": "NET:E:Emxn3cvg4hl6aeq",
+    "ecy": "Emxn3cvg4hl6aeq",
+    "bridge": "",
+    "port": "",
+    "room": "",
+    "floor": "",
+    "net": "ecy",
+    "at": "2026-12-14T09:49:48.724Z",
+    "devices": [
+     {
+      "key": "NET:E:Emxn3cvg4hl6aeq/ECY",
+      "n": "",
+      "model": "nECY",
+      "tag": "DEMO ECLYPSE",
+      "room": "",
+      "sl": "",
+      "kind": "other",
+      "net": "ecy",
+      "rej": [],
+      "scan": {
+       "id": "0DE0EC01",
+       "at": "2026-12-14T09:49:57.561Z",
+       "by": "Tech A",
+       "how": "typed"
+      }
+     }
+    ]
+   },
+   {
+    "key": "NET:B:Hmxn3cvppd1q9iu",
+    "ecy": "Emxn3cvg4hl6aeq",
+    "bid": "Hmxn3cvppd1q9iu",
+    "bridge": "B1",
+    "port": "",
+    "room": "",
+    "floor": "",
+    "net": "bridge",
+    "at": "2026-12-14T09:49:49.069Z",
+    "devices": [
+     {
+      "key": "NET:B:Hmxn3cvppd1q9iu/BRG",
+      "n": "",
+      "model": "nBRG 8",
+      "tag": "B1",
+      "room": "",
+      "sl": "",
+      "kind": "other",
+      "net": "bridge",
+      "rej": [],
+      "scan": {
+       "id": "0DE0B001",
+       "at": "2026-12-14T09:49:57.898Z",
+       "by": "Tech A",
+       "how": "typed"
+      }
+     }
+    ]
+   },
+   {
+    "key": "H:mxn3cw28mxwlw8",
+    "ecy": "Emxn3cvg4hl6aeq",
+    "bid": "Hmxn3cvppd1q9iu",
+    "bridge": "B1",
+    "port": "1",
+    "room": "101 OFFICE",
+    "floor": "",
+    "at": "2026-12-14T09:49:49.520Z",
+    "devices": [
+     {
+      "key": "H:mxn3cw28mxwlw8/Hmxn3cwcru6s6wr",
+      "n": "",
+      "model": "nCM 9",
+      "tag": "",
+      "room": "OFC",
+      "sl": "",
+      "kind": "sensor",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:49.899Z",
+      "addedBy": "Tech A",
+      "page": 2,
+      "box": [
+       370,
+       325,
+       570,
+       472
+      ],
+      "rej": [],
+      "scan": {
+       "id": "0DE00001",
+       "at": "2026-12-14T09:49:58.176Z",
+       "by": "Tech A",
+       "how": "typed"
+      }
+     },
+     {
+      "key": "H:mxn3cw28mxwlw8/Hmxn3cwnoz0eo12",
+      "n": "",
+      "model": "nPODM",
+      "tag": "",
+      "room": "DOOR",
+      "sl": "",
+      "kind": "switch",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:50.292Z",
+      "addedBy": "Tech A",
+      "page": 2,
+      "box": [
+       630,
+       325,
+       830,
+       472
+      ],
+      "rej": [],
+      "scan": {
+       "id": "0DE00002",
+       "at": "2026-12-14T09:49:58.482Z",
+       "by": "Tech A",
+       "how": "typed"
+      }
+     },
+     {
+      "key": "H:mxn3cw28mxwlw8/Hmxn3cwxd8bixt3",
+      "n": "",
+      "model": "nPP16 D",
+      "tag": "",
+      "room": "",
+      "sl": "",
+      "kind": "relay",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:50.641Z",
+      "addedBy": "Tech A",
+      "page": 2,
+      "box": [
+       890,
+       325,
+       1090,
+       472
+      ],
+      "rej": [],
+      "scan": {
+       "id": "0DE00003",
+       "at": "2026-12-14T09:49:58.776Z",
+       "by": "Tech A",
+       "how": "typed"
+      }
+     }
+    ],
+    "page": 2,
+    "box": [
+     40,
+     170,
+     1380,
+     587
+    ],
+    "tbox": [
+     40,
+     170,
+     320,
+     587
+    ],
+    "img": {
+     "rect": [
+      40,
+      170,
+      1380,
+      587
+     ],
+     "s": 1.25,
+     "w": 1675,
+     "h": 521,
+     "crc": 294150398,
+     "len": 34970,
+     "sig": "baa115e3"
+    }
+   },
+   {
+    "key": "H:mxn3cx5rq9vqx5",
+    "ecy": "Emxn3cvg4hl6aeq",
+    "bid": "Hmxn3cvppd1q9iu",
+    "bridge": "B1",
+    "port": "2",
+    "room": "102 CONF",
+    "floor": "",
+    "at": "2026-12-14T09:49:50.943Z",
+    "devices": [
+     {
+      "key": "H:mxn3cx5rq9vqx5/Hmxn3cxgj6prz9w",
+      "n": "",
+      "model": "nCM PDT 9",
+      "tag": "",
+      "room": "CONF",
+      "sl": "",
+      "kind": "sensor",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:51.331Z",
+      "addedBy": "Tech A",
+      "page": 2,
+      "box": [
+       370,
+       766,
+       570,
+       913
+      ],
+      "rej": [],
+      "scan": {
+       "id": "0DE00004",
+       "at": "2026-12-14T09:49:59.075Z",
+       "by": "Tech A",
+       "how": "typed"
+      }
+     },
+     {
+      "key": "H:mxn3cx5rq9vqx5/Hmxn3cxq0lncjca",
+      "n": "",
+      "model": "nPODM 2P",
+      "tag": "",
+      "room": "DOOR",
+      "sl": "",
+      "kind": "switch",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:51.672Z",
+      "addedBy": "Tech A",
+      "page": 2,
+      "box": [
+       630,
+       766,
+       830,
+       913
+      ],
+      "rej": [],
+      "scan": {
+       "id": "0DE00005",
+       "at": "2026-12-14T09:49:59.376Z",
+       "by": "Tech A",
+       "how": "typed"
+      }
+     },
+     {
+      "key": "H:mxn3cx5rq9vqx5/Hmxn3cxz2st0zu6",
+      "n": "",
+      "model": "nPP16 D",
+      "tag": "",
+      "room": "",
+      "sl": "",
+      "kind": "relay",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:51.998Z",
+      "addedBy": "Tech A",
+      "page": 2,
+      "box": [
+       890,
+       766,
+       1090,
+       913
+      ],
+      "rej": [],
+      "scan": {
+       "id": "0DE00006",
+       "at": "2026-12-14T09:49:59.675Z",
+       "by": "Tech A",
+       "how": "typed"
+      }
+     }
+    ],
+    "page": 2,
+    "box": [
+     40,
+     611,
+     1380,
+     1028
+    ],
+    "tbox": [
+     40,
+     611,
+     320,
+     1028
+    ],
+    "img": {
+     "rect": [
+      40,
+      611,
+      1380,
+      1028
+     ],
+     "s": 1.25,
+     "w": 1675,
+     "h": 521,
+     "crc": 3198311654,
+     "len": 36840,
+     "sig": "5f932a5c"
+    }
+   },
+   {
+    "key": "H:mxn3cy7bp29wzc",
+    "ecy": "Emxn3cvg4hl6aeq",
+    "bid": "Hmxn3cvppd1q9iu",
+    "bridge": "B1",
+    "port": "3",
+    "room": "CORRIDOR",
+    "floor": "",
+    "at": "2026-12-14T09:49:52.295Z",
+    "devices": [
+     {
+      "key": "H:mxn3cy7bp29wzc/Hmxn3cyhq6v5rw1",
+      "n": "",
+      "model": "nCM 10",
+      "tag": "",
+      "room": "EAST",
+      "sl": "",
+      "kind": "sensor",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:52.670Z",
+      "addedBy": "Tech A",
+      "page": 2,
+      "box": [
+       370,
+       1207,
+       570,
+       1354
+      ],
+      "rej": [],
+      "scan": {
+       "id": "0DE00007",
+       "at": "2026-12-14T09:49:59.975Z",
+       "by": "Tech A",
+       "how": "typed"
+      }
+     },
+     {
+      "key": "H:mxn3cy7bp29wzc/Hmxn3cyr8ttbab6",
+      "n": "",
+      "model": "nCM 10",
+      "tag": "",
+      "room": "WEST",
+      "sl": "",
+      "kind": "sensor",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:53.011Z",
+      "addedBy": "Tech A",
+      "page": 2,
+      "box": [
+       630,
+       1207,
+       830,
+       1354
+      ],
+      "skip": {
+       "note": "Ceiling not open yet",
+       "at": "2026-12-14T09:50:00.643Z",
+       "by": "Tech A"
+      }
+     },
+     {
+      "key": "H:mxn3cy7bp29wzc/Hmxn3cz0pvz4ihl",
+      "n": "",
+      "model": "nPP16 D",
+      "tag": "",
+      "room": "",
+      "sl": "",
+      "kind": "relay",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:53.353Z",
+      "addedBy": "Tech A",
+      "page": 2,
+      "box": [
+       890,
+       1207,
+       1090,
+       1354
+      ],
+      "rej": [],
+      "scan": {
+       "id": "0DE00009",
+       "at": "2026-12-14T09:50:00.275Z",
+       "by": "Tech A",
+       "how": "typed"
+      }
+     }
+    ],
+    "page": 2,
+    "box": [
+     40,
+     1052,
+     1380,
+     1469
+    ],
+    "tbox": [
+     40,
+     1052,
+     320,
+     1469
+    ],
+    "img": {
+     "rect": [
+      40,
+      1052,
+      1380,
+      1469
+     ],
+     "s": 1.25,
+     "w": 1675,
+     "h": 521,
+     "crc": 58370630,
+     "len": 35855,
+     "sig": "c5a9b663"
+    }
+   },
+   {
+    "key": "NET:B:Hmxn3cz4dcqly8x",
+    "ecy": "Emxn3cvg4hl6aeq",
+    "bid": "Hmxn3cz4dcqly8x",
+    "bridge": "B2",
+    "port": "",
+    "room": "",
+    "floor": "",
+    "net": "bridge",
+    "at": "2026-12-14T09:49:53.485Z",
+    "devices": [
+     {
+      "key": "NET:B:Hmxn3cz4dcqly8x/BRG",
+      "n": "",
+      "model": "nBRG 8",
+      "tag": "B2",
+      "room": "",
+      "sl": "",
+      "kind": "other",
+      "net": "bridge"
+     }
+    ]
+   },
+   {
+    "key": "H:mxn3czhc629st3",
+    "ecy": "Emxn3cvg4hl6aeq",
+    "bid": "Hmxn3cz4dcqly8x",
+    "bridge": "B2",
+    "port": "1",
+    "room": "103 BREAK",
+    "floor": "",
+    "at": "2026-12-14T09:49:53.952Z",
+    "devices": [
+     {
+      "key": "H:mxn3czhc629st3/Hmxn3czs08bw26x",
+      "n": "",
+      "model": "nCM 9",
+      "tag": "",
+      "room": "BREAK",
+      "sl": "",
+      "kind": "sensor",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:54.336Z",
+      "addedBy": "Tech A",
+      "page": 3,
+      "box": [
+       370,
+       325,
+       570,
+       472
+      ]
+     },
+     {
+      "key": "H:mxn3czhc629st3/Hmxn3d0178tzb29",
+      "n": "",
+      "model": "nPODM",
+      "tag": "",
+      "room": "DOOR",
+      "sl": "",
+      "kind": "switch",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:54.667Z",
+      "addedBy": "Tech A",
+      "page": 3,
+      "box": [
+       630,
+       325,
+       830,
+       472
+      ]
+     },
+     {
+      "key": "H:mxn3czhc629st3/Hmxn3d0a5fkfcwm",
+      "n": "",
+      "model": "nPP16 D",
+      "tag": "",
+      "room": "",
+      "sl": "",
+      "kind": "relay",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:54.989Z",
+      "addedBy": "Tech A",
+      "page": 3,
+      "box": [
+       890,
+       325,
+       1090,
+       472
+      ]
+     }
+    ],
+    "page": 3,
+    "box": [
+     40,
+     170,
+     1380,
+     587
+    ],
+    "tbox": [
+     40,
+     170,
+     320,
+     587
+    ],
+    "img": {
+     "rect": [
+      40,
+      170,
+      1380,
+      587
+     ],
+     "s": 1.25,
+     "w": 1675,
+     "h": 521,
+     "crc": 343755083,
+     "len": 35742,
+     "sig": "a4e56d10"
+    }
+   },
+   {
+    "key": "H:mxn3d0hy6zi816",
+    "ecy": "Emxn3cvg4hl6aeq",
+    "bid": "Hmxn3cz4dcqly8x",
+    "bridge": "B2",
+    "port": "2",
+    "room": "LOBBY",
+    "floor": "",
+    "at": "2026-12-14T09:49:55.270Z",
+    "devices": [
+     {
+      "key": "H:mxn3d0hy6zi816/Hmxn3d0skcfimaw",
+      "n": "",
+      "model": "nPODM 4S",
+      "tag": "",
+      "room": "ENTRY",
+      "sl": "",
+      "kind": "switch",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:55.652Z",
+      "addedBy": "Tech A",
+      "page": 3,
+      "box": [
+       370,
+       766,
+       570,
+       913
+      ]
+     },
+     {
+      "key": "H:mxn3d0hy6zi816/Hmxn3d12fjvvrwm",
+      "n": "",
+      "model": "nPP16 D",
+      "tag": "",
+      "room": "1",
+      "sl": "",
+      "kind": "relay",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:56.007Z",
+      "addedBy": "Tech A",
+      "page": 3,
+      "box": [
+       630,
+       766,
+       830,
+       913
+      ]
+     },
+     {
+      "key": "H:mxn3d0hy6zi816/Hmxn3d1bihlee3o",
+      "n": "",
+      "model": "nPP16 D",
+      "tag": "",
+      "room": "2",
+      "sl": "",
+      "kind": "relay",
+      "hand": 1,
+      "addedAt": "2026-12-14T09:49:56.334Z",
+      "addedBy": "Tech A",
+      "page": 3,
+      "box": [
+       890,
+       766,
+       1090,
+       913
+      ]
+     }
+    ],
+    "page": 3,
+    "box": [
+     40,
+     611,
+     1380,
+     1028
+    ],
+    "tbox": [
+     40,
+     611,
+     320,
+     1028
+    ],
+    "img": {
+     "rect": [
+      40,
+      611,
+      1380,
+      1028
+     ],
+     "s": 1.25,
+     "w": 1675,
+     "h": 521,
+     "crc": 3681129910,
+     "len": 35881,
+     "sig": "fd51eef2"
+    }
+   }
+  ],
+  "log": [
+   {
+    "at": "2026-12-14T09:49:47.905Z",
+    "by": "Tech A",
+    "what": "new-hand"
+   },
+   {
+    "at": "2026-12-14T09:49:48.724Z",
+    "by": "Tech A",
+    "what": "add-ecy",
+    "key": "NET:E:Emxn3cvg4hl6aeq"
+   },
+   {
+    "at": "2026-12-14T09:49:49.069Z",
+    "by": "Tech A",
+    "what": "add-bridge",
+    "key": "NET:B:Hmxn3cvppd1q9iu"
+   },
+   {
+    "at": "2026-12-14T09:49:49.520Z",
+    "by": "Tech A",
+    "what": "add-port",
+    "key": "H:mxn3cw28mxwlw8"
+   },
+   {
+    "at": "2026-12-14T09:49:49.899Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3cw28mxwlw8/Hmxn3cwcru6s6wr"
+   },
+   {
+    "at": "2026-12-14T09:49:50.292Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3cw28mxwlw8/Hmxn3cwnoz0eo12"
+   },
+   {
+    "at": "2026-12-14T09:49:50.641Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3cw28mxwlw8/Hmxn3cwxd8bixt3"
+   },
+   {
+    "at": "2026-12-14T09:49:50.943Z",
+    "by": "Tech A",
+    "what": "add-port",
+    "key": "H:mxn3cx5rq9vqx5"
+   },
+   {
+    "at": "2026-12-14T09:49:51.331Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3cx5rq9vqx5/Hmxn3cxgj6prz9w"
+   },
+   {
+    "at": "2026-12-14T09:49:51.672Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3cx5rq9vqx5/Hmxn3cxq0lncjca"
+   },
+   {
+    "at": "2026-12-14T09:49:51.998Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3cx5rq9vqx5/Hmxn3cxz2st0zu6"
+   },
+   {
+    "at": "2026-12-14T09:49:52.295Z",
+    "by": "Tech A",
+    "what": "add-port",
+    "key": "H:mxn3cy7bp29wzc"
+   },
+   {
+    "at": "2026-12-14T09:49:52.670Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3cy7bp29wzc/Hmxn3cyhq6v5rw1"
+   },
+   {
+    "at": "2026-12-14T09:49:53.011Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3cy7bp29wzc/Hmxn3cyr8ttbab6"
+   },
+   {
+    "at": "2026-12-14T09:49:53.353Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3cy7bp29wzc/Hmxn3cz0pvz4ihl"
+   },
+   {
+    "at": "2026-12-14T09:49:53.485Z",
+    "by": "Tech A",
+    "what": "add-bridge",
+    "key": "NET:B:Hmxn3cz4dcqly8x"
+   },
+   {
+    "at": "2026-12-14T09:49:53.952Z",
+    "by": "Tech A",
+    "what": "add-port",
+    "key": "H:mxn3czhc629st3"
+   },
+   {
+    "at": "2026-12-14T09:49:54.336Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3czhc629st3/Hmxn3czs08bw26x"
+   },
+   {
+    "at": "2026-12-14T09:49:54.667Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3czhc629st3/Hmxn3d0178tzb29"
+   },
+   {
+    "at": "2026-12-14T09:49:54.989Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3czhc629st3/Hmxn3d0a5fkfcwm"
+   },
+   {
+    "at": "2026-12-14T09:49:55.270Z",
+    "by": "Tech A",
+    "what": "add-port",
+    "key": "H:mxn3d0hy6zi816"
+   },
+   {
+    "at": "2026-12-14T09:49:55.652Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3d0hy6zi816/Hmxn3d0skcfimaw"
+   },
+   {
+    "at": "2026-12-14T09:49:56.007Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3d0hy6zi816/Hmxn3d12fjvvrwm"
+   },
+   {
+    "at": "2026-12-14T09:49:56.334Z",
+    "by": "Tech A",
+    "what": "add-device",
+    "key": "H:mxn3d0hy6zi816/Hmxn3d1bihlee3o"
+   },
+   {
+    "at": "2026-12-14T09:49:57.561Z",
+    "by": "Tech A",
+    "what": "scan",
+    "key": "NET:E:Emxn3cvg4hl6aeq/ECY",
+    "id": "0DE0EC01",
+    "how": "typed"
+   },
+   {
+    "at": "2026-12-14T09:49:57.898Z",
+    "by": "Tech A",
+    "what": "scan",
+    "key": "NET:B:Hmxn3cvppd1q9iu/BRG",
+    "id": "0DE0B001",
+    "how": "typed"
+   },
+   {
+    "at": "2026-12-14T09:49:58.176Z",
+    "by": "Tech A",
+    "what": "scan",
+    "key": "H:mxn3cw28mxwlw8/Hmxn3cwcru6s6wr",
+    "id": "0DE00001",
+    "how": "typed"
+   },
+   {
+    "at": "2026-12-14T09:49:58.482Z",
+    "by": "Tech A",
+    "what": "scan",
+    "key": "H:mxn3cw28mxwlw8/Hmxn3cwnoz0eo12",
+    "id": "0DE00002",
+    "how": "typed"
+   },
+   {
+    "at": "2026-12-14T09:49:58.776Z",
+    "by": "Tech A",
+    "what": "scan",
+    "key": "H:mxn3cw28mxwlw8/Hmxn3cwxd8bixt3",
+    "id": "0DE00003",
+    "how": "typed"
+   },
+   {
+    "at": "2026-12-14T09:49:59.075Z",
+    "by": "Tech A",
+    "what": "scan",
+    "key": "H:mxn3cx5rq9vqx5/Hmxn3cxgj6prz9w",
+    "id": "0DE00004",
+    "how": "typed"
+   },
+   {
+    "at": "2026-12-14T09:49:59.376Z",
+    "by": "Tech A",
+    "what": "scan",
+    "key": "H:mxn3cx5rq9vqx5/Hmxn3cxq0lncjca",
+    "id": "0DE00005",
+    "how": "typed"
+   },
+   {
+    "at": "2026-12-14T09:49:59.675Z",
+    "by": "Tech A",
+    "what": "scan",
+    "key": "H:mxn3cx5rq9vqx5/Hmxn3cxz2st0zu6",
+    "id": "0DE00006",
+    "how": "typed"
+   },
+   {
+    "at": "2026-12-14T09:49:59.975Z",
+    "by": "Tech A",
+    "what": "scan",
+    "key": "H:mxn3cy7bp29wzc/Hmxn3cyhq6v5rw1",
+    "id": "0DE00007",
+    "how": "typed"
+   },
+   {
+    "at": "2026-12-14T09:50:00.275Z",
+    "by": "Tech A",
+    "what": "scan",
+    "key": "H:mxn3cy7bp29wzc/Hmxn3cz0pvz4ihl",
+    "id": "0DE00009",
+    "how": "typed"
+   },
+   {
+    "at": "2026-12-14T09:50:00.643Z",
+    "by": "Tech A",
+    "what": "skip",
+    "key": "H:mxn3cy7bp29wzc/Hmxn3cyr8ttbab6",
+    "note": "Ceiling not open yet"
+   }
+  ]
+ }
+}
