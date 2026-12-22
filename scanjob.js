@@ -46,11 +46,17 @@
     en: { port: "Port", bridge: "Bridge", eclypse: "Eclypse", standalone: "Standalone (not networked)", net: "Network devices",
       sensor: "sensors", "switch": "switches", relay: "relays / packs", other: "other",
       bad: "That code is not an nLight device ID (8 characters 0-9 / A-F, starting with 0) or an nLight AIR nLA (4 characters). It read: ", form: "That is a Tasky form row code, not a device sticker.", empty: "Nothing was read.",
-      itself: "its own sticker", extra: "Extra device (not on the drawing)" },
+      itself: "its own sticker", extra: "Extra device (not on the drawing)",
+      sOn: "ONLINE", sOff: "OFFLINE", sNf: "NOT FOUND", sInSv: "in SensorView", sWired: "WIRED TO ", sConf: "CONFLICT - CHECK STICKER", sNeither: "OFFLINE: NEITHER IN SV",
+      sAlso: "ALSO ON ", sExtra: "EXTRA ", sNotDwg: "NOT ON THE DRAWING", sSkip: "SKIPPED", sSkipNo: "SKIPPED - NO NOTE", sNoCount: "(does not count as done)",
+      xsensor: "SENSOR", xswitch: "SWITCH", xrelay: "RELAY / PACK", xother: "DEVICE" },
     es: { port: "Puerto", bridge: "Puente", eclypse: "Eclypse", standalone: "Independiente (sin red)", net: "Equipos de red",
       sensor: "sensores", "switch": "interruptores", relay: "relés / packs", other: "otros",
       bad: "Ese código no es un ID de equipo nLight (8 caracteres 0-9 / A-F, empieza con 0) ni un nLA de nLight AIR (4 caracteres). Se leyó: ", form: "Ese es un código de fila de formulario de Tasky, no la etiqueta de un equipo.", empty: "No se leyó nada.",
-      itself: "su propia etiqueta", extra: "Equipo extra (no está en el plano)" }
+      itself: "su propia etiqueta", extra: "Equipo extra (no está en el plano)",
+      sOn: "EN LINEA", sOff: "FUERA DE LINEA", sNf: "NO ENCONTRADO", sInSv: "en SensorView", sWired: "CABLEADO A ", sConf: "CONFLICTO - REVISE ETIQUETA", sNeither: "FUERA DE LINEA: NINGUNO EN SV",
+      sAlso: "TAMBIEN EN ", sExtra: "EXTRA: ", sNotDwg: "NO ESTA EN EL PLANO", sSkip: "OMITIDO", sSkipNo: "OMITIDO - SIN NOTA", sNoCount: "(no cuenta como hecho)",
+      xsensor: "SENSOR", xswitch: "INTERRUPTOR", xrelay: "RELE / PACK", xother: "EQUIPO" }
   };
   function t(k) { return (S[LANG] && S[LANG][k]) || S.en[k] || k; }
 
@@ -227,12 +233,18 @@
   var isDone = function (d) { var s = status(d); return s === "scanned" || s === "conflict" || s === "skipped"; };
   function liveDevs(z) { return z.devices.filter(function (d) { return !d.removed; }); }
   // ix: the job's index() if the caller has it (exportPdf calls this per page); else built once, only when a scan needs the dupe check
+  // saved-file wording (English): "1 sensor, 2 switches" with only the kinds that are left
+  function leftList(st, sep) {
+    var k = [["sensor", "sensor", "sensors"], ["switch", "switch", "switches"], ["relay", "relay / pack", "relays / packs"], ["other", "other", "other"]], out = [];
+    k.forEach(function (x) { var n = st.left[x[0]] || 0; if (n) out.push(n + " " + (n === 1 ? x[1] : x[2])); });
+    return out.join(sep);
+  }
   function stats(job, zonesSub, ix) {
     var st = { total: 0, done: 0, scanned: 0, skipped: 0, skipNoNote: 0, conflicts: 0, dupes: 0, extras: 0, left: { sensor: 0, "switch": 0, relay: 0, other: 0 }, byKind: { sensor: 0, "switch": 0, relay: 0, other: 0 } };
     (zonesSub || job.zones).forEach(function (z) { liveDevs(z).forEach(function (d) {
       var s = status(d);
       if (s === "conflict") st.conflicts++;
-      if (d.scan && (ix || (ix = index(job))).byId.get(d.scan.id).length > 1) st.dupes++;
+      if (d.scan && ((ix || (ix = index(job))).byId.get(d.scan.id) || []).length > 1) st.dupes++; // (|| []: an index made before this scan)
       if (d.extra) { st.extras++; return; }
       st.total++; st.byKind[d.kind] = (st.byKind[d.kind] || 0) + 1;
       if (s === "scanned" || s === "conflict") { st.done++; st.scanned++; } else if (s === "skipped") { st.done++; st.skipped++; } else { st.left[d.kind] = (st.left[d.kind] || 0) + 1; if (s === "skipnote") st.skipNoNote++; }
@@ -324,7 +336,8 @@
       settle(d, recsOf(b));
       // the skip goes back too, with a fresh time so it also wins in a merge with a copy made in between
       if (skipNow !== skipThen) d.skip = skipThen ? Object.assign({}, b.skip, { at: at }) : { cleared: true, at: at, by: ctx.by || "" };
-      if (b.removed) d.removed = clone(b.removed); else if (d.removed && d.extra) delete d.removed;
+      // an extra put back: "back" carries the time, so a merge with a copy that still has it removed keeps it (see mergeDevice)
+      if (b.removed) d.removed = clone(b.removed); else if (d.removed && d.extra) { delete d.removed; d.back = { at: at, by: ctx.by || "" }; }
     });
     addLog(job, { at: at, by: ctx.by || "", what: "undo", key: Object.keys(snap)[0] || "" });
   }
@@ -339,8 +352,11 @@
     out.rej = Object.keys(rej).sort().map(function (k) { return rej[k]; }); if (!out.rej.length) delete out.rej;
     var sk = [x.skip, y.skip].filter(Boolean).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : (JSON.stringify(a) < JSON.stringify(b) ? 1 : -1); })[0];
     if (sk) out.skip = clone(sk); else delete out.skip;
-    var rm = [x.removed, y.removed].filter(Boolean).sort(function (a, b) { return a.at < b.at ? -1 : 1; })[0];
-    if (rm) out.removed = clone(rm);
+    // removed: the newest removal, unless the device was put back (undo) after it
+    var rm = [x.removed, y.removed].filter(Boolean).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : (JSON.stringify(a) < JSON.stringify(b) ? 1 : -1); })[0];
+    var bk = [x.back, y.back].filter(Boolean).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : (JSON.stringify(a) < JSON.stringify(b) ? 1 : -1); })[0];
+    if (bk) out.back = clone(bk);
+    if (rm && !(bk && bk.at > rm.at)) out.removed = clone(rm); else delete out.removed;
     var fx = [x.fix, y.fix].filter(Boolean).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : (JSON.stringify(a) < JSON.stringify(b) ? 1 : -1); })[0];
     if (fx) out.fix = clone(fx); else delete out.fix;
     ["page", "box"].forEach(function (f) { if (out[f] == null && y[f] != null) out[f] = clone(y[f]); });
@@ -451,7 +467,9 @@
       return { bridge: z.bridge, port: z.port, room: z.room, floor: z.floor, sheet: z.sheet, callout: z.callout, standalone: !!z.standalone, airPage: !!z.air,
         devices: liveDevs(z).map(function (d) { return { n: d.n, model: d.model, tag: d.tag, room: d.room, sl: d.sl, fixture: !!d.fixture, air: !!d.air, id: d.scan ? d.scan.id : "" }; }) };
     });
-    var nOf = {}, names = []; job.zones.forEach(function (z) { if (z.bridge && z.ecy && z.ecy !== "ECY" && !isEcyName(z.bridge)) { nOf[bn(z.bridge)] = z.ecy; if (names.indexOf(z.ecy) < 0) names.push(z.ecy); } });
+    // z.ecy is the Eclypse's key in a hand-made job (Tasky Scan "+"): the name people gave it is in job.ecys
+    var ecyName = {}; (job.ecys || []).forEach(function (e) { if (e && e.key && e.name) ecyName[e.key] = e.name; });
+    var nOf = {}, names = []; job.zones.forEach(function (z) { var en = ecyName[z.ecy] || z.ecy; if (z.bridge && en && en !== "ECY" && !isEcyName(z.bridge)) { nOf[bn(z.bridge)] = en; if (names.indexOf(en) < 0) names.push(en); } });
     if (names.length) { zs.necyOf = nOf; zs.necyNames = names; }
     zs.ecyCount = (job.ecys || []).length; zs.backbone = [];
     return zs;
@@ -618,7 +636,8 @@
     c[page] = f; return f;
   }
   function clip(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "~" : s; }
-  function ascii(s) { return String(s == null ? "" : s).normalize ? String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7e]/g, "?") : String(s).replace(/[^\x20-\x7e]/g, "?"); }
+  // the PDF's built-in font is plain ASCII: drop accents and emoji, swap curly quotes / dashes, "?" for anything else
+  function ascii(s) { s = String(s == null ? "" : s); if (s.normalize) s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); return s.replace(/[\u2018\u2019\u201b\u2032]/g, "'").replace(/[\u201c\u201d\u2033]/g, '"').replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u2026/g, "...").replace(/\u00a0/g, " ").replace(/[\u00c6\u00e6]/g, "AE").replace(/[\u00df]/g, "ss").replace(/[\ud800-\udbff][\udc00-\udfff]|[\u2600-\u27bf\ufe0f\u200d]/g, "").replace(/[^\x20-\x7e]/g, "?"); }
   function wrapText(s, n, maxLines) { var w = String(s || "").split(/\s+/), lines = [], cur = ""; w.forEach(function (x) { if (!cur) cur = x; else if ((cur + " " + x).length <= n) cur += " " + x; else { lines.push(cur); cur = x; } }); if (cur) lines.push(cur);
     lines = lines.map(function (l) { return clip(l, n); }); if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = clip(lines[maxLines - 1] + " ...", n); } return lines; }
   var COL = { scanned: ["#1d7a3e", "#e9f7ee"], conflict: ["#c62828", "#fdeaea"], skipped: ["#5f6b78", "#f0f2f4"], skipnote: ["#8a96a3", "#ffffff"], dup: ["#c25e00", "#fff1e0"], extra: ["#1565c0", "#e8f1fc"], // extras are blue: found on site, not on the drawing
@@ -633,35 +652,35 @@
     if (!any) return null; return off || { on: false, nf: nf }; }
   // what an extra device is, in the PDF (its kind was picked when it was added)
   var EXTRA_KIND = { sensor: "SENSOR", "switch": "SWITCH", relay: "RELAY / PACK", other: "DEVICE" };
-  var extraWord = function (d) { return EXTRA_KIND[d && d.kind] || "DEVICE"; };
+  var extraWord = function (d) { return EXTRA_KIND[d && d.kind] ? t("x" + d.kind) : t("xother"); };
   // what one device's stamp says. F = the big ID font size (page units)
   function stampSpec(job, z, d, F, ix) {
     var s = status(d); if (s === "todo" || s === "removed") return null;
     var small = 0.5 * F, L = [], kind = s;
     var dupOf = d.scan ? (ix.byId.get(d.scan.id) || []).filter(function (k) { return k !== d.key; }) : [];
     var sv = svOf(ix, d), onOff = function () { if (!sv) return; kind = sv.on ? "on" : sv.nf ? "nf" : "off";
-      L.push({ t: sv.on ? "ONLINE" : sv.nf ? "NOT FOUND" : "OFFLINE", s: 0.8 * F, b: true }); if (sv.on) L.push({ t: ix.svWhere || "in SensorView", s: small });
-      if (sv.wired) L.push({ t: clip("WIRED TO " + ascii(sv.wired).toUpperCase(), 30), s: small, b: true }); };
+      L.push({ t: sv.on ? t("sOn") : sv.nf ? t("sNf") : t("sOff"), s: 0.8 * F, b: true }); if (sv.on) L.push({ t: ascii(ix.svWhere || t("sInSv")), s: small });
+      if (sv.wired) L.push({ t: clip(t("sWired") + ascii(sv.wired).toUpperCase(), 30), s: small, b: true }); };
     if (s === "scanned" || s === "conflict") {
       if (s === "conflict") {
         var ids = [d.scan].concat(d.conflict); L.push({ t: ids.map(function (r) { return showId(r.id); }).join(" | "), s: F, b: true });
-        L.push({ t: "CONFLICT - CHECK STICKER", s: small, b: true });
-        if (sv) { L.push({ t: sv.on ? "ONLINE: " + showId(sv.id) : ix.svWhere ? (sv.nf ? "NOT FOUND" : "OFFLINE: " + showId(sv.id)) : "OFFLINE: NEITHER IN SV", s: 0.62 * F, b: true }); kind = "conflict"; }
+        L.push({ t: t("sConf"), s: small, b: true });
+        if (sv) { L.push({ t: sv.on ? t("sOn") + ": " + showId(sv.id) : ix.svWhere ? (sv.nf ? t("sNf") : t("sOff") + ": " + showId(sv.id)) : t("sNeither"), s: 0.62 * F, b: true }); kind = "conflict"; }
         L.push({ t: clip(ids.map(function (r) { return ascii(r.by || "?"); }).join(" / "), 40), s: small });
       } else {
         L.push({ t: showId(d.scan.id), s: F, b: true });
         onOff();
-        if (dupOf.length) { if (!sv) kind = "dup"; L.push({ t: clip("ALSO ON " + ascii(where(job, dupOf[0], ix)).toUpperCase(), 30), s: small, b: true }); }
-        else if (d.extra) { if (!sv) kind = "extra"; L.push({ t: "EXTRA " + extraWord(d), s: 0.62 * F, b: true }); L.push({ t: "NOT ON THE DRAWING", s: small, b: true }); }
+        if (dupOf.length) { if (!sv) kind = "dup"; L.push({ t: clip(t("sAlso") + ascii(where(job, dupOf[0], ix)).toUpperCase(), 30), s: small, b: true }); }
+        else if (d.extra) { if (!sv) kind = "extra"; L.push({ t: t("sExtra") + extraWord(d), s: 0.62 * F, b: true }); L.push({ t: t("sNotDwg"), s: small, b: true }); }
         L.push({ t: fmtAt(d.scan.at), s: small });
         if (d.scan.by) L.push({ t: clip(ascii(d.scan.by), 22), s: small });
       }
     } else if (s === "skipped") {
-      L.push({ t: "SKIPPED", s: 0.62 * F, b: true });
+      L.push({ t: t("sSkip"), s: 0.62 * F, b: true });
       wrapText(ascii(d.skip.note), 24, 2).forEach(function (x) { L.push({ t: x, s: small }); });
       L.push({ t: clip(fmtAt(d.skip.at) + (d.skip.by ? " " + ascii(d.skip.by) : ""), 30), s: 0.44 * F });
     } else if (s === "skipnote") {
-      L.push({ t: "SKIPPED - NO NOTE", s: 0.55 * F, b: true }); L.push({ t: "(does not count as done)", s: 0.44 * F });
+      L.push({ t: t("sSkipNo"), s: 0.55 * F, b: true }); L.push({ t: t("sNoCount"), s: 0.44 * F });
     }
     var pad = 0.22 * F, w = 0, h = 0; L.forEach(function (l) { w = Math.max(w, l.t.length * 0.6 * l.s); h += l.s * 1.12; });
     return { kind: kind, lines: L, w: w + 2 * pad, h: h + 2 * pad, pad: pad, color: COL[kind] || COL.scanned };
@@ -814,10 +833,11 @@
     var pages = []; job.zones.forEach(function (z) { if (z.page && !z.net && pages.indexOf(z.page) < 0) pages.push(z.page); }); pages.sort(function (a, b) { return a - b; });
     var plan = job.hand ? handPlan(clone(job)) : null; // a hand-built job: its pages are drawn as vector (the riser first)
     if (plan) pages = plan.pages.map(function (x, i) { return i + 1; });
-    var doc = null, first = true;
+    var doc = null, first = true, letter = []; // letter: the cover and table pages (they get "Page n of N" at the foot)
     var newPage = function (w, h) { var o = w > h ? "l" : "p"; if (first) { doc = new J({ unit: "pt", format: [w, h], orientation: o, compress: true }); first = false; } else doc.addPage([w, h], o); };
+    var P = { newPage: function (w, h) { newPage(w, h); letter.push(doc.getNumberOfPages()); }, get doc() { return doc; } };
     say("Cover page", 0);
-    coverPage(job, ix, st, { newPage: newPage, get doc() { return doc; } }, stamp, by, opt);
+    coverPage(job, ix, st, P, stamp, by, opt);
     for (var pi = 0; pi < pages.length; pi++) {
       var p = pages[pi], pg = (plan ? plan.pages[p - 1] : job.source.pages[p - 1]) || { w: 3456, h: 2592 }, f = plan ? HL.f : fsOf(job, p);
       say("Drawing riser page " + (pi + 1) + " of " + pages.length, pi / (pages.length + 2));
@@ -839,7 +859,7 @@
       // the header line goes in a corner with no drawing under it (top left when it is blank, as before)
       var hs = 1.6 * f, ps = stats(job, zs, ix), pc = ix.sv ? svCount(zs, ix) : null;
       var txt = pc ? ascii(job.job) + "  -  page " + p + "  -  SensorView check: " + pc.on + " online, " + pc.off + " offline" + (pc.todo ? ", " + pc.todo + " not scanned" : "") + " on this page  -  " + stamp + (by ? " by " + by : "") + "  -  Tasky lite Database Labeler"
-        : ascii(job.job) + "  -  page " + p + "  -  " + ps.done + " of " + ps.total + " done on this page  -  job " + st.pct + "% done  -  exported " + stamp + (by ? " by " + by : "") + "  -  " + ascii(opt.app || "Tasky Scan");
+        : ascii(job.job) + "  -  page " + p + "  -  " + (ps.total ? ps.done + " of " + ps.total + " done on this page  -  " : "") + "job " + Math.floor(st.pct) + "% done  -  exported " + stamp + (by ? " by " + by : "") + "  -  " + ascii(opt.app || "Tasky Scan");
       doc.setFont("helvetica", "bold"); doc.setFontSize(hs); var tw = doc.getTextWidth(txt), hw = tw * 1.05 + hs, hh = hs * 1.6; // a little spare: viewers' bold fonts run wider
       var corners = [[4, 4], [4, pg.h - hh - 4], [pg.w - hw - 4, 4], [pg.w - hw - 4, pg.h - hh - 4]], hb = null;
       // with the whole page drawn every corner has ink (border, title block): also try spots along the top and bottom edges
@@ -853,10 +873,13 @@
       doc.setFillColor(255, 255, 255); doc.setDrawColor(29, 40, 51); doc.setLineWidth(0.6); doc.rect(hb.r[0], hb.r[1], hw, hh, "FD"); doc.setTextColor(29, 40, 51); doc.text(txt, hb.r[0] + hs / 2, hb.r[1] + hs * 1.15);
       await sleep0();
     }
-    say("Writing the device table", pages.length / (pages.length + 2));
-    tablePages(job, ix, st, { newPage: newPage, get doc() { return doc; } }, stamp, by);
+    // opt.table false: the copy sent to the installers' phones (cover + riser pages; the device table is for the office copy)
+    if (opt.table !== false) { say("Writing the device table", pages.length / (pages.length + 2)); tablePages(job, ix, st, P, stamp, by); }
+    var nPg = doc.getNumberOfPages();
+    letter.forEach(function (n) { doc.setPage(n); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(140, 150, 160); doc.text("Page " + n + " of " + nPg, 792 - 30, 612 - 12, { align: "right" }); });
     var json = JSON.stringify(job);
-    doc.setProperties({ title: ascii(job.job) + (ix.sv ? " - online / offline (SensorView check)" : " - Tasky Scan"), subject: "Tasky Scan job: " + st.done + " of " + st.total + " devices done (" + st.pct + "%)", keywords: "tasky-scan v" + V, creator: "Tasky lite / Tasky Scan" });
+    doc.setProperties({ title: ascii(job.job) + (ix.sv ? " - online / offline (" + (ix.svWhere ? "Eclypse" : "SensorView") + " check)" : " - wiring diagram scan"), subject: "Tasky Scan job: " + st.done + " of " + st.total + " devices done (" + st.pct + "%)", author: by, keywords: "tasky-scan v" + V, creator: ascii(opt.app || "Tasky Scan") + (opt.version ? " " + ascii(opt.version) : "") });
+    try { if (doc.viewerPreferences) doc.viewerPreferences({ DisplayDocTitle: true }); } catch (e) {} // the viewer's title bar shows the job, not the file name
     doc.addMetadata(MARK_A + toB64(json) + MARK_B, "https://tasky.local/scan/1");
     say("Saving", 1);
     return doc.output("blob");
@@ -887,16 +910,16 @@
     font(10, false, [200, 212, 230]); doc.text(stamp, W - M, 56, { align: "right" }); if (by) doc.text(ascii(by), W - M, 72, { align: "right" });
     var y = 146;
     font(22, true); doc.splitTextToSize(ascii(job.job || "Scan job"), W - 2 * M).slice(0, 2).forEach(function (l) { doc.text(l, M, y); y += 26; });
-    font(10, false, [93, 107, 122]); doc.text(ascii("Wiring diagram: " + (job.source && job.source.name || "?")).slice(0, 140), M, y - 8); y += 26;
+    var src = srcName(job); if (src) { font(10, false, [93, 107, 122]); doc.text(ascii(src).slice(0, 140), M, y - 8); } y += 26;
     // progress
-    var pct = st.pct, ok = pct >= 100, green = [29, 122, 62];
+    var pct = Math.floor(st.pct), ok = st.done >= st.total, green = [29, 122, 62];
     font(60, true, ok ? green : [24, 33, 43]); doc.text(pct + "%", M, y + 50);
     var bx = M + 190, bw = W - M - bx, by0 = y + 8;
     doc.setFillColor(226, 231, 237); doc.roundedRect(bx, by0, bw, 20, 4, 4, "F");
     if (pct > 0) { doc.setFillColor(green[0], green[1], green[2]); doc.roundedRect(bx, by0, Math.max(8, bw * Math.min(100, pct) / 100), 20, 4, 4, "F"); }
     var t1 = st.done + " of " + st.total + " devices done"; font(14, true); doc.text(t1, bx, by0 + 42); var w1 = doc.getTextWidth(t1);
     font(11, false, [60, 70, 82]); doc.text("(" + st.scanned + " scanned, " + st.skipped + " skipped with a note)", bx + w1 + 8, by0 + 42);
-    font(12); doc.text("Left: " + st.left.sensor + " sensors  -  " + st.left["switch"] + " switches  -  " + st.left.relay + " relays / packs" + (st.left.other ? "  -  " + st.left.other + " other" : ""), bx, by0 + 62);
+    font(12); doc.text(st.done >= st.total ? "Nothing left to scan." : "Left: " + leftList(st, "  -  "), bx, by0 + 62);
     y = by0 + 84;
     var warn = [];
     if (ix.sv) { var tc = svCount(job.zones, ix); warn.push([tc.on + " online, " + tc.off + " offline in SensorView" + (tc.todo ? " (" + tc.todo + " not scanned)" : ""), tc.off ? [198, 40, 40] : green]); }
@@ -921,14 +944,16 @@
     });
     font(8, false, [140, 150, 160]); doc.text("The scan job is inside this PDF: open it in Tasky Scan or the Tasky lite Barcode scanner to continue.", M, H - 24);
   }
+  // the cover's / table's source line: the wiring diagram's file name, or that the job was built by hand (no drawing)
+  function srcName(job) { var n = job.source && job.source.name; return job.hand ? "Built in Tasky Scan (no wiring diagram)" : n ? "Wiring diagram: " + n : ""; }
   function tablePages(job, ix, st, P, stamp, by) {
     var W = 792, H = 612, M = 30, doc;
     P.newPage(W, H); doc = P.doc;
     var y = M, line = function (txt, size, bold, col) { doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size); var c = col || [24, 33, 43]; doc.setTextColor(c[0], c[1], c[2]);
       doc.splitTextToSize(ascii(txt), W - 2 * M).forEach(function (l) { if (y > H - M - size) { P.newPage(W, H); doc = P.doc; y = M; doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor(c[0], c[1], c[2]); } doc.text(l, M, y + size); y += size * 1.45; }); };
     var ecyName = {}; (job.ecys || []).forEach(function (e) { ecyName[e.key] = e.name; });
-    line(job.job + (ix.sv ? " - online / offline (SensorView check)" : " - barcode scan summary"), 18, true);
-    line("Exported " + stamp + (by ? " by " + by : "") + " - wiring diagram: " + (job.source.name || "?") + " - job started " + fmtAt(job.createdAt), 9, false, [93, 107, 122]);
+    line(job.job + (ix.sv ? " - online / offline (" + (ix.svWhere ? "Eclypse" : "SensorView") + " check)" : " - barcode scan summary"), 18, true);
+    line(["Exported " + stamp + (by ? " by " + by : ""), srcName(job), "job started " + fmtAt(job.createdAt)].filter(Boolean).join(" - "), 9, false, [93, 107, 122]);
     y += 4;
     if (ix.sv) { // Database Labeler: the scanned IDs checked against the SensorView database(s)
       var tc = svCount(job.zones, ix);
@@ -939,8 +964,8 @@
         offs.forEach(function (o) { line("  " + (ecyName[o.z.ecy] || o.z.ecy || "Standalone") + "  >  " + zoneTitle(o.z) + ":  " + o.ds.map(function (d) { return [d.model || d.tag || (d.extra ? "extra " + extraWord(d).toLowerCase() : ""), d.n ? "#" + d.n : "", recsOf(d).map(function (r) { return showId(r.id); }).join(" / ")].filter(Boolean).join(" "); }).join(",  "), 8.5, false, [198, 40, 40]); }); }
       y += 4;
     }
-    line(st.pct + "% done: " + st.done + " of " + st.total + " devices on the risers (" + st.scanned + " scanned, " + st.skipped + " skipped with a note)", 13, true, st.pct >= 100 ? [29, 122, 62] : [24, 33, 43]);
-    line("Left to scan: " + st.left.sensor + " sensors, " + st["left"]["switch"] + " switches, " + st.left.relay + " relays / packs, " + st.left.other + " other (bridges, Eclypses, power supplies, fixtures...)", 10);
+    line(Math.floor(st.pct) + "% done: " + st.done + " of " + st.total + " devices on the risers (" + st.scanned + " scanned, " + st.skipped + " skipped with a note)", 13, true, st.pct >= 100 ? [29, 122, 62] : [24, 33, 43]);
+    if (st.done < st.total) line("Left to scan: " + leftList(st, ", ") + (st.left.other ? " (other = bridges, Eclypses, power supplies, fixtures...)" : ""), 10);
     if (st.skipNoNote) line(st.skipNoNote + " skipped without a note (they do not count as done)", 10, false, [138, 93, 0]);
     if (st.extras) line(st.extras + " extra device" + (st.extras > 1 ? "s" : "") + " found that are not on the drawing", 10);
     var conf = [], dup = [], who = {};
@@ -955,16 +980,14 @@
     y += 4; if (ix.sv) line("How to read the drawings: green box = ONLINE (the scanned ID is in SensorView), red box = OFFLINE (it is not), each with the date, time and who scanned it; \"WIRED TO\" = SensorView has the device on another bridge / port than drawn; red CONFLICT = two different IDs were scanned for one device (the one SensorView has is named); grey = skipped (with the note); devices with no box were not scanned. The scan job is inside this PDF too: it opens in the Barcode scanner, Tasky Scan and Database Labeler.", 8.5, false, [93, 107, 122]);
     else line("How to read the drawings: green box = scanned ID with date, time and who scanned it; red box = CONFLICT (two different IDs for one device, both shown); orange = the same ID is also on another device; grey = skipped (with the note). The whole scan job is inside this PDF: open it in the Tasky lite Barcode scanner or Tasky Scan to continue.", 8.5, false, [93, 107, 122]);
     // the device table
-    var cols = [["Eclypse", 44], ["Bridge", 40], ["Port", 26], ["Room", 112], ["Model", 92], ["Tag", 34], ["#", 26], ["ID", 52], ["Scanned by", 70], ["Date / time", 62], ["Status / notes", 174]];
+    var cols = [["Bridge", 40], ["Port", 26], ["Room", 124], ["Model", 92], ["Tag", 38], ["#", 22], ["ID", 54], ["Scanned by", 70], ["Date / time", 66], ["Status / notes", 200]];
     var x0 = M, rowH = 11.2, hdr = function () { doc.setFillColor(29, 40, 51); doc.rect(x0, y, W - 2 * M, rowH + 2, "F"); doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(255, 255, 255); var x = x0 + 2; cols.forEach(function (c) { doc.text(c[0], x, y + 8.6); x += c[1]; }); y += rowH + 3; };
     var fit = function (s, w) { s = ascii(s); while (s.length > 1 && doc.getTextWidth(s) > w - 3) s = s.slice(0, -2) + "~"; return s; };
     y += 8; if (y > H - 80) { P.newPage(W, H); doc = P.doc; y = M; }
     line("Every device", 12, true); hdr();
     var lastZ = null;
     job.zones.forEach(function (z) { liveDevs(z).forEach(function (d) {
-      if (y > H - M - rowH) { P.newPage(W, H); doc = P.doc; y = M; hdr(); }
-      if (lastZ !== z) { lastZ = z; doc.setFillColor(232, 236, 241); doc.rect(x0, y - 0.5, W - 2 * M, rowH, "F"); doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(24, 33, 43); doc.text(fit((ecyName[z.ecy] || z.ecy || "Standalone") + "  >  " + zoneTitle(z) + (z.floor ? "  (" + z.floor + ")" : ""), W - 2 * M), x0 + 2, y + 7.6); y += rowH;
-        if (y > H - M - rowH) { P.newPage(W, H); doc = P.doc; y = M; hdr(); } }
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.2);
       var s = status(d), r0 = d.scan, notes = [], sv = svOf(ix, d);
       if (sv) notes.push(sv.on ? "ONLINE" + (s === "conflict" ? " (" + showId(sv.id) + ")" : "") + (sv.wired ? ", wired to " + sv.wired : "") : "OFFLINE");
       if (s === "conflict") notes.push("CONFLICT: also " + d.conflict.map(function (c) { return c.id + " (" + (c.by || "?") + " " + fmtAt(c.at) + ")"; }).join(", "));
@@ -974,12 +997,19 @@
       if (d.extra) notes.push("EXTRA, not on the drawing");
       if (r0 && (ix.byId.get(r0.id) || []).length > 1) notes.push("Same ID also on " + ix.byId.get(r0.id).filter(function (k) { return k !== d.key; }).map(function (k) { return where(job, k, ix); }).join(", "));
       if (r0 && r0.how && s !== "todo") notes.push("(" + r0.how + ")");
-      var vals = [ecyName[z.ecy] || z.ecy || "", z.net === "ecy" ? "" : z.bridge, z.port, d.room || z.room || z.floor || "", d.model, d.tag, d.n, r0 ? showId(r0.id) : "", r0 ? r0.by : "", r0 ? fmtAt(r0.at) : "", notes.join(" ")];
+      var nl = doc.splitTextToSize(ascii(notes.join(" ")), cols[cols.length - 1][1] - 3).slice(0, 3), rh = rowH + (nl.length - 1) * 8.2;
+      // a port's band row (Eclypse > bridge port - room); again on a new page with "(continued)" when a port runs over the page end
+      var band = function (more) { doc.setFillColor(232, 236, 241); doc.rect(x0, y - 0.5, W - 2 * M, rowH, "F"); doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(24, 33, 43); doc.text(fit((ecyName[z.ecy] || z.ecy || "Standalone") + "  >  " + zoneTitle(z) + (z.floor ? "  (" + z.floor + ")" : "") + (more ? "  (continued)" : ""), W - 2 * M), x0 + 2, y + 7.6); y += rowH; };
+      // a new port's band never sits alone at the foot of a page: room for the band and its first row, else a new page
+      if (y > H - M - rh - (lastZ !== z ? rowH : 0)) { P.newPage(W, H); doc = P.doc; y = M; hdr(); if (lastZ === z) band(true); }
+      if (lastZ !== z) { lastZ = z; band(false); }
+      var vals = [z.net === "ecy" ? "" : z.bridge, z.port, d.room || z.room || z.floor || "", d.model, d.tag, d.n, r0 ? showId(r0.id) : "", r0 ? r0.by : "", r0 ? fmtAt(r0.at) : "", notes.join(" ")];
       var col = s === "conflict" || (sv && !sv.on) ? [198, 40, 40] : sv && sv.on ? [29, 122, 62] : s === "todo" || s === "skipnote" ? [120, 130, 140] : [24, 33, 43];
       var x = x0 + 2; doc.setFontSize(7.2);
-      vals.forEach(function (v, i) { doc.setFont(i === 7 ? "courier" : "helvetica", i === 7 ? "bold" : "normal"); doc.setTextColor(col[0], col[1], col[2]); doc.text(fit(v, cols[i][1]), x, y + 7.8); x += cols[i][1]; });
-      doc.setDrawColor(220); doc.setLineWidth(0.3); doc.line(x0, y + rowH - 0.5, W - M, y + rowH - 0.5);
-      y += rowH;
+      vals.forEach(function (v, i) { var last = i === vals.length - 1; doc.setFont(i === 6 ? "courier" : "helvetica", i === 6 ? "bold" : "normal"); doc.setTextColor(col[0], col[1], col[2]);
+        if (last) nl.forEach(function (l, k) { doc.text(l, x, y + 7.8 + k * 8.2); }); else doc.text(fit(v, cols[i][1]), x, y + 7.8); x += cols[i][1]; });
+      doc.setDrawColor(220); doc.setLineWidth(0.3); doc.line(x0, y + rh - 0.5, W - M, y + rh - 0.5);
+      y += rh;
     }); });
   }
 
@@ -1001,7 +1031,7 @@
      onScan(text) for a burst of keys ending in Enter (or a long fast burst); onKey(event) for a single key pressed by a person
      (a short wait tells the two apart, so the A in a scanned ID never triggers the A shortcut). Keys typed into inputs are left alone. */
   function wedge(onScan, onKey, opt) {
-    opt = opt || {}; var buf = [], timer = null, GAP = opt.gap || 45;
+    opt = opt || {}; var buf = [], timer = null, GAP = opt.gap || 45, lastAt = -1e9; // lastAt: the last key that went into a scan
     var flush = function () { timer = null; var b = buf; buf = []; if (!b.length) return;
       var txt = b.map(function (x) { return x.k; }).join(""), fast = b.length > 1 && (b[b.length - 1].t - b[0].t) / (b.length - 1) < GAP;
       if (b.length >= 8 && fast) onScan(txt.trim()); else b.forEach(function (x) { onKey(x.e); }); };
@@ -1009,12 +1039,14 @@
       var tg = e.target, typing = tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.tagName === "SELECT" || tg.isContentEditable);
       if (typing || e.ctrlKey || e.metaKey || e.altKey || (opt.enabled && !opt.enabled())) return;
       var tm = performance.now();
-      if (e.key === "Enter") { e.preventDefault(); var b = buf; buf = []; clearTimeout(timer); timer = null;
+      // Space / Enter on a button presses it, but not right after a scan (a scanner that ends with CR + LF sends a second Enter)
+      if (!buf.length && tm - lastAt > 300 && (e.key === " " || e.key === "Enter") && tg && tg.closest && tg.closest("button,a[href],[role=button],summary")) return;
+      if (e.key === "Enter") { e.preventDefault(); var b = buf; buf = []; clearTimeout(timer); timer = null; if (b.length) lastAt = tm;
         if (b.length >= 4) { onScan(b.map(function (x) { return x.k; }).join("").trim()); return; } b.forEach(function (x) { onKey(x.e); }); onKey(e); return; }
       if (e.key.length === 1 || e.key === "Backspace" || e.key === "Escape" || e.key === "Tab" || /^Arrow/.test(e.key)) {
         if (e.key.length !== 1) { if (buf.length) { clearTimeout(timer); flush(); } onKey(e); return; }
         if (buf.length && tm - buf[buf.length - 1].t > 250) { clearTimeout(timer); flush(); }
-        e.preventDefault(); buf.push({ k: e.key, t: tm, e: { key: e.key, code: e.code, shiftKey: e.shiftKey, preventDefault: function () {}, target: e.target } });
+        e.preventDefault(); lastAt = tm; buf.push({ k: e.key, t: tm, e: { key: e.key, code: e.code, shiftKey: e.shiftKey, preventDefault: function () {}, target: e.target } });
         clearTimeout(timer); timer = setTimeout(flush, Math.max(90, GAP * 2.2));
       }
     };
@@ -1081,6 +1113,45 @@
     return { ids: Array.from(hits.values()), other: other };
   }
 
+  /* ---------- ZXing off the main thread (the website on a phone with no BarcodeDetector, e.g. iPhone Safari) ----------
+     The live camera used to run ZXing (TRY_HARDER) on the page itself every ~110 ms and the screen stuttered. A Web Worker
+     made from a Blob URL loads the same lib/zxing.min.js the page loaded (its absolute URL) and reads the frames there.
+     No worker (file://, a blocked worker, a load error, no answer for 5 s): the camera reads on the page as before. */
+  var ZXW_SRC = "var R=null,H=null;function rd(){if(R)return R;var Z=self.ZXing;H=new Map();H.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.QR_CODE,Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.CODE_39,Z.BarcodeFormat.DATA_MATRIX]);H.set(Z.DecodeHintType.TRY_HARDER,true);R=new Z.MultiFormatReader();R.setHints(H);return R;}\n" +
+    "function dec(px,w,h,n){var Z=self.ZXing,out=[],lum=new Uint8ClampedArray(w*h);for(var i=0,j=0;i<lum.length;i++,j+=4)lum[i]=(px[j]*77+px[j+1]*150+px[j+2]*29)>>8;rd();\n" +
+    " for(var p=0;p<n;p++){var r=null;try{r=R.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.RGBLuminanceSource(lum,w,h))),H);}catch(e){}if(!r)break;out.push(r.getText());var q=r.getResultPoints()||[];if(!q.length)break;\n" +
+    "  var X=q.map(function(a){return a.getX();}),Y=q.map(function(a){return a.getY();}),x0=Math.min.apply(null,X),x1=Math.max.apply(null,X),y0=Math.min.apply(null,Y),y1=Math.max.apply(null,Y),sz=Math.max(x1-x0,y1-y0,20),pd=sz*(q.length<=2?0.3:0.18);\n" +
+    "  var a0=Math.max(0,Math.floor(x0-pd)),a1=Math.min(w,Math.ceil(x1+pd)),b0=Math.max(0,Math.floor(y0-pd)),b1=Math.min(h,Math.ceil(y1+pd));for(var y=b0;y<b1;y++)lum.fill(255,y*w+a0,y*w+a1);}\n" + // the code read is painted white, then the next one is looked for
+    " return out;}\n" +
+    "onmessage=function(e){var m=e.data;if(m.src)importScripts(m.src);if(!self.ZXing||!self.ZXing.MultiFormatReader)throw new Error('no ZXing');if(m.src){postMessage({ready:1});return;}var t=[];try{t=dec(new Uint8ClampedArray(m.buf),m.w,m.h,m.n||2);}catch(x){}postMessage({id:m.id,texts:t});};";
+  var zxw = null, zxwBad = false, zxwSeq = 0, zxwWait = new Map();
+  function zxwFail() { zxwBad = true; var w = zxw; zxw = null; try { if (w) w.terminate(); } catch (e) {} zxwWait.forEach(function (p) { clearTimeout(p.t); p.res(null); }); zxwWait.clear(); }
+  function zxWorker() {
+    if (zxw || zxwBad) return zxw;
+    try {
+      if (typeof Worker === "undefined" || typeof Blob === "undefined" || !root.URL || !URL.createObjectURL || typeof document === "undefined") { zxwBad = true; return null; }
+      if (!root.location || root.location.protocol === "file:") { zxwBad = true; return null; } // a file:// page cannot load the library into a worker
+      var tag = Array.prototype.find.call(document.getElementsByTagName("script"), function (s) { return /(^|\/)zxing(\.min)?\.js(\?|#|$)/i.test(s.src || ""); });
+      if (!tag || !/^https?:/i.test(tag.src)) { zxwBad = true; return null; }
+      var url = URL.createObjectURL(new Blob([ZXW_SRC], { type: "text/javascript" })), w = new Worker(url);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 30000);
+      w.onerror = function (e) { try { e.preventDefault(); } catch (x) {} zxwFail(); }; // e.g. the library did not load in the worker
+      w.onmessageerror = function () { zxwFail(); };
+      w.onmessage = function (e) { var m = e.data || {}, p = zxwWait.get(m.id); if (!p) return; zxwWait.delete(m.id); clearTimeout(p.t); p.res(Array.isArray(m.texts) ? m.texts : []); };
+      w.postMessage({ src: tag.src }); // its absolute URL: a Blob worker cannot find "lib/zxing.min.js" on its own
+      zxw = w; return w;
+    } catch (e) { zxwFail(); return null; } // e.g. the page's Content-Security-Policy does not allow it
+  }
+  // one frame (RGBA pixels) read in the worker: the texts found, or null when the worker failed (read it on the page then)
+  function zxwDecode(im, maxN) {
+    var w = zxWorker(); if (!w) return Promise.resolve(null);
+    return new Promise(function (res) {
+      var id = ++zxwSeq, p = { res: res, t: setTimeout(function () { zxwFail(); }, 5000) }; // no answer: the worker is stuck or never loaded
+      zxwWait.set(id, p);
+      try { w.postMessage({ id: id, w: im.width, h: im.height, n: maxN || 2, buf: im.data.buffer }, [im.data.buffer]); } catch (e) { zxwFail(); }
+    });
+  }
+
   /* ---------- live camera (phones / iPads): rear camera, continuous decode ---------- */
   function Camera(video, onText, opt) {
     opt = opt || {}; var stream = null, run = false, busy = false, cv = document.createElement("canvas"), ctx = cv.getContext("2d", { willReadFrequently: true }), flip = 0, det = null, last = 0;
@@ -1104,10 +1175,14 @@
           if (flip % 2 === 1) { cv.width = Math.round(sh * k); cv.height = Math.round(sw * k); ctx.save(); ctx.translate(cv.width, 0); ctx.rotate(Math.PI / 2); ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cv.height, cv.width); ctx.restore(); }
           else { cv.width = Math.round(sw * k); cv.height = Math.round(sh * k); ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cv.width, cv.height); }
           flip++;
-          var texts = [];
+          var texts = [], wt = null;
           if (det) { try { (await det.detect(cv)).forEach(function (r) { texts.push(r.rawValue); }); } catch (e) {} }
-          else zxDecodeAll(ctx, cv.width, cv.height, 2).forEach(function (r) { texts.push(r.text); });
-          texts.forEach(function (x) { onText(x); });
+          else {
+            // ZXing: in the worker (one frame at a time: the next is taken after this answer); on the page when there is none
+            if (opt.worker !== false && zxWorker()) wt = await zxwDecode(ctx.getImageData(0, 0, cv.width, cv.height), 2);
+            if (wt) texts = wt; else zxDecodeAll(ctx, cv.width, cv.height, 2).forEach(function (r) { texts.push(r.text); });
+          }
+          if (run) texts.forEach(function (x) { onText(x); }); // not after stop() (a worker answer can come in after it)
         } catch (e) {}
         busy = false;
       }
@@ -1122,14 +1197,54 @@
   var DBN = "tasky-scan", DBV = 2, dbp = null;
   function db() { if (dbp) return dbp; dbp = new Promise(function (res, rej) { var r = indexedDB.open(DBN, DBV);
     r.onupgradeneeded = function () { var d = r.result; ["jobs", "imgs", "pdfs"].forEach(function (n) { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); }); };
-    r.onsuccess = function () { var d = r.result; d.onversionchange = function () { try { d.close(); } catch (e) {} dbp = null; }; res(d); };
+    r.onsuccess = function () { var d = r.result; d.onversionchange = function () { try { d.close(); } catch (e) {} dbp = null; }; d.onclose = function () { dbp = null; }; res(d); };
     r.onerror = function () { dbp = null; rej(r.error); }; r.onblocked = function () { /* another tab still has v1 open: it closes on versionchange */ }; }); return dbp; }
-  function tx(store, mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t2 = d.transaction(store, mode), s = t2.objectStore(store), out = fn(s); t2.oncomplete = function () { res(typeof IDBRequest !== "undefined" && out instanceof IDBRequest ? out.result : out); /* a get that finds nothing gives undefined, not the request */ }; t2.onerror = function () { rej(t2.error); }; t2.onabort = function () { rej(t2.error); }; }); }); }
+  // iPhone: after the app has been in the background the storage connection can be lost ("Connection to Indexed Database server
+  // lost", InvalidStateError / UnknownError) and every save fails until it is opened again: open it again and try once more
+  function tx1(store, mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t2 = d.transaction(store, mode), s = t2.objectStore(store), out = fn(s); t2.oncomplete = function () { res(typeof IDBRequest !== "undefined" && out instanceof IDBRequest ? out.result : out); /* a get that finds nothing gives undefined, not the request */ }; t2.onerror = function () { rej(t2.error); }; t2.onabort = function () { rej(t2.error); }; }); }); }
+  function tx(store, mode, fn) { return tx1(store, mode, fn).catch(function (e) { var n = e && e.name; if (n === "QuotaExceededError" || n === "ConstraintError" || n === "DataError" || n === "DataCloneError") throw e;
+    var old = dbp; dbp = null; if (old) old.then(function (d) { try { d.close(); } catch (x) {} }, function () {}); return tx1(store, mode, fn); }); }
+  /* The Jobs list: a small summary row per job, kept in the same "jobs" store under "~sum|" + job id (no new store, so no DB
+     version change; older copies of this file skip these rows, they have no .job.zones). putJob writes it with the job, so
+     the list no longer loads every job in full (up to 6000 log rows each). Jobs saved before this have none: list() makes
+     them once from the full job and saves them. A summary left with no job (removed by an older copy) is dropped. */
+  var SUM = "~sum|";
+  function summaryOf(rec) { // rec = the saved record {job, savedAt}; null when it is not a job
+    if (!rec || !rec.job || !rec.job.zones) return null;
+    var st = stats(rec.job); return { id: rec.job.id, job: rec.job.job, savedAt: rec.savedAt, updatedAt: rec.job.updatedAt || "", pct: st.pct, total: st.total, done: st.done };
+  }
+  // the list as the Jobs screen shows it: newest save first (the same order list() always gave)
+  function sortSummaries(a) { return a.filter(function (r) { return r && !r.none; }).map(function (r) { return { id: r.id, job: r.job, savedAt: r.savedAt, updatedAt: r.updatedAt || "", pct: r.pct, total: r.total, done: r.done }; }).sort(function (a2, b) { return a2.savedAt < b.savedAt ? 1 : -1; }); }
   var Saved = {
-    putJob: function (job) { return tx("jobs", "readwrite", function (s) { s.put({ job: job, savedAt: now() }, job.id); }); },
+    putJob: function (job) { return tx("jobs", "readwrite", function (s) { var at = now(), sm = null; s.put({ job: job, savedAt: at }, job.id);
+      try { sm = summaryOf({ job: job, savedAt: at }); } catch (e) {}
+      if (sm) s.put(sm, SUM + job.id); else s.delete(SUM + job.id); }); }, // no summary: list() makes it again from the job
     getJob: function (id) { return tx("jobs", "readonly", function (s) { return s.get(id); }).then(function (r) { return r && r.job; }); },
-    list: function () { return tx("jobs", "readonly", function (s) { return s.getAll(); }).then(function (a) { return (a || []).filter(function (r) { return r && r.job && r.job.zones; }).map(function (r) { var st = stats(r.job); return { id: r.job.id, job: r.job.job, savedAt: r.savedAt, updatedAt: r.job.updatedAt || "", pct: st.pct, total: st.total, done: st.done }; }).sort(function (a2, b) { return a2.savedAt < b.savedAt ? 1 : -1; }); }); },
-    remove: function (id) { return tx("jobs", "readwrite", function (s) { s.delete(id); }).then(function () { return tx("imgs", "readwrite", function (s) { s.delete(IDBKeyRange.bound(id + "|", id + "|￿")); }); }).then(function () { return tx("pdfs", "readwrite", function (s) { s.delete(id); }); }); },
+    list: function () {
+      var range = function () { return IDBKeyRange.bound(SUM, SUM + "\uffff"); };
+      return tx("jobs", "readonly", function (s) { return { keys: s.getAllKeys(), sums: s.getAll(range()) }; }).then(function (o) {
+        var ids = [], have = new Map(), gone = [];
+        (o.keys.result || []).forEach(function (k) { k = String(k); if (k.indexOf(SUM) !== 0) ids.push(k); });
+        var idSet = new Set(ids);
+        (o.sums.result || []).forEach(function (r) { if (!r || r.id == null) return; if (idSet.has(String(r.id))) have.set(String(r.id), r); else gone.push(String(r.id)); });
+        var missing = ids.filter(function (id) { return !have.has(id); });
+        if (!missing.length && !gone.length) return sortSummaries(Array.from(have.values()));
+        // once per job saved before summaries: read it in full (one at a time), make its summary
+        var made = [];
+        return missing.reduce(function (p, id) { return p.then(function () { return tx("jobs", "readonly", function (s) { return s.get(id); }).then(function (rec) {
+          var sm = null; try { sm = summaryOf(rec); } catch (e) {}
+          made.push(sm || { id: id, none: 1 }); // not a job (or unreadable): remembered, so it is not read in full every time
+          if (sm) have.set(id, sm);
+        }, function () {}); }); }, Promise.resolve()).then(function () {
+          // saved only where there is still no summary (a putJob in the meantime wrote a newer one) / still no job
+          return tx("jobs", "readwrite", function (s) {
+            made.forEach(function (sm) { var g = s.get(SUM + sm.id); g.onsuccess = function () { if (!g.result) s.put(sm, SUM + sm.id); }; });
+            gone.forEach(function (id) { var c = s.count(id); c.onsuccess = function () { if (!c.result) s.delete(SUM + id); }; });
+          }).catch(function () {}); // the list is still shown; they are made again next time
+        }).then(function () { return sortSummaries(Array.from(have.values())); });
+      });
+    },
+    remove: function (id) { return tx("jobs", "readwrite", function (s) { s.delete(id); s.delete(SUM + id); }).then(function () { return tx("imgs", "readwrite", function (s) { s.delete(IDBKeyRange.bound(id + "|", id + "|￿")); }); }).then(function () { return tx("pdfs", "readwrite", function (s) { s.delete(id); }); }); },
     // the wiring diagram PDF of a job (stored as a Blob: it is not held in memory while saved)
     putPdf: function (id, bytes) { return tx("pdfs", "readwrite", function (s) { s.put(new Blob([bytes], { type: "application/pdf" }), id); }); },
     getPdf: function (id) { return tx("pdfs", "readonly", function (s) { return s.get(id); }).then(function (b) { return b && (b.size || b.byteLength) ? (b instanceof Blob ? b.arrayBuffer().then(function (a) { return new Uint8Array(a); }) : new Uint8Array(b)) : null; }); },
