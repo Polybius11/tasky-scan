@@ -20,8 +20,11 @@
     return new Promise((res, rej) => { const s = document.createElement("script"); s.src = (window.TASKY_LIB || "lib/") + "jszip.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   }
   // Shift every row reference in a worksheet (or defined name) down by k rows, so a logo row can go on top.
-  const inQuotes = (str, fn) => str.split('"').map((part, i) => i % 2 ? part : fn(part)).join('"');
-  const shiftRefs = (str, k) => inQuotes(str, t => t.replace(/(^|[^A-Za-z0-9_.])(\$?[A-Z]{1,3}\$?)(\d+)(?![\d(A-Za-z_])/g, (m, pre, c, n) => pre + c + (+n + k)));
+  // text in "double quotes" and 'sheet names' (quoted with '' inside) is left alone: 'FL1 ECY'!$4:$4 must not become 'FL2 ECY'
+  // (formulas inside the XML have their quotes written as &quot;: "FL1" there must stay "FL1" too)
+  const inQuotes = (str, fn) => str.split(/("[^"]*"|&quot;(?:(?!&quot;)[\s\S])*&quot;|'(?:[^']|'')*')/).map((part, i) => i % 2 ? part : fn(part)).join("");
+  const shiftRefs = (str, k) => inQuotes(str, t => t.replace(/(^|[^A-Za-z0-9_.])(\$?[A-Z]{1,3}\$?)(\d+)(?![\d(A-Za-z_])/g, (m, pre, c, n) => pre + c + (+n + k))
+    .replace(/(^|[!,(\s])(\$?)(\d+):(\$?)(\d+)(?![\d(A-Za-z_])/g, (m, pre, a, r1, b, r2) => pre + a + (+r1 + k) + ":" + b + (+r2 + k))); // whole rows ($4:$4, print titles)
   const shiftSheet = (x, k, rowPt) => {
     x = x.replace(/<row r="(\d+)"/g, (m, n) => `<row r="${+n + k}"`).replace(/<c r="([A-Z]+)(\d+)"/g, (m, c, n) => `<c r="${c}${+n + k}"`);
     x = x.replace(/(<dimension ref=")([^"]+)"/, (m, a, r) => a + shiftRefs(r, k) + '"');
