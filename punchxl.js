@@ -295,12 +295,16 @@
 //         logo? ({ url } of a PNG / JPEG: the web page shows it in its header; Excel gets it from TaskyLogo.stamp) }
   // Returns the raw sheet list for TaskyXl.build.
   function sheets(opts) {
+    // opts.date (optional, e.g. "December 22, 2026"): shown on line 2 of every title block. Callers that leave it out get exactly
+    // what they got before (Tasky Scan's tests compare with the earlier output).
+    const withDate = t => opts.date ? [t, "Made " + opts.date].filter(Boolean).join("   ·   ") : t;
+    const xlFoot = t => String(t).slice(0, 80).replace(/&/g, "&&");
     const all = !!opts.all, kind = all ? "DEVICE CHECKLIST" : "PUNCH LIST";
     const panels = (opts.panels || []).filter(p => p.items.length || !all).slice().sort((a, b) => cmpEcy(a.name, b.name));
     const list = panels.concat(opts.loose && opts.loose.items.length ? [{ name: opts.loose.name, items: opts.loose.items, loose: true }] : []);
     const out = [], used = new Set(["SUMMARY"]), W = battWords(opts), nBatt = p => battPrep(p).length, anyBatt = list.some(p => nBatt(p));
     const sum = [banner(`${kind}   ·   ${opts.title || "Job"}`, { sz: 18, c: "FFFFFF", bg: NAVY }, 36),
-      banner(opts.sub || "One tab per Eclypse, in floor order. Inside each tab: bridge by bridge, port by port.", { i: 1, b: 0, sz: 10, c: GRY, bg: "EEF1F8" }, 20), { h: 10, cells: [] }];
+      banner(withDate(opts.sub || "One tab per Eclypse, in floor order. Inside each tab: bridge by bridge, port by port."), { i: 1, b: 0, sz: 10, c: GRY, bg: "EEF1F8" }, 20), { h: 10, cells: [] }];
     const th = v => ({ v, o: { b: 1, c: "FFFFFF", bg: "2D3A6B", bd: 1, h: "center", v: "center", w: 1 } });
     sum.push({ h: 30, cells: [{ ...th("Eclypse"), span: 2 }, null, th("Online"), th("Offline"), th("Bridges offline"), th("Faults / moved"), th("Total devices"), th("Ports to visit"), th(anyBatt ? W.t : "")] });
     const num = (n, c, bg, good) => ({ v: n, o: { b: 1, sz: 13, c: n || good ? c : GRN, bg: n || good ? bg : "E3F2E8", bd: 1, h: "center", v: "center" } });
@@ -336,13 +340,18 @@
       const t = tally(p.items);
       let nm = String(p.name || "Eclypse not known").replace(/[\\\/?*\[\]:]/g, " ").slice(0, 28).trim() || "Eclypse"; while (used.has(nm)) nm += "_"; used.add(nm);
       const sub = p.loose ? (opts.loose.note || "Not tied to any Eclypse.") : [opts.title, `${t.on} of ${t.devs} devices online`, t.off ? `${t.off} offline` : "", t.down ? `${t.down} bridge${t.down > 1 ? "s" : ""} offline` : "", all ? "every port" : "only ports with a problem"].filter(Boolean).join("   ·   ");
-      out.push({ name: nm, ...ecySheet(`${p.name || "Eclypse not known"}   ·   ${kind}`, sub, p.items, all, { name: p.name || "Eclypse not known", ...(p.ecy || {}) }, battPrep(p), W) });
+      const es = ecySheet(`${p.name || "Eclypse not known"}   ·   ${kind}`, withDate(sub), p.items, all, { name: p.name || "Eclypse not known", ...(p.ecy || {}) }, battPrep(p), W);
+      // printing hints (opts.date only): repeat the column header row on every page, job + page numbers in the footer (xl.js build uses
+      // sh.print when it supports it; other writers ignore the field)
+      if (opts.date) es.print = { titles: es.freeze, footer: `&L${xlFoot(opts.title || "Job")} · ${xlFoot(p.name || "Eclypse not known")}&RPage &P of &N` };
+      out.push({ name: nm, ...es });
     }
+    if (opts.date) out[0].print = { footer: `&L${xlFoot(opts.title || "Job")}&RPage &P of &N` };
     return out.concat(opts.extra || []);
   }
   // opts.where (Tasky Scan: "the Eclypse"): the list came from somewhere else than SensorView, as in html()
   const swapWhere = (x, w) => typeof x === "string" ? x.replace(/\bSensorView\b/g, w) : Array.isArray(x) ? x.map(y => swapWhere(y, w)) : x && Object.getPrototypeOf(x) === Object.prototype ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, swapWhere(v, w)])) : x;
-  const blob = opts => window.TaskyXl.build(opts.where ? swapWhere(sheets(opts), opts.where) : sheets(opts));
+  const blob = opts => window.TaskyXl.build(opts.where ? swapWhere(sheets(opts), opts.where) : sheets(opts), { creator: opts.app, title: (opts.title || "Job") + " - " + (opts.all ? "device checklist" : "punch list") });
 
   // ----- the same tree as data: one Eclypse's items grouped by bridge and port (for screens and the web-page list) -----
   // all = every port; otherwise only ports with a problem. Returns { faults, ecyOwn, bridges: [{ key, name, label, bdev, down, nf,
@@ -383,15 +392,30 @@
   // ----- the punch list as ONE offline web page: tap an Eclypse, a bridge or a port to fold it; search; tick boxes kept in the browser;
   // prints with everything unfolded. Same opts as sheets(). Returns the whole .html document as a string.
   function html(opts) {
-    const all = !!opts.all, kind = all ? "Device checklist" : "Punch list";
+    const ES = opts.lang === "es", w = (en, es) => ES ? es : en;
+    // Spanish for the fixed words this page shows (statuses, types, the legend); anything else (notes, names) stays as it came
+    const XES = { "Online": "En línea", "Not checked": "Sin revisar", "OFFLINE": "FUERA DE LÍNEA", "On print only": "Solo en el plano", "Check": "Revisar",
+      "shows in SensorView": "aparece en SensorView", "Wired elsewhere": "Cableado en otro lugar", "URGENT": "URGENTE", "Fault": "Falla", "Note": "Nota",
+      "BRIDGE DOWN": "PUENTE FUERA DE LÍNEA", "NOT FOUND": "NO ENCONTRADO", "MOVED": "MOVIDO", "CHECK": "REVISAR", "FAULT": "FALLA",
+      "Offline: has a sticker, SensorView doesn't have it": "Fuera de línea: tiene etiqueta, SensorView no lo tiene",
+      "Offline, shows in SensorView (not answering)": "Fuera de línea, aparece en SensorView (no responde)",
+      "On the print only: no sticker, never found": "Solo en el plano: sin etiqueta, nunca encontrado",
+      "Offline, shows in SensorView: its bridge is offline": "Fuera de línea, aparece en SensorView: su puente está fuera de línea",
+      "Check: ID may be wrong, wired elsewhere, or a fault": "Revisar: el ID puede estar mal, cableado en otro lugar, o una falla",
+      "Not checked yet": "Sin revisar todavía", "Bridge not known": "Puente no conocido", "nECY ports (wired to the Eclypse)": "puertos del nECY (cableados al Eclypse)",
+      "Eclypse not known": "Eclypse desconocido", "Bridge": "Puente", "ER relay": "Relé ER", "Relay": "Relé", "Phase dimmer": "Atenuador de fase", "Relay panel": "Panel de relés",
+      "Power supply": "Fuente de poder", "Switch": "Interruptor", "Switch sensor": "Interruptor con sensor", "Photocell": "Fotocelda", "Input module": "Módulo de entrada",
+      "Fixture": "Luminaria", "Sensor": "Sensor" };
+    const tr = s => ES && Object.prototype.hasOwnProperty.call(XES, s) ? XES[s] : s;
+    const all = !!opts.all, kind = all ? w("Device checklist", "Lista de equipos") : w("Punch list", "Lista de pendientes");
     // opts.fixback (Tasky Scan): { job (job id), jobName, made (ISO), to (who made the list) }: the contractor marks devices Fixed,
     // adds a note and sends back a small file ({format:"tasky-scan-fixes"}) that Tasky Scan opens into the job
     const fb = opts.fixback && opts.fixback.job ? opts.fixback : null;
     const E = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const panels = (opts.panels || []).filter(p => p.items.length || !all).slice().sort((a, b) => cmpEcy(a.name, b.name));
     const list = panels.concat(opts.loose && opts.loose.items.length ? [{ name: opts.loose.name, items: opts.loose.items, loose: true, note: opts.loose.note }] : []);
-    const pill = (txt, k, sub) => `<span class="pill k-${k}">${E(txt)}${sub ? `<small>${E(sub)}</small>` : ""}</span>`;
-    const cnt = l => { const { n, off } = devCount(l); return !n ? "" : off ? `<span class="c bad">${off} of ${n} offline</span>` : `<span class="c ok">${n} · all online</span>`; };
+    const pill = (txt, k, sub) => `<span class="pill k-${k}">${E(tr(txt))}${sub ? `<small>${E(tr(sub))}</small>` : ""}</span>`;
+    const cnt = l => { const { n, off } = devCount(l); return !n ? "" : off ? `<span class="c bad">${off} ${w("of", "de")} ${n} ${w("offline", "fuera de línea")}</span>` : `<span class="c ok">${n} · ${w("all online", "todos en línea")}</span>`; };
     const kseen = new Map(); // a device with no ID is keyed by what it is (bridge, port, number, device), so a re-saved list keeps its ticks
     const devRow = it => {
       const kk = kindOf(it), sp = split(it), pp = printParts(it);
@@ -401,40 +425,40 @@
       // the contractor's fix-back (Tasky Scan's punch list): a Fixed button and a note on every device that is not online
       const fx = fb && kk !== "on";
       const fxa = fx ? ` data-fk="${E(it.fk || key)}" data-id="${E(it.id || "")}" data-w="${E([it.bname || bridgeName(it.bk, it), portNum(it.port) != null ? "Port " + it.port : "", it.room, svName(sp.model, it.id)].filter(Boolean).join(" · "))}"` : "";
-      return `<li class="dv k-${kk}" data-k="${E(key)}" data-init="${init}" data-f="${E(find)}"${fxa}><span class="tk"><button type="button" class="t on" title="Online">✓</button><button type="button" class="t off" title="Offline">✗</button></span>`
-        + `${pill(statusOf(it), kk, subOf(it))}<span class="nm">${E(svName(sp.model, it.id) || "(device)")}</span><span class="lb">${E(it.label || "")}</span><span class="pn">${E(pp.pname)}</span><span class="ty">${E(typeOf(it, sp.model))}</span><span class="no">${E(note)}</span>`
-        + `${fx ? `<span class="fx"><button type="button" class="fb">Fixed</button><input class="fn" type="text" maxlength="200" placeholder="Note (what was done)"></span>` : ""}</li>`;
+      return `<li class="dv k-${kk}" data-k="${E(key)}" data-init="${init}" data-f="${E(find)}"${fxa}><span class="tk"><button type="button" class="t on" title="${w("Online", "En línea")}">✓</button><button type="button" class="t off" title="${w("Offline", "Fuera de línea")}">✗</button></span>`
+        + `${pill(statusOf(it), kk, subOf(it))}<span class="nm">${E(svName(sp.model, it.id) || w("(device)", "(equipo)"))}</span><span class="lb">${E(it.label || "")}</span><span class="pn">${E(pp.pname)}</span><span class="ty">${E(tr(typeOf(it, sp.model)))}</span><span class="no">${E(note)}</span>`
+        + `${fx ? `<span class="fx"><button type="button" class="fb">${w("Fixed", "Arreglado")}</button><input class="fn" type="text" maxlength="200" placeholder="${w("Note (what was done)", "Nota (lo que se hizo)")}"></span>` : ""}</li>`;
     };
     const noteRow = it => { const kk = kindOf(it); return `<li class="nt k-${kk}" data-f="${E([it.dev, it.note].join(" ").toLowerCase())}">${pill(statusOf(it), kk)}<span>${E([it.dev, it.note].filter(Boolean).join(" · "))}</span></li>`; };
     const rows = l => l.map(it => it.on == null ? noteRow(it) : devRow(it)).join("");
     let body = "", sumRows = "";
     const T = { devs: 0, on: 0, off: 0, nf: 0, bat: 0 }, W = battWords(opts), anyBatt = list.some(p => battPrep(p).length);
     // Replace battery: a section at the top of its Eclypse (plain rows: no ticks, not in the online / offline counts)
-    const battRow = b => `<li class="nt k-batt" data-f="${E([b.id, b.label, b.model, b.where].filter(Boolean).join(" ").toLowerCase())}">${pill(W.t, "batt")}<span class="nm">${E(svName(b.model, b.id) || "(device)")}</span><span class="lb">${E(b.label || "")}</span><span class="pn">${E(b.where)}</span></li>`;
+    const battRow = b => `<li class="nt k-batt" data-f="${E([b.id, b.label, b.model, b.where].filter(Boolean).join(" ").toLowerCase())}">${pill(W.t, "batt")}<span class="nm">${E(svName(b.model, b.id) || w("(device)", "(equipo)"))}</span><span class="lb">${E(b.label || "")}</span><span class="pn">${E(b.where)}</span></li>`;
     for (const p of list) {
       const g = groups(p.items, all), t = tally(p.items); for (const k in T) T[k] += t[k];
       const bat = battPrep(p); T.bat += bat.length;
-      sumRows += `<tr><td><b>${E(p.name || "Eclypse not known")}</b></td><td class="ok">${t.on}</td><td class="${t.off ? "bad" : ""}">${t.off}</td><td>${t.devs}</td>${anyBatt ? `<td class="${bat.length ? "warn" : ""}">${bat.length}</td>` : ""}</tr>`;
+      sumRows += `<tr><td><b>${E(p.name || tr("Eclypse not known"))}</b></td><td class="ok">${t.on}</td><td class="${t.off ? "bad" : ""}">${t.off}</td><td>${t.devs}</td>${anyBatt ? `<td class="${bat.length ? "warn" : ""}">${bat.length}</td>` : ""}</tr>`;
       let h = "";
       if (g.faults.length) h += `<ul class="rows faults">${rows(g.faults)}</ul>`;
       if (g.ecyOwn.length) h += `<ul class="rows">${rows(g.ecyOwn)}</ul>`;
       for (const b of g.bridges) {
         let bh = "";
         if (b.notes.length) bh += `<ul class="rows">${rows(b.notes)}</ul>`;
-        if (b.other.length) bh += `<details class="port"><summary><span class="tag">P</span><b>Port not known</b>${cnt(b.other)}</summary><ul class="rows">${rows(b.other)}</ul></details>`;
+        if (b.other.length) bh += `<details class="port"><summary><span class="tag">P</span><b>${w("Port not known", "Puerto no conocido")}</b>${cnt(b.other)}</summary><ul class="rows">${rows(b.other)}</ul></details>`;
         for (const pt of b.ports) {
           const off = devCount(pt.list).off;
-          bh += `<details class="port${pt.whole ? " whole" : off ? " prob" : ""}"><summary><span class="tag">P</span><b>Port ${pt.p}</b>${pt.room ? `<span class="rm">${E(pt.room)}</span>` : ""}${pt.to ? `<span class="fd">feeds ${E(pt.to.join(", "))}</span>` : ""}${pt.whole ? `<span class="warn">whole port offline</span>` : ""}${cnt(pt.list)}</summary>${pt.rnote ? `<p class="small">Sheet note: ${E(pt.rnote)}</p>` : ""}<ul class="rows">${rows(pt.list)}</ul></details>`;
+          bh += `<details class="port${pt.whole ? " whole" : off ? " prob" : ""}"><summary><span class="tag">P</span><b>${w("Port", "Puerto")} ${pt.p}</b>${pt.room ? `<span class="rm">${E(pt.room)}</span>` : ""}${pt.to ? `<span class="fd">${w("feeds", "alimenta")} ${E(pt.to.join(", "))}</span>` : ""}${pt.whole ? `<span class="warn">${w("whole port offline", "todo el puerto fuera de línea")}</span>` : ""}${cnt(pt.list)}</summary>${pt.rnote ? `<p class="small">${w("Sheet note:", "Nota de la hoja:")} ${E(pt.rnote)}</p>` : ""}<ul class="rows">${rows(pt.list)}</ul></details>`;
         }
-        const bst = b.down || b.nf ? `<span class="c down">BRIDGE OFFLINE${b.inSv ? " · shows in SensorView" : ""}</span>` : cnt(b.list);
-        h += `<details class="brg${b.down || b.nf ? " down" : ""}" open><summary><span class="tag">${b.ecyPorts ? "ECY" : "BRG"}</span><b>${E(b.name)}</b><span class="id">${E(b.label)}</span>${b.feed ? `<span class="fd">on ${E(b.feed)}</span>` : ""}${b.bnote ? `<span class="warn">${E(b.bnote)}</span>` : ""}${bst}</summary>${bh}</details>`;
+        const bst = b.down || b.nf ? `<span class="c down">${w("BRIDGE OFFLINE", "PUENTE FUERA DE LÍNEA")}${b.inSv ? " · " + tr("shows in SensorView") : ""}</span>` : cnt(b.list);
+        h += `<details class="brg${b.down || b.nf ? " down" : ""}" open><summary><span class="tag">${b.ecyPorts ? "ECY" : "BRG"}</span><b>${E(tr(b.name))}</b><span class="id">${E(tr(b.label))}</span>${b.feed ? `<span class="fd">${w("on", "en")} ${E(b.feed)}</span>` : ""}${b.bnote ? `<span class="warn">${E(b.bnote)}</span>` : ""}${bst}</summary>${bh}</details>`;
       }
-      if (!h) h = `<p class="none">${all ? "No devices." : "Nothing to fix here: every device is online."}</p>`;
+      if (!h) h = `<p class="none">${all ? w("No devices.", "Sin equipos.") : w("Nothing to fix here: every device is online.", "Nada que arreglar aquí: todos los equipos están en línea.")}</p>`;
       if (bat.length) h = `<details class="batt" open><summary><span class="tag">BAT</span><b>${E(W.t)}</b><span class="id">${E(W.note)}</span><span class="c bad">${bat.length}</span></summary><ul class="rows">${bat.map(battRow).join("")}</ul></details>` + h;
       const e = p.ecy || {};
-      body += `<details class="ecy" open><summary><span class="tag">ECY</span><b>${E(p.name || "Eclypse not known")}</b>${e.id ? `<span class="id">${E((e.model || "nECY") + " (" + e.id + ")")}</span>` : ""}${cnt(p.items)}</summary>${p.note ? `<p class="small">${E(p.note)}</p>` : ""}${h}</details>`;
+      body += `<details class="ecy" open><summary><span class="tag">ECY</span><b>${E(p.name || tr("Eclypse not known"))}</b>${e.id ? `<span class="id">${E((e.model || "nECY") + " (" + e.id + ")")}</span>` : ""}${cnt(p.items)}</summary>${p.note ? `<p class="small">${E(p.note)}</p>` : ""}${h}</details>`;
     }
-    const legend = ["on", ...(all ? ["todo"] : []), "off", "sticker", "print", "check"].map(k => `<li>${pill(STATUS[k], k, SUB[k])} ${E(KIND[k].t)}</li>`).join("") + (anyBatt ? `<li>${pill(W.t, "batt")} ${E(W.note)}</li>` : "");
+    const legend = ["on", ...(all ? ["todo"] : []), "off", "sticker", "print", "check"].map(k => `<li>${pill(STATUS[k], k, SUB[k])} ${E(tr(KIND[k].t))}</li>`).join("") + (anyBatt ? `<li>${pill(W.t, "batt")} ${E(W.note)}</li>` : "");
     const css = `
 *{box-sizing:border-box}body{margin:0;font:15px/1.4 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#18212b;background:#eef1f4}
 header{background:#1C2752;color:#fff;padding:14px 18px}header .logo{float:right;max-height:46px;max-width:170px;margin:0 0 6px 12px;background:#fff;border-radius:4px;padding:3px}header h1{margin:0;font-size:21px}header p{margin:4px 0 0;opacity:.85;font-size:13px}
@@ -473,7 +497,7 @@ li.nt{display:flex;gap:8px;align-items:center;padding:6px 8px;font-weight:600;bo
 @media print{.bar,.tk,.fb,.fn:placeholder-shown{display:none}.fn{border:0;padding:0;font-style:italic}body{background:#fff;font-size:12px}li.dv{grid-template-columns:120px minmax(150px,1.2fr) minmax(120px,1fr) minmax(110px,1fr) 80px minmax(130px,1.3fr)}details>summary::before{content:""}.ecy{break-before:page;border:0}.ecy:first-of-type{break-before:auto}summary,li{break-inside:avoid}}`;
     const js = `(function(){var KEY="tasky-punch:"+document.title,st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
 var rows=[].slice.call(document.querySelectorAll("li.dv"));function paint(li){var k=li.dataset.k,v=k in st?st[k]:li.dataset.init;li.classList.toggle("t-on",v==="on");li.classList.toggle("t-off",v==="off")}
-function tally(){var on=0,off=0;rows.forEach(function(li){if(li.classList.contains("t-on"))on++;else if(li.classList.contains("t-off"))off++});document.getElementById("tl").textContent="Ticked: "+on+" online · "+off+" offline · "+rows.length+" devices"}
+function tally(){var on=0,off=0;rows.forEach(function(li){if(li.classList.contains("t-on"))on++;else if(li.classList.contains("t-off"))off++});document.getElementById("tl").textContent=${JSON.stringify(w("Ticked: ", "Marcados: "))}+on+${JSON.stringify(w(" online · ", " en línea · "))}+off+${JSON.stringify(w(" offline · ", " fuera de línea · "))}+rows.length+${JSON.stringify(w(" devices", " equipos"))}}
 rows.forEach(function(li){paint(li);li.querySelector(".tk").addEventListener("click",function(e){var b=e.target.closest(".t");if(!b)return;var v=b.classList.contains("on")?"on":"off",k=li.dataset.k,cur=k in st?st[k]:li.dataset.init;st[k]=cur===v?"":v;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(x){}paint(li);tally()})});tally();
 var D=[].slice.call(document.querySelectorAll("details"));function setAll(o){D.forEach(function(d){d.open=o})}
 document.getElementById("xa").onclick=function(){setAll(true)};document.getElementById("ca").onclick=function(){D.forEach(function(d){d.open=d.classList.contains("ecy")})};
@@ -485,36 +509,38 @@ var was=null;addEventListener("beforeprint",function(){was=D.map(function(d){ret
 document.getElementById("pp").onclick=function(){print()};})();`;
     // the fix-back: Fixed + note per device, kept in this browser per list; "Send fixes" shares (or saves) the fixes file
     const meta = fb ? JSON.stringify({ job: String(fb.job), jobName: String(fb.jobName || opts.title || "Job"), made: String(fb.made || ""), to: String(fb.to || "") }).replace(/</g, "\\u003c") : "";
-    const fjs = !fb ? "" : `(function(){var M=${meta},FK="tasky-fix:"+M.job+":"+M.made,fx={};try{fx=JSON.parse(localStorage.getItem(FK)||"{}")}catch(e){}
+    const WJ = JSON.stringify(ES ? { sf: "Enviar arreglos", fx: "Arreglado", nm: "Su nombre (va con los arreglos):", fn: " - arreglos ", sv: "Se guardó ", sv2: " (en Descargas). Envíe ese archivo a ", who: "la persona que le envió esta lista" }
+      : { sf: "Send fixes", fx: "Fixed", nm: "Your name (it goes with the fixes):", fn: " - fixes ", sv: "Saved ", sv2: " (in Downloads). Send that file to ", who: "the person who sent you this list" }).replace(/</g, "\\u003c");
+    const fjs = !fb ? "" : `(function(){var W=${WJ},M=${meta},FK="tasky-fix:"+M.job+":"+M.made,fx={};try{fx=JSON.parse(localStorage.getItem(FK)||"{}")}catch(e){}
 var L=[].slice.call(document.querySelectorAll("li.dv[data-fk]")),sb=document.getElementById("fxs");
 function keep(){try{localStorage.setItem(FK,JSON.stringify(fx))}catch(e){}}
-function cnt(){var n=0;for(var k in fx)if(fx[k]&&(fx[k].fixed||fx[k].note))n++;sb.textContent=n?"Send fixes ("+n+")":"Send fixes";sb.disabled=!n}
+function cnt(){var n=0;for(var k in fx)if(fx[k]&&(fx[k].fixed||fx[k].note))n++;sb.textContent=n?W.sf+" ("+n+")":W.sf;sb.disabled=!n}
 L.forEach(function(li){var k=li.dataset.fk,b=li.querySelector(".fb"),i=li.querySelector(".fn");
-function paint(){var v=fx[k];li.classList.toggle("t-fix",!!(v&&v.fixed));b.textContent=v&&v.fixed?"\\u2713 Fixed":"Fixed"}
+function paint(){var v=fx[k];li.classList.toggle("t-fix",!!(v&&v.fixed));b.textContent=v&&v.fixed?"\\u2713 "+W.fx:W.fx}
 if(fx[k])i.value=fx[k].note||"";paint();
 function set(f){var v=fx[k]||{fixed:false,note:""};f(v);v.at=new Date().toISOString();if(!v.fixed&&!v.note)delete fx[k];else fx[k]=v;keep();paint();cnt()}
 b.addEventListener("click",function(){set(function(v){v.fixed=!v.fixed})});
 i.addEventListener("input",function(){set(function(v){v.note=i.value.slice(0,200)})})});
 cnt();
 sb.addEventListener("click",function(){var nm="";try{nm=localStorage.getItem("tasky-fix-name")||""}catch(e){}
-nm=prompt("Your name (it goes with the fixes):",nm);if(nm==null)return;nm=nm.trim().slice(0,60);if(!nm)return;try{localStorage.setItem("tasky-fix-name",nm)}catch(e){}
+nm=prompt(W.nm,nm);if(nm==null)return;nm=nm.trim().slice(0,60);if(!nm)return;try{localStorage.setItem("tasky-fix-name",nm)}catch(e){}
 var items=[];L.forEach(function(li){var v=fx[li.dataset.fk];if(v&&(v.fixed||v.note))items.push({k:li.dataset.fk,id:li.dataset.id||"",dev:li.dataset.w||"",fixed:!!v.fixed,note:v.note||"",at:v.at})});
 var now=new Date(),out={format:"tasky-scan-fixes",v:1,job:M.job,jobName:M.jobName,punchAt:M.made,by:nm,at:now.toISOString(),items:items};
-var p=function(n){return String(n).padStart(2,"0")},fn=String(M.jobName||"Job").replace(/[\\\\\\/:*?"<>|]+/g," ").trim()+" - fixes "+now.getFullYear()+"-"+p(now.getMonth()+1)+"-"+p(now.getDate())+" "+p(now.getHours())+"-"+p(now.getMinutes())+".json";
+var p=function(n){return String(n).padStart(2,"0")},fn=String(M.jobName||"Job").replace(/[\\\\\\/:*?"<>|]+/g," ").trim()+W.fn+now.getFullYear()+"-"+p(now.getMonth()+1)+"-"+p(now.getDate())+" "+p(now.getHours())+"-"+p(now.getMinutes())+".json";
 var blob=new Blob([JSON.stringify(out,null,1)],{type:"application/json"}),file=null;try{file=new File([blob],fn,{type:"application/json"})}catch(e){}
 function dl(){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
-alert("Saved "+fn+" (in Downloads). Send that file to "+(M.to||"the person who sent you this list")+".")}
+alert(W.sv+fn+W.sv2+(M.to||W.who)+".")}
 if(file&&navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:fn}).catch(function(e){if(!e||e.name!=="AbortError")dl()});else dl()});})();`;
     const when = new Date().toLocaleString();
     // opts.where: the list came from somewhere else than SensorView (Tasky Scan: "the Eclypse"); opts.app: the app that made it
     const fix = s => opts.where ? s.replace(/\bSensorView\b/g, opts.where) : s;
-    return fix(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(kind + " · " + (opts.title || "Job"))}</title><style>${css}</style></head><body>
-<header>${opts.logo && /^data:image\/(png|jpeg);/.test(opts.logo.url || "") ? `<img class="logo" src="${E(opts.logo.url)}" alt="">` : ""}<h1>${E(kind)} · ${E(opts.title || "Job")}</h1><p>${E(opts.sub || "")}${opts.sub ? " · " : ""}made ${E(when)} with ${E(opts.app || "Tasky lite")}. Works offline in any browser. Tap an Eclypse, bridge or port to fold it.</p></header>
-<div class="bar"><input type="search" id="q" placeholder="Find a device ID, label, room or model"><button type="button" id="xa">Unfold all</button><button type="button" id="ca">Fold to bridges</button>${all ? `<label><input type="checkbox" id="pr"> Only problems</label>` : ""}<button type="button" id="pp">Print</button>${fb ? `<button type="button" id="fxs" class="fxs" disabled>Send fixes</button>` : ""}<span class="tl" id="tl"></span></div>
-<main><table class="sum"><thead><tr><th>Eclypse</th><th>Online</th><th>Offline</th><th>Total</th>${anyBatt ? `<th>${E(W.t)}</th>` : ""}</tr></thead><tbody>${sumRows}${list.length > 1 ? `<tr><td><b>All</b></td><td class="ok">${T.on}</td><td class="${T.off ? "bad" : ""}">${T.off}</td><td>${T.devs}</td>${anyBatt ? `<td class="${T.bat ? "warn" : ""}">${T.bat}</td>` : ""}</tr>` : ""}</tbody></table>
-<details><summary><b>What the words mean</b></summary><ul class="legend">${legend}</ul><p class="small">${all ? "Every port is listed." : "Only ports with a problem are listed, with every device on them."} Tick ✓ (online) or ✗ (offline) as you go: the ticks stay in this browser on this device. A red bridge bar means the bridge itself is offline.</p></details>${fb ? `
-<p class="small"><b>Fixed something?</b> Tap Fixed on that device and add a note if you like. Then tap Send fixes and send the file to ${E(fb.to || "the person who sent you this list")}.</p>` : ""}
-${body || `<p class="none">Nothing to list.</p>`}</main><script>${js}${fjs ? "\n" + fjs : ""}</script></body></html>`);
+    return fix(`<!doctype html><html lang="${ES ? "es" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(kind + " · " + (opts.title || "Job"))}</title><style>${css}</style></head><body>
+<header>${opts.logo && /^data:image\/(png|jpeg);/.test(opts.logo.url || "") ? `<img class="logo" src="${E(opts.logo.url)}" alt="">` : ""}<h1>${E(kind)} · ${E(opts.title || "Job")}</h1><p>${E(opts.sub || "")}${opts.sub ? " · " : ""}${w("made", "hecha el")} ${E(when)} ${w("with", "con")} ${E(opts.app || "Tasky lite")}. ${w("Works offline in any browser. Tap an Eclypse, bridge or port to fold it.", "Funciona sin internet en cualquier navegador. Toque un Eclypse, puente o puerto para plegarlo.")}</p></header>
+<div class="bar"><input type="search" id="q" placeholder="${w("Find a device ID, label, room or model", "Buscar ID, etiqueta, cuarto o modelo")}"><button type="button" id="xa">${w("Unfold all", "Desplegar todo")}</button><button type="button" id="ca">${w("Fold to bridges", "Plegar a puentes")}</button>${all ? `<label><input type="checkbox" id="pr"> ${w("Only problems", "Solo problemas")}</label>` : ""}<button type="button" id="pp">${w("Print", "Imprimir")}</button>${fb ? `<button type="button" id="fxs" class="fxs" disabled>${w("Send fixes", "Enviar arreglos")}</button>` : ""}<span class="tl" id="tl"></span></div>
+<main><table class="sum"><thead><tr><th>Eclypse</th><th>${w("Online", "En línea")}</th><th>${w("Offline", "Fuera de línea")}</th><th>Total</th>${anyBatt ? `<th>${E(W.t)}</th>` : ""}</tr></thead><tbody>${sumRows}${list.length > 1 ? `<tr><td><b>${w("All", "Todos")}</b></td><td class="ok">${T.on}</td><td class="${T.off ? "bad" : ""}">${T.off}</td><td>${T.devs}</td>${anyBatt ? `<td class="${T.bat ? "warn" : ""}">${T.bat}</td>` : ""}</tr>` : ""}</tbody></table>
+<details><summary><b>${w("What the words mean", "Qué significan las palabras")}</b></summary><ul class="legend">${legend}</ul><p class="small">${all ? w("Every port is listed.", "Se listan todos los puertos.") : w("Only ports with a problem are listed, with every device on them.", "Solo se listan los puertos con un problema, con todos sus equipos.")} ${w("Tick ✓ (online) or ✗ (offline) as you go: the ticks stay in this browser on this device. A red bridge bar means the bridge itself is offline.", "Marque ✓ (en línea) o ✗ (fuera de línea) al avanzar: las marcas quedan en este navegador en este equipo. Una barra roja de puente quiere decir que el puente mismo está fuera de línea.")}</p></details>${fb ? `
+<p class="small"><b>${w("Fixed something?", "¿Arregló algo?")}</b> ${w("Tap Fixed on that device and add a note if you like. Then tap Send fixes and send the file to", "Toque Arreglado en ese equipo y agregue una nota si quiere. Luego toque Enviar arreglos y envíe el archivo a")} ${E(fb.to || w("the person who sent you this list", "la persona que le envió esta lista"))}.</p>` : ""}
+${body || `<p class="none">${w("Nothing to list.", "Nada que listar.")}</p>`}</main><script>${js}${fjs ? "\n" + fjs : ""}</script></body></html>`);
   }
 
   // A plain checklist tab in the same style (title banner, note, header, a Done box on every line).
