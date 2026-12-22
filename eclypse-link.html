@@ -67,6 +67,8 @@ function fixPassword() {
 function $(id) { return document.getElementById(id); }
 function say(t, bad) { var m = $("msg"); m.textContent = t || ""; m.className = bad ? "bad" : ""; }
 function hashArg(k) { var m = new RegExp("[#&]" + k + "=([^&]*)").exec(location.hash); return m ? decodeURIComponent(m[1]) : ""; }
+// the results go only to the Tasky Scan page that opened this one (they went to any page before)
+var TO = (function () { try { var o = new URL(hashArg("return")).origin; if (/^https:\/\//.test(o)) return o; } catch (e) {} return "https://polybius11.github.io"; })();
 function lab(el) { for (var c = el.firstElementChild; c; c = c.nextElementSibling) if (c.tagName === "Label") return (c.textContent || "").trim(); return ""; }
 function parse(xml) {
   var doc = new DOMParser().parseFromString(xml, "text/xml"), root = doc.documentElement;
@@ -89,8 +91,8 @@ function show(d) {
 }
 function send(d) {
   var msg = { tasky: "ngw", data: d, pw: pw, files: files }, sent = false;
-  if (window.opener && !window.opener.closed) { try { window.opener.postMessage(msg, "*"); sent = true; } catch (e) {} }
-  if (window.parent !== window) { try { window.parent.postMessage(msg, "*"); sent = true; } catch (e) {} }
+  if (window.opener && !window.opener.closed) { try { window.opener.postMessage(msg, TO); sent = true; } catch (e) {} }
+  if (window.parent !== window) { try { window.parent.postMessage(msg, TO); sent = true; } catch (e) {} }
   return sent;
 }
 function load(first) {
@@ -124,7 +126,7 @@ function load(first) {
   }).catch(function (e) { say("Could not read the device list: " + e.message, true); });
 }
 // tell Tasky Scan at once that this page runs (so it is signed in): it stops its sign-in steps and waits for the list
-if (window.opener && !window.opener.closed) { try { window.opener.postMessage({ tasky: "hello", v: VER }, "*"); } catch (e) {} }
+if (window.opener && !window.opener.closed) { try { window.opener.postMessage({ tasky: "hello", v: VER }, TO); } catch (e) {} }
 $("again").addEventListener("click", function () { load(false); });
 window.addEventListener("message", function (e) { if (e.data && e.data.tasky === "ngw?") load(false); });
 if (hashArg("cp") === "1") fixPassword().then(function (r) { pw = r; load(true); }); else load(true);
