@@ -1,0 +1,80 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Devices Version="2.0" GeneratedBy="nECY v6.414.80714" LastModified="2026-12-14T08:00:00">
+<Gateway ID="0DE0EC01" Model="nECY" DateCode="5023" MacAddress="00:00:00:00:00:00">
+<Label>DEMO ECLYPSE</Label>
+<Firmware App="F681A001_6.414.80714" Kernel="F681A002_3.2.0" Eclypse="v1.19.25146.969" Interface="1.3.20141.1"/>
+<Capabilities>011A022302242D3B014101460148</Capabilities>
+<Location LatitudeNorth="39.8283" LongitudeEast="-98.5795" TimeZone="America/Chicago" />
+<TimeServer IP="2.android.pool.ntp.org" enabled="true" />
+<WebServer Port="443" />
+</Gateway>
+<!-- online device count:16  off-line device count:1 -->
+<Device ID="0DE0B001" Model="nBRG-8" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>BRIDGE_1</Label>
+<Parent ID="0DE0EC01" Port="1" ConnectionType="0" />
+</Device>
+<Device ID="0DE0B002" Model="nBRG-8" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>BRIDGE_2</Label>
+<Parent ID="0DE0EC01" Port="2" ConnectionType="0" />
+</Device>
+<Device ID="0DE00001" Model="nCM-9" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_101_OFFICE_OS</Label>
+<Parent ID="0DE0B001" Port="1" ConnectionType="0" />
+</Device>
+<Device ID="0DE00002" Model="nPODM" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_101_OFFICE_SW</Label>
+<Parent ID="0DE0B001" Port="1" ConnectionType="0" />
+</Device>
+<Device ID="0DE00003" Model="nPP16-D" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_101_OFFICE_PP</Label>
+<Parent ID="0DE0B001" Port="1" ConnectionType="0" />
+</Device>
+<Device ID="0DE00004" Model="nCM-PDT-9" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_102_CONF_OS</Label>
+<Parent ID="0DE0B001" Port="2" ConnectionType="0" />
+</Device>
+<Device ID="0DE00005" Model="nPODM-2P" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_102_CONF_SW</Label>
+<Parent ID="0DE0B001" Port="2" ConnectionType="0" />
+</Device>
+<Device ID="0DE00006" Model="nPP16-D" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_102_CONF_PP</Label>
+<Parent ID="0DE0B001" Port="2" ConnectionType="0" />
+</Device>
+<Device ID="0DE00007" Model="nCM-10" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_CORR_OS_1</Label>
+<Parent ID="0DE0B001" Port="3" ConnectionType="0" />
+</Device>
+<Device ID="0DE00008" Model="nCM-10" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_CORR_OS_2</Label>
+<Parent ID="0DE0B001" Port="3" ConnectionType="0" />
+</Device>
+<Device ID="0DE00009" Model="nPP16-D" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_CORR_PP</Label>
+<Parent ID="0DE0B001" Port="3" ConnectionType="0" />
+</Device>
+<Device ID="0DE00011" Model="nCM-9" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_103_BREAK_OS</Label>
+<Parent ID="0DE0B002" Port="1" ConnectionType="0" />
+</Device>
+<Device ID="0DE00012" Model="nPODM" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_103_BREAK_SW</Label>
+<Parent ID="0DE0B002" Port="1" ConnectionType="0" />
+</Device>
+<Device ID="0DE00013" Model="nPP16-D" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_103_BREAK_PP</Label>
+<Parent ID="0DE0B002" Port="1" ConnectionType="0" />
+</Device>
+<Device ID="0DE00014" Model="nPODM-4S" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_LOBBY_SW</Label>
+<Parent ID="0DE0B002" Port="2" ConnectionType="0" />
+</Device>
+<Device ID="0DE00015" Model="nPP16-D" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_LOBBY_PP_1</Label>
+<Parent ID="0DE0B002" Port="2" ConnectionType="0" />
+</Device>
+<Device-offline ID="0DE00016" Model="nPP16-D" DateCode="2623" BACNetExcluded="false" Scheme="00" Mask="00" >
+<Label>FL1_LOBBY_PP_2</Label>
+<Parent ID="0DE0B002" Port="2" ConnectionType="0" />
+</Device-offline>
+</Devices>
